@@ -9,6 +9,7 @@ import {
   BPS,
   CASH,
   ceilDiv,
+  DEFAULT_FEE_BPS,
   DOLLAR_POOLS,
   larger,
   maxInWithTolerance,
@@ -187,15 +188,74 @@ export interface SwapPlan {
   costBps: bigint;
 }
 
-/** Turns exactly `raw` of one stock into another. The fee is taken once, from the dollars in the middle. */
+/** The pools from one dollar to another. USDC sits between the other two. */
+function dollarRoute(from: Address, to: Address): { pool: Address; tokenOut: Address }[] {
+  if (from === to) return [];
+  const direct = dollarPool(from, to);
+  if (direct) return [{ pool: direct, tokenOut: to }];
+  const [first, second] = [dollarPool(from, CASH.usdc), dollarPool(CASH.usdc, to)];
+  if (!first || !second) throw new SaleRefused("UNPRICED", "This stock can't be bought with that dollar.");
+  return [
+    { pool: first, tokenOut: CASH.usdc },
+    { pool: second, tokenOut: to },
+  ];
+}
+
+/** The least worth trading: one dollar (technical.md §9.5). */
+const MIN_BUY = 1_000_000n;
+
+/** Spends exactly `raw` of one dollar on a stock. The fee is taken in the stock bought (technical.md §9.5). */
+function planBuy(i: { cash: Address; raw: bigint; to: Address; quotes: Quotes }): SwapPlan {
+  const [s, q] = [stockByToken(i.to), i.quotes.get(i.to)];
+  if (!s || !q) throw new SaleRefused("UNPRICED", "This stock can't be bought right now.");
+  if (i.raw < MIN_BUY) throw new SaleRefused("INSUFFICIENT_SPENDABLE", "The least you can buy is $1.00.");
+  const fairE8 = agreedPriceE8(q);
+  const steps: Step[] = [];
+  let [tokenIn, spend, spendAtLeast] = [i.cash, i.raw, i.raw];
+  // The first step spends exactly what was asked; each later one spends all the step before it raised.
+  const next = () => (steps.length ? 0n : i.raw);
+  for (const { pool, tokenOut } of dollarRoute(i.cash, CASH[s.poolCash])) {
+    [spend, spendAtLeast] = [less(spend, DOLLAR_FEE_BPS), less(spendAtLeast, DOLLAR_BPS)];
+    steps.push({ action: STEP.sell, pool, tokenIn, tokenOut, amountIn: next(), amountOut: spendAtLeast });
+    tokenIn = tokenOut;
+  }
+  const floor = less((spendAtLeast * 10n ** 20n) / fairE8, TOLERANCE_BPS);
+  const bought = less((spend * 10n ** 20n) / (q.poolE8 as bigint), POOL_FEE_BPS);
+  if (bought < floor) {
+    throw new SaleRefused("PRICE_GAP_TOO_WIDE", "This stock costs too much more than its last price right now.");
+  }
+  steps.push({ action: STEP.sell, pool: s.pool, tokenIn, tokenOut: s.token, amountIn: next(), amountOut: floor });
+  // What must arrive covers the least kept and its fee, so the fee can't push the result below the signed amount.
+  const arrives = larger(less(bought, TOLERANCE_BPS), floor);
+  const least = ((arrives - 1n) * BPS) / (BPS + DEFAULT_FEE_BPS);
+  const fee = pouchFee(least);
+  const about = bought - fee;
+  const fair = (i.raw * 10n ** 20n) / fairE8;
+  return {
+    steps,
+    given: { token: i.cash, about: i.raw, most: i.raw },
+    about,
+    least,
+    feeToken: s.token,
+    fee,
+    costBps: fair > about ? ((fair - about) * BPS) / fair : 0n,
+  };
+}
+
+/**
+ * Turns exactly `raw` of one holding into a stock: another stock, or dollars. Between two stocks the fee is taken once,
+ * from the dollars in the middle.
+ */
 export function planSwap(i: {
+  /** A holding without a `stock` is dollars. */
   from: Pick<Asset, "token" | "stock">;
   raw: bigint;
   to: Address;
   quotes: Quotes;
 }): SwapPlan {
-  const [a, b] = [stockByToken(i.from.stock as Address), stockByToken(i.to)];
-  const [qa, qb] = [i.quotes.get(i.from.stock as Address), i.quotes.get(i.to)];
+  if (!i.from.stock) return planBuy({ cash: i.from.token, raw: i.raw, to: i.to, quotes: i.quotes });
+  const [a, b] = [stockByToken(i.from.stock), stockByToken(i.to)];
+  const [qa, qb] = [i.quotes.get(i.from.stock), i.quotes.get(i.to)];
   if (!a || !b || !qa || !qb || a === b) throw new SaleRefused("UNPRICED", "These two stocks can't be swapped.");
   const [fairA, fairB] = [agreedPriceE8(qa), agreedPriceE8(qb)];
   const [poolA, poolB] = [qa.poolE8 as bigint, qb.poolE8 as bigint];

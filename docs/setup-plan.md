@@ -33,12 +33,14 @@ None of them needs a card on the free plan. If one asks for a card, stop and tel
 | # | Account | What to do there | What to tell me (never secrets) |
 |---|---|---|---|
 | 0.1 | **GitHub** | Done: `xcjohnmark/xlayer-postquantum` (public) | n/a |
-| 0.2 | **Cloudflare** (dash.cloudflare.com) | Sign up for the free plan. Turn on two-factor sign-in: whoever controls this account controls the website | Tell me when done |
+| 0.2 | **Cloudflare** (dash.cloudflare.com) | Done: the free plan. If you haven't yet, turn on two-factor sign-in: whoever controls this account controls the website | n/a |
 | 0.3 | **An RPC provider for X Layer** | I'll compare free plans and give you one name (technical.md T8). Create an app for X Layer mainnet | Tell me when done; the URL contains a key, so keep it to yourself |
 
 You don't need a wallet-connection or email-login service: a Pouch account is made on the user's device, by the user.
 
 ## Phase 1 · Domain (you, with my instructions)
+
+**Done:** the domain is active and the app is live at `usepouch.xyz`. The steps are kept for reference.
 
 1. In Cloudflare: **Add a domain** → `usepouch.xyz` → Free plan. Cloudflare shows two nameservers.
 2. In Pxxl's domain panel: replace the nameservers for `usepouch.xyz` with Cloudflare's two.
@@ -111,6 +113,8 @@ Done: the repository, the shared library, the contracts, the relayer, the app an
 **You see:** `https://api.usepouch.xyz/v1/relay` answering that payments are on.
 
 ## Phase 6 · The app (me)
+
+**Done.** Payments stay off until Phases 4 and 5 are finished.
 
 1. With your yes, I deploy the app to a Cloudflare Worker at `usepouch.xyz`. After that, every push to `main` deploys by itself.
 2. The build gets one public setting: the API's address. It contains no secrets, and a scan checks that every time.

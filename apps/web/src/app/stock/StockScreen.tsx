@@ -36,6 +36,9 @@ export function StockScreen() {
               <Link className="btn btn-primary btn-block" href="/pay">
                 Pay with it
               </Link>
+              <Link className="btn btn-block" href={`/buy?stock=${stock.token}`}>
+                Buy more
+              </Link>
               <Link className="btn btn-block" href="/swap">
                 Swap
               </Link>

@@ -133,6 +133,24 @@ suite("what happened", () => {
     expect([row("Pouch fee"), row("Price for one share")]).toEqual(["$1.25 USDC", "$250.00"]);
   });
 
+  it("a purchase is one entry with what arrived after the fee, what was spent and the price", () => {
+    const { pool } = tesla;
+    const logs = [
+      moved(CASH.usdc, shop, me, 0n),
+      converted(CASH.usdg, shop, CASH.usdc, 100_000_000n, 99_990_000n),
+      moved(tesla.token, pool, me, WAD / 2n),
+      converted(CASH.usdc, pool, tesla.token, 99_990_000n, WAD / 2n),
+      paid(tesla.token, me, WAD / 4n),
+    ];
+    const items = readLogs(me, logs);
+    const [amount, fee] = [WAD / 2n - WAD / 800n, WAD / 800n];
+    expect(items).toMatchObject([{ kind: "bought", token: tesla.token, amount, fee, spent: { raw: 100_000_000n } }]);
+    const item = { ...(items[0] as ActivityItem), time: 1 };
+    expect(describe(item)).toMatchObject({ title: "Bought 0.4987 TSLA", amount: "−$100.00" });
+    const row = (label: string) => receiptRows(item).find((r) => r.label === label)?.value;
+    expect([row("You spent"), row("Price for one share")]).toEqual(["$100.00 USDG", "$200.00"]);
+  });
+
   it("a payment from several stocks is one entry that names each stock once", () => {
     const items = readLogs(me, [
       converted(apple.token, apple.pool, CASH.usdc, WAD / 10n, 25_000_000n),

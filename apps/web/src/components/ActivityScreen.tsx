@@ -12,7 +12,7 @@ import {
 } from "@app/shared";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
-import { iconPay, iconReceive, iconSafe, iconSell, iconSend, iconSwap } from "../icons/generated";
+import { iconBuy, iconPay, iconReceive, iconSafe, iconSell, iconSend, iconSwap } from "../icons/generated";
 import type { ActivityItem } from "../lib/activity";
 import { addressParts, displayTicker } from "../lib/display";
 import { useAccount, useActivity, useLive } from "../lib/queries";
@@ -32,6 +32,7 @@ const ICONS = {
   sent: iconSend,
   sold: iconSell,
   swapped: iconSwap,
+  bought: iconBuy,
   rewrapped: iconSwap,
   received: iconReceive,
   "recovery-started": iconSafe,
@@ -73,6 +74,12 @@ export function describe(i: ActivityItem): { title: string; detail: string; amou
       return { title: `Sold ${soldText(i)}`, detail: "Added to your cash", amount: `+${amountText(i)}` };
     case "swapped":
       return { title: `Swapped ${soldText(i)}`, detail: "Added to your stocks", amount: `+${amountText(i)}` };
+    case "bought":
+      return {
+        title: `Bought ${amountText(i)}`,
+        detail: "Added to your stocks",
+        amount: i.spent ? `−${formatUsd(i.spent.raw)}` : "",
+      };
     case "rewrapped":
       return { title: `Changed the form of ${amountText(i)}`, detail: "Still yours", amount: "" };
     case "received":
@@ -211,13 +218,20 @@ function Row({ item, onOpen }: { item: ActivityItem; onOpen: () => void }) {
 /** Every fact here comes from the transaction's own events. */
 export function receiptRows(i: ActivityItem): KeyValue[] {
   const rows: KeyValue[] = [{ label: "Date", value: when(i.time) }];
-  const kept = i.kind === "sold" || i.kind === "swapped" || i.kind === "rewrapped";
+  const kept = ["sold", "swapped", "bought", "rewrapped"].includes(i.kind);
   if (i.other && !kept) {
     rows.push({ label: i.kind === "received" ? "From" : "To", value: <Address address={i.other} /> });
   }
   if (i.amount !== undefined) {
     const label = i.kind === "received" || kept ? "You got" : "They got";
     rows.push({ label, value: amountText(i, i.amount, true) });
+  }
+  if (i.spent && i.token && i.amount) {
+    rows.push({ label: "You spent", value: amountText(i, i.spent.raw, true, i.spent.token) });
+    // Before the fee, so this is what the stock itself cost.
+    const bought = i.amount + (i.feeToken ? 0n : (i.fee ?? 0n));
+    const price = perSharePriceE8(execPriceSellE8(i.spent.raw, bought), i.rates?.[i.token] ?? WAD);
+    rows.push({ label: "Price for one share", value: formatUsd(price / 100n) });
   }
   for (const s of i.sold ?? []) {
     const only = i.sold?.length === 1;

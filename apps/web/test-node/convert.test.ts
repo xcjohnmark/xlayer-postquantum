@@ -14,6 +14,7 @@ import {
 } from "@app/shared";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { buyableNow, searchStocks } from "../src/components/BuyScreen";
 import { reviewRows } from "../src/components/OrderFlow";
 import { maxFromAll } from "../src/components/SendScreen";
 import type { Asset } from "../src/lib/chain";
@@ -211,5 +212,70 @@ describe("swapping", () => {
       ),
       { numRuns: 1_500 },
     );
+  });
+});
+
+describe("buying", () => {
+  it("property: exactly the dollars chosen are spent, the signed least arrives, and the relayer agrees", () => {
+    const hops = new Set<number>();
+    fc.assert(
+      fc.property(
+        quotesArb,
+        fc.constantFrom(...Object.values<Address>(CASH)),
+        fc.constantFrom(...STOCKS),
+        fc.bigInt(1_000_000n, 5_000_000_000n),
+        fc.bigInt(0n, 900_000_000n),
+        (quotes, from, s, raw, others) => {
+          const p = planSwap({ from: { token: from }, raw, to: s.token, quotes });
+          hops.add(p.steps.length);
+          const { steps, least, feeToken, fee } = p;
+          const c = { steps, token: s.token, to: me, amount: least, feeToken, fee, ...rest };
+          // Every kind of cash is held besides, and none of it may be touched.
+          const held = new Map(Object.values<Address>(CASH).map((t) => [t, others + (t === from ? raw : 0n)]));
+          const after = execute(held, c, quotes);
+          for (const cash of Object.values<Address>(CASH)) expect(after.get(cash)).toBe(others);
+          expect(after.get(s.token)).toBeGreaterThanOrEqual(least);
+          expect(p.about).toBeGreaterThanOrEqual(least);
+          expect(least * 1_000n).toBeGreaterThanOrEqual(p.about * 980n);
+          expect(accepted(c, quotes)).toBe(true);
+        },
+      ),
+      { numRuns: 1_500 },
+    );
+    expect([...hops].sort()).toEqual([1, 2, 3]);
+  });
+
+  const fair = { shareE8: 250_00000000n, multiplierWad: WAD, poolE8: 250_00000000n };
+  const apple = stock("AAPLx");
+  const buy = (raw: bigint, q: Quote = fair) =>
+    planSwap({ from: { token: CASH.usdc }, raw, to: apple.token, quotes: new Map([[apple.token, q]]) });
+
+  it("shows what is spent, the least that arrives, the fee and the cash left, from what gets signed", () => {
+    const p = buy(100_000_000n);
+    const { steps, least: amount, feeToken, fee, given, about, costBps } = p;
+    const conversion = { steps, token: apple.token, to: me, amount, feeToken, fee, ...rest };
+    const assets = [asset(CASH.usdc, 150_000_000n, new Map()), asset(CASH.usdg, 7_000_000n, new Map())];
+    const order = { kind: "conversion", conversion, given: [given], swap: { about, costBps } } as const;
+    const row = (label: string) => reviewRows(order, me, assets).find((r) => r.label === label)?.value;
+    expect(row("You spend")).toBe("$100.00 USDC");
+    expect(row("You get about")).toMatch(/^0\.39\d+ AAPL/);
+    expect(row("Cash after")).toBe("$57.00");
+    expect(row("Above market price")).toContain("fee included");
+    expect(row("Pouch fee (0.5%)")).toMatch(/AAPL/);
+  });
+
+  it("refuses less than a dollar, a stock with no price, and a pool well above the issuer", () => {
+    expect(() => buy(999_999n)).toThrow("$1.00");
+    expect(() => buy(5_000_000n, { ...fair, poolE8: null })).toThrow("no price");
+    expect(() => buy(5_000_000n, { ...fair, poolE8: 254_00000000n })).toThrow("costs too much");
+    expect(() => buy(5_000_000n, { ...fair, poolE8: 200_00000000n })).toThrow("too far");
+  });
+
+  it("finds stocks by name or ticker, and sells those without a feed only while the market is open", () => {
+    expect(searchStocks(" app ").map((s) => s.ticker)).toEqual(["AAPLx"]);
+    expect(searchStocks("tsla")).toHaveLength(1);
+    expect(searchStocks("")).toHaveLength(STOCKS.length);
+    expect(STOCKS.filter((s) => !buyableNow(s, false)).map((s) => s.ticker)).toEqual(["METAx", "MSFTx"]);
+    expect(STOCKS.every((s) => buyableNow(s, true))).toBe(true);
   });
 });

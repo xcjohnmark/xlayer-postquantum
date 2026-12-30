@@ -65,6 +65,8 @@ export interface Asset {
   /** Shares per token (18 decimals); 1.0 for cash and plain xStocks. */
   multiplierWad: bigint;
   valueUsdcRaw: bigint | null;
+  /** A stock's price for one share, from its pool. For display only. */
+  shareE8?: bigint | null;
 }
 
 const CASH_LABEL = { usdg: "USDG", usdc: "USDC", usdt0: "USDT0" } as const;
@@ -109,7 +111,7 @@ export async function readAssets(account: Address): Promise<Asset[]> {
     const price = slot?.status === "success" ? poolPriceE8(slot.result[0], s.token, CASH[s.poolCash]) : null;
     const worth = (raw: bigint, priceE8: bigint | null) => (priceE8 === null ? null : valueUsdcRaw(raw, priceE8));
     const share = price === null ? null : perSharePriceE8(price, multiplierWad);
-    const common = { kind: "stock", ticker: s.ticker, stock: s.token } as const;
+    const common = { kind: "stock", ticker: s.ticker, stock: s.token, shareE8: share } as const;
     const p = plain[i] as bigint;
     const w = wrapped[i] as bigint;
     out.push({ ...common, token: s.xStock, raw: p, multiplierWad: WAD, valueUsdcRaw: worth(p, share) });

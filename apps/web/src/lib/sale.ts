@@ -36,13 +36,13 @@ export interface SaleInput {
 export function agreedPriceE8(i: Pick<SaleInput, "shareE8" | "multiplierWad" | "poolE8">): bigint {
   const issuerE8 = (i.shareE8 * i.multiplierWad) / WAD;
   if (i.poolE8 === null || i.poolE8 <= 0n || issuerE8 <= 0n) {
-    throw new SaleRefused("UNPRICED", "There's no price for this stock right now, so it can't be sold.");
+    throw new SaleRefused("UNPRICED", "There's no price for this stock right now, so it can't be traded.");
   }
   const gap = i.poolE8 > issuerE8 ? i.poolE8 - issuerE8 : issuerE8 - i.poolE8;
   if (gap * BPS > issuerE8 * MAX_GAP_BPS) {
     throw new SaleRefused(
       "PRICE_GAP_TOO_WIDE",
-      "This stock is trading too far from its last price. To protect you, it can't be sold right now.",
+      "This stock is trading too far from its last price. To protect you, it can't be traded right now.",
     );
   }
   return issuerE8;

@@ -17,7 +17,7 @@ import { Address } from "./Recipient";
 import { StatusSteps } from "./Status";
 import { ErrorNote } from "./WelcomeScreen";
 
-export type Rates = Pick<Asset, "token" | "multiplierWad">;
+export type Rates = Pick<Asset, "token" | "multiplierWad"> & Partial<Pick<Asset, "kind" | "raw">>;
 
 /** Whether a token is dollars, its ticker, and which form of a stock it is: all from its address (R9). */
 function named(token: Addr): [dollars: boolean, ticker: string, form: string] {
@@ -34,6 +34,9 @@ export function tokenAmount(token: Addr, raw: bigint, assets: readonly Rates[]):
   const [dollars, ticker, form] = named(token);
   return `${dollars ? formatUsd(raw) : shares(token, raw, assets)} ${ticker}${form}`;
 }
+
+/** Dollars given for a stock, which is a purchase. Otherwise a swap gives a stock. */
+const isBuy = (o: Order) => o.kind === "conversion" && !!o.swap && o.given.every((g) => named(g.token)[0]);
 
 const cashOf = (o: Order) =>
   o.kind === "sale" ? o.sale.cash : o.kind === "conversion" ? o.conversion.token : o.payment.token;
@@ -53,12 +56,16 @@ export function reviewRows(o: Order, self: string, assets: readonly Rates[]): Ke
     { label: "Network fee", value: "Paid by Pouch" },
   ];
   if (o.kind === "conversion" && o.swap) {
+    const buy = isBuy(o);
+    const cash = assets.reduce((n, a) => (a.kind === "cash" ? n + (a.raw ?? 0n) : n), 0n);
+    const spent = o.given.reduce((n, g) => n + g.most, 0n);
     return [
-      ...o.given.map((g) => ({ label: "You give", value: show(g.token, g.most) })),
+      ...o.given.map((g) => ({ label: buy ? "You spend" : "You give", value: show(g.token, g.most) })),
       { label: "You get about", value: show(o.conversion.token, o.swap.about) },
       { label: "Never less than", value: show(o.conversion.token, amount) },
-      { label: "Below market price", value: `${percent(o.swap.costBps)}, fee included` },
+      { label: buy ? "Above market price" : "Below market price", value: `${percent(o.swap.costBps)}, fee included` },
       ...costs,
+      ...(buy && cash >= spent ? [{ label: "Cash after", value: formatUsd(cash - spent) }] : []),
     ];
   }
   const rows: KeyValue[] = [
@@ -195,7 +202,10 @@ export function SentView({
             steps={[
               { label: "Signed with your quantum-safe key", state: "done" },
               { label: "Confirming on X Layer", state: state === "paid" ? "done" : "now" },
-              { label: swap ? "Swapped" : kept ? "Sold" : "Paid", state: state === "paid" ? "done" : "todo" },
+              {
+                label: isBuy(order) ? "Bought" : swap ? "Swapped" : kept ? "Sold" : "Paid",
+                state: state === "paid" ? "done" : "todo",
+              },
             ]}
           />
         ) : null}

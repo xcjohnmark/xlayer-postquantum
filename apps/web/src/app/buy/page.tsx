@@ -1,7 +1,7 @@
-import { Placeholder } from "../../components/Placeholder";
+import { BuyScreen } from "../../components/BuyScreen";
 
 export const metadata = { title: "Buy" };
 
 export default function Page() {
-  return <Placeholder path="/buy" />;
+  return <BuyScreen />;
 }

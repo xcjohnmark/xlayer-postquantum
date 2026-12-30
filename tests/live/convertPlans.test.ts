@@ -155,4 +155,31 @@ describe("the wallet's plans on X Layer mainnet state", () => {
     expect(left).toBeLessThanOrEqual(2n);
     expect(fees).toBe(fee);
   });
+
+  it.each([
+    ["Apple with USDC", aapl, CASH.usdc, tsla],
+    ["SPY, which trades in USDG, with USDC", spy, CASH.usdc, tsla],
+    ["Apple, which trades in USDC, with USDG", aapl, CASH.usdg, tsla],
+  ] as const)("buys %s, for exactly the dollars chosen", async (_, to, cash, bank) => {
+    const w = world(bank.pool);
+    const quotes = await quotesFor(to);
+    const raw = 20_000_000n;
+    const p = planSwap({ from: { token: cash }, raw, to: to.token, quotes });
+    const { steps, feeToken, fee } = p;
+    const c = { steps, token: to.token, to: w.account, amount: p.least, feeToken, fee, ...rest() };
+    expect(steps.every(stepAllowed) && stepsFair(c, quotes as never)).toBe(true);
+    expect(fee).toBeGreaterThanOrEqual(feeDue(c, w.account) as bigint);
+    const r = await simulate(w, [
+      cash === CASH.usdc ? fund(w, CASH.usdc, raw) : buyFor(w.account, DOLLAR_POOLS[0].pool, CASH.usdc, CASH.usdg, raw),
+      run(w, c),
+      balance(to.token, w.account),
+      balance(cash, w.account),
+      balance(to.token, FEES),
+    ]);
+    expect(r.map((x) => x.ok)).toEqual(Array(5).fill(true));
+    const [got, left, fees] = r.slice(2).map((x) => BigInt(x.data)) as [bigint, bigint, bigint];
+    expect(got).toBeGreaterThanOrEqual(p.least);
+    expect((got > p.about ? got - p.about : p.about - got) * 500n).toBeLessThanOrEqual(p.about);
+    expect([left, fees]).toEqual([0n, fee]);
+  });
 });

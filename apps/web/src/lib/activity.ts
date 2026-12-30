@@ -118,13 +118,14 @@ export interface ActivityItem {
   id: string;
   /**
    * paid: they got dollars. sent: they got the holding itself. sold: stock became your own cash. swapped: stock became
-   * another stock. rewrapped: a stock changed between its plain and wrapped forms.
+   * another stock. bought: your cash became stock. rewrapped: a stock changed between its plain and wrapped forms.
    */
   kind:
     | "paid"
     | "sent"
     | "sold"
     | "swapped"
+    | "bought"
     | "rewrapped"
     | "received"
     | "recovery-started"
@@ -145,6 +146,8 @@ export interface ActivityItem {
   other?: Address;
   /** The stocks sold to raise the money, and the dollars each one raised if that is known. */
   sold?: { stock: Address; raw: bigint; raised?: bigint }[];
+  /** The dollars a purchase spent. */
+  spent?: { token: Address; raw: bigint };
   /** Shares per wrapped token when it happened (18 decimals), by token. */
   rates?: Record<Address, bigint>;
   /** When a recovery that was started can finish. */
@@ -234,22 +237,31 @@ export function readLogs(account: Address, logs: readonly AnyLog[]): Raw[] {
           ? isCash(token)
             ? "sold"
             : trades.length
-              ? "swapped"
+              ? trades.every((s) => isCash(s.tokenIn))
+                ? "bought"
+                : "swapped"
               : "rewrapped"
           : isCash(token)
             ? "paid"
             : "sent";
         const sold = sale ? [{ stock: sale.stock, raw: sale.raw, raised: amount + fee }] : soldIn(trades);
-        // A swap signs the least it accepts. What it brought in is in its last step.
+        // A purchase starts by spending its dollars.
+        const [first] = trades;
+        const spent = kind === "bought" && first ? { token: first.tokenIn, raw: first.amountIn } : undefined;
+        // A swap signs the least it accepts. What it brought in is in its last step, before a fee in the same token.
         const got = steps.reduce((n, s) => (s.tokenOut === token ? n + s.amountOut : n), 0n);
         add(l, {
           kind,
           token,
-          amount: kind === "swapped" || kind === "rewrapped" ? got : amount,
+          amount:
+            kind === "swapped" || kind === "bought" || kind === "rewrapped"
+              ? got - (fees.has(e.args.paymentId) ? 0n : fee)
+              : amount,
           fee,
           other,
           ...fees.get(e.args.paymentId),
           ...(sold.length ? { sold } : {}),
+          ...(spent ? { spent } : {}),
         });
       } else if (e.eventName === "RecoveryStarted") {
         add(l, { kind: "recovery-started", readyAt: Number(e.args.readyAt) }); // r1-ok: a time
