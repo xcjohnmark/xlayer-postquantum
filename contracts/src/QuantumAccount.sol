@@ -2,8 +2,10 @@
 pragma solidity 0.8.39;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
+import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {IUniswapV3Pool} from "./interfaces/IUniswapV3Pool.sol";
 import {PQVerifier} from "./PQVerifier.sol";
 
@@ -14,7 +16,9 @@ import {PQVerifier} from "./PQVerifier.sol";
 ///      - No ECDSA key has any authority here. Whoever sends the transaction (a relayer, or anyone) only delivers a
 ///        signed instruction and can change nothing in it.
 ///      - There is no owner, admin or upgrade path.
-contract QuantumAccount {
+///      - One instruction runs at a time. Otherwise a dishonest pool could keep the stock it was sent, run the owner's
+///        next signed sale, and pass that sale's cash off as its own payment.
+contract QuantumAccount is ReentrancyGuardTransient {
     using SafeERC20 for IERC20;
 
     /// @param token     The ERC-20 to send, or address(0) for OKB.
@@ -61,6 +65,56 @@ contract QuantumAccount {
         uint256 deadline;
     }
 
+    /// @dev Everything a step can do. None of them can send money to anyone but the pool or wrapper it trades with.
+    enum Action {
+        /// Sell exactly `amountIn` in `pool`, for at least `amountOut`.
+        Sell,
+        /// Buy exactly `amountOut` in `pool`, for at most `amountIn`.
+        Buy,
+        /// Turn exactly `amountIn` of a plain stock into `tokenOut`, its ERC-4626 wrapper.
+        Wrap,
+        /// Turn exactly `amountIn` of `tokenIn`, an ERC-4626 wrapper, into its plain stock.
+        Unwrap
+    }
+
+    /// @param pool      The Uniswap v3 pool to trade in. Unused when wrapping or unwrapping.
+    /// @param tokenIn   What the account gives.
+    /// @param tokenOut  What the account gets.
+    /// @param amountIn  See `Action`. Zero means everything this instruction has raised in `tokenIn` so far, less the fee
+    ///                  if the fee is in that token. It never means what the account already held.
+    /// @param amountOut See `Action`. The step is refused if the account gets less.
+    struct Step {
+        Action action;
+        address pool;
+        address tokenIn;
+        address tokenOut;
+        uint256 amountIn;
+        uint256 amountOut;
+    }
+
+    /// @param steps     Carried out in order. If one fails, nothing happens.
+    /// @param token     The ERC-20 that `to` receives.
+    /// @param to        Who gets paid. The account itself means "keep it".
+    /// @param amount    Exactly what `to` gets. When the account keeps it: the least it must gain, after the fee.
+    /// @param feeToken  The ERC-20 the fee is paid in: `token`, or for a swap the dollar in the middle.
+    /// @param fee       Paid once for the whole instruction.
+    /// @param feeTo     Who gets the fee.
+    /// @param paymentId Shared with `Payment` and `Sale`.
+    /// @param nonce     Must equal the account's current nonce.
+    /// @param deadline  Last second at which the instruction is valid.
+    struct Conversion {
+        Step[] steps;
+        address token;
+        address to;
+        uint256 amount;
+        address feeToken;
+        uint256 fee;
+        address feeTo;
+        bytes32 paymentId;
+        uint256 nonce;
+        uint256 deadline;
+    }
+
     uint256 public constant RECOVERY_DELAY = 3 days;
 
     /// @dev Uniswap v3's price range, one step inside each end: no price limit, because `maxSold` is the limit.
@@ -76,6 +130,12 @@ contract QuantumAccount {
     );
     bytes32 private constant SALE_TYPEHASH = keccak256(
         "Sale(address stock,uint256 maxSold,address pool,address cash,address to,uint256 amount,uint256 fee,address feeTo,bytes32 paymentId,uint256 nonce,uint256 deadline)"
+    );
+    bytes32 private constant STEP_TYPEHASH = keccak256(
+        "Step(uint8 action,address pool,address tokenIn,address tokenOut,uint256 amountIn,uint256 amountOut)"
+    );
+    bytes32 private constant CONVERSION_TYPEHASH = keccak256(
+        "Conversion(Step[] steps,address token,address to,uint256 amount,address feeToken,uint256 fee,address feeTo,bytes32 paymentId,uint256 nonce,uint256 deadline)Step(uint8 action,address pool,address tokenIn,address tokenOut,uint256 amountIn,uint256 amountOut)"
     );
     bytes32 private constant SET_KEYS_TYPEHASH =
         keccak256("SetKeys(bytes32 signerHash,bytes32 recoveryHash,uint256 nonce,uint256 deadline)");
@@ -94,10 +154,10 @@ contract QuantumAccount {
     uint256 public recoveryReadyAt;
     mapping(bytes32 paymentId => bool) public paid;
 
-    /// @dev The sale being carried out, for the pool's callback. Cleared as soon as the pool has been paid once.
-    address private transient _salePool;
-    address private transient _saleStock;
-    uint256 private transient _saleMax;
+    /// @dev The trade being carried out, for the pool's callback. Cleared as soon as the pool has been paid once.
+    address private transient _tradePool;
+    address private transient _tradeToken;
+    uint256 private transient _tradeMax;
 
     event Initialized(bytes32 signerHash, bytes32 recoveryHash);
     event Paid(
@@ -109,8 +169,19 @@ contract QuantumAccount {
         address feeTo,
         uint256 nonce
     );
-    /// @notice Emitted with `Paid` when the money came from selling stock.
+    /// @notice Emitted with `Paid` when the money came from `sellAndPay`.
     event Sold(bytes32 indexed paymentId, address indexed stock, address indexed pool, uint256 sold);
+    /// @notice Emitted for each step of `convertAndPay`, before its `Paid`. `via` is the pool or the wrapper.
+    event Converted(
+        bytes32 indexed paymentId,
+        address indexed tokenIn,
+        address indexed via,
+        address tokenOut,
+        uint256 amountIn,
+        uint256 amountOut
+    );
+    /// @notice Emitted with `Paid` when the fee is in another token. `Paid` then shows a fee of zero.
+    event FeePaid(bytes32 indexed paymentId, address indexed token, address indexed to, uint256 amount);
     event KeysSet(bytes32 signerHash, bytes32 recoveryHash);
     event RecoveryStarted(bytes32 newSignerHash, uint256 readyAt);
     event RecoveryCancelled();
@@ -127,7 +198,9 @@ contract QuantumAccount {
     error OkbTransferFailed();
     error SameToken();
     error UnexpectedCallback();
+    /// @dev A pool asked for more than the signed maximum.
     error TooMuchStock(uint256 asked, uint256 max);
+    /// @dev A pool or wrapper gave less than was signed, or the account gained less.
     error TooLittleCash(uint256 received, uint256 needed);
     error NoRecoveryKey();
     error NoPendingRecovery();
@@ -153,11 +226,11 @@ contract QuantumAccount {
     //////////////////////////////////////////////////////////////*/
 
     /// @notice Carries out a payment signed by the account's ML-DSA-65 key. Anyone may submit it.
-    function pay(Payment calldata p, bytes calldata publicKey, bytes calldata signature) external {
+    function pay(Payment calldata p, bytes calldata publicKey, bytes calldata signature) external nonReentrant {
         _useSigner(hashPayment(p), p.nonce, p.deadline, publicKey, signature);
         if (p.amount == 0) revert InvalidAmount();
         if (p.to == address(0) || p.to == address(this) || p.to == p.token) revert InvalidRecipient();
-        if (p.fee != 0 && (p.feeTo == address(0) || p.feeTo == address(this))) revert InvalidRecipient();
+        _checkFee(p.fee, p.feeTo);
         _usePaymentId(p.paymentId);
 
         emit Paid(p.paymentId, p.token, p.to, p.amount, p.fee, p.feeTo, p.nonce);
@@ -169,15 +242,15 @@ contract QuantumAccount {
     /// @dev The pool is a signed address, not a trusted one. Whatever it does, it can take at most `maxSold` of `stock`,
     ///      once, and the whole transaction reverts unless the account's cash grew by `amount + fee`. So cash the account
     ///      already held never pays for a sale, and there is no allowance for anyone to abuse.
-    function sellAndPay(Sale calldata s, bytes calldata publicKey, bytes calldata signature) external {
+    function sellAndPay(Sale calldata s, bytes calldata publicKey, bytes calldata signature) external nonReentrant {
         _useSigner(hashSale(s), s.nonce, s.deadline, publicKey, signature);
         if (s.amount == 0 || s.maxSold == 0) revert InvalidAmount();
         if (s.stock == s.cash) revert SameToken();
         if (s.to == address(0) || s.to == s.stock || s.to == s.cash) revert InvalidRecipient();
-        if (s.fee != 0 && (s.feeTo == address(0) || s.feeTo == address(this))) revert InvalidRecipient();
+        _checkFee(s.fee, s.feeTo);
         _usePaymentId(s.paymentId);
 
-        uint256 sold = _sell(s, s.amount + s.fee);
+        (uint256 sold,) = _trade(Action.Buy, s.pool, s.stock, s.cash, s.maxSold, s.amount + s.fee);
 
         emit Sold(s.paymentId, s.stock, s.pool, sold);
         emit Paid(s.paymentId, s.cash, s.to, s.amount, s.fee, s.feeTo, s.nonce);
@@ -185,14 +258,45 @@ contract QuantumAccount {
         if (s.fee != 0) _send(s.cash, s.feeTo, s.fee);
     }
 
-    /// @notice Pays the pool for the sale in progress. Only that pool can call it, and only once per sale.
+    /// @notice Wraps, unwraps and trades as signed, then makes one payment. Anyone may submit it. This is how the account
+    ///         swaps one stock for another, pays from several stocks at once, and spends plain stocks.
+    /// @dev No pool, wrapper or token in a step is trusted. A step can cost at most its `amountIn`, and the whole
+    ///      transaction reverts unless the account's balance of `tokenOut` grew by `amountOut`.
+    function convertAndPay(Conversion calldata c, bytes calldata publicKey, bytes calldata signature)
+        external
+        nonReentrant
+    {
+        _useSigner(hashConversion(c), c.nonce, c.deadline, publicKey, signature);
+        if (c.amount == 0) revert InvalidAmount();
+        if (c.to == address(0) || c.to == c.token) revert InvalidRecipient();
+        _checkFee(c.fee, c.feeTo);
+        _usePaymentId(c.paymentId);
+
+        bool keep = c.to == address(this);
+        uint256 held = keep ? _balance(c.token) : 0;
+        _runSteps(c);
+        if (keep) {
+            uint256 gained = _raised(c, c.token, held);
+            if (gained < c.amount) revert TooLittleCash(gained, c.amount);
+        }
+
+        bool sameToken = c.feeToken == c.token;
+        emit Paid(c.paymentId, c.token, c.to, c.amount, sameToken ? c.fee : 0, c.feeTo, c.nonce);
+        if (!keep) _send(c.token, c.to, c.amount);
+        if (c.fee != 0) {
+            if (!sameToken) emit FeePaid(c.paymentId, c.feeToken, c.feeTo, c.fee);
+            _send(c.feeToken, c.feeTo, c.fee);
+        }
+    }
+
+    /// @notice Pays the pool for the trade in progress. Only that pool can call it, and only once per trade.
     function uniswapV3SwapCallback(int256 amount0Delta, int256 amount1Delta, bytes calldata) external {
-        if (msg.sender != _salePool) revert UnexpectedCallback();
-        (address stock, uint256 max) = (_saleStock, _saleMax);
-        _clearSale();
+        if (msg.sender != _tradePool) revert UnexpectedCallback();
+        (address token, uint256 max) = (_tradeToken, _tradeMax);
+        _clearTrade();
         uint256 owed = SafeCast.toUint256(amount0Delta > 0 ? amount0Delta : amount1Delta);
         if (owed > max) revert TooMuchStock(owed, max);
-        IERC20(stock).safeTransfer(msg.sender, owed);
+        IERC20(token).safeTransfer(msg.sender, owed);
     }
 
     /// @notice Replaces the keys. Also clears a pending recovery, so an owner can lock out a stolen recovery key.
@@ -203,7 +307,7 @@ contract QuantumAccount {
         uint256 deadline,
         bytes calldata publicKey,
         bytes calldata signature
-    ) external {
+    ) external nonReentrant {
         bytes32 digest = _digest(
             keccak256(abi.encode(SET_KEYS_TYPEHASH, newSignerHash, newRecoveryHash, nonce_, deadline))
         );
@@ -218,6 +322,7 @@ contract QuantumAccount {
     /// @notice Stops a recovery the owner did not ask for.
     function cancelRecovery(uint256 nonce_, uint256 deadline, bytes calldata publicKey, bytes calldata signature)
         external
+        nonReentrant
     {
         if (recoveryReadyAt == 0) revert NoPendingRecovery();
         bytes32 digest = _digest(keccak256(abi.encode(CANCEL_RECOVERY_TYPEHASH, nonce_, deadline)));
@@ -237,7 +342,7 @@ contract QuantumAccount {
         uint256 deadline,
         bytes calldata publicKey,
         bytes calldata signature
-    ) external {
+    ) external nonReentrant {
         if (block.timestamp > deadline) revert Expired();
         if (recoveryNonce_ != recoveryNonce) revert WrongNonce(recoveryNonce);
         if (newSignerHash == 0) revert InvalidKeyHash();
@@ -254,7 +359,7 @@ contract QuantumAccount {
     }
 
     /// @notice Completes a recovery once its delay has passed. Anyone may call it.
-    function finishRecovery() external {
+    function finishRecovery() external nonReentrant {
         uint256 readyAt = recoveryReadyAt;
         if (readyAt == 0) revert NoPendingRecovery();
         if (block.timestamp < readyAt) revert RecoveryNotReady(readyAt);
@@ -282,6 +387,31 @@ contract QuantumAccount {
     function hashSale(Sale calldata s) public view returns (bytes32) {
         // Every field is one word, so encoding the struct is the same as encoding its fields in order.
         return _digest(keccak256(abi.encode(SALE_TYPEHASH, s)));
+    }
+
+    /// @notice The EIP-712 digest the everyday key signs for a conversion.
+    function hashConversion(Conversion calldata c) public view returns (bytes32) {
+        bytes32[] memory steps = new bytes32[](c.steps.length);
+        for (uint256 i = 0; i < steps.length; ++i) {
+            steps[i] = keccak256(abi.encode(STEP_TYPEHASH, c.steps[i]));
+        }
+        return _digest(
+            keccak256(
+                abi.encode(
+                    CONVERSION_TYPEHASH,
+                    keccak256(abi.encodePacked(steps)),
+                    c.token,
+                    c.to,
+                    c.amount,
+                    c.feeToken,
+                    c.fee,
+                    c.feeTo,
+                    c.paymentId,
+                    c.nonce,
+                    c.deadline
+                )
+            )
+        );
     }
 
     function domainSeparator() public view returns (bytes32) {
@@ -316,26 +446,73 @@ contract QuantumAccount {
         paid[paymentId] = true;
     }
 
-    /// @dev Swaps for exactly `needed` cash and checks both sides by balance, not by what the pool reports.
-    function _sell(Sale calldata s, uint256 needed) private returns (uint256 sold) {
-        uint256 stockBefore = IERC20(s.stock).balanceOf(address(this));
-        uint256 cashBefore = IERC20(s.cash).balanceOf(address(this));
-        (_salePool, _saleStock, _saleMax) = (s.pool, s.stock, s.maxSold);
-
-        bool zeroForOne = s.stock < s.cash;
-        IUniswapV3Pool(s.pool)
-            .swap(
-                address(this), zeroForOne, -SafeCast.toInt256(needed), zeroForOne ? MIN_SQRT_PRICE : MAX_SQRT_PRICE, ""
-            );
-        _clearSale();
-
-        uint256 received = IERC20(s.cash).balanceOf(address(this)) - cashBefore;
-        if (received < needed) revert TooLittleCash(received, needed);
-        sold = stockBefore - IERC20(s.stock).balanceOf(address(this));
+    function _checkFee(uint256 fee, address feeTo) private view {
+        if (fee != 0 && (feeTo == address(0) || feeTo == address(this))) revert InvalidRecipient();
     }
 
-    function _clearSale() private {
-        (_salePool, _saleStock, _saleMax) = (address(0), address(0), 0);
+    function _runSteps(Conversion calldata c) private {
+        uint256 count = c.steps.length;
+        // What the account held at the start, so that "everything raised so far" leaves it alone.
+        uint256[] memory held = new uint256[](count);
+        for (uint256 i = 0; i < count; ++i) {
+            if (c.steps[i].amountIn == 0) held[i] = _balance(c.steps[i].tokenIn);
+        }
+        for (uint256 i = 0; i < count; ++i) {
+            Step calldata s = c.steps[i];
+            uint256 amountIn = s.amountIn == 0 ? _raised(c, s.tokenIn, held[i]) : s.amountIn;
+            if (amountIn == 0 || s.amountOut == 0) revert InvalidAmount();
+            if (s.tokenIn == s.tokenOut) revert SameToken();
+            (uint256 spent, uint256 received) = _trade(s.action, s.pool, s.tokenIn, s.tokenOut, amountIn, s.amountOut);
+            address via = s.action == Action.Wrap ? s.tokenOut : s.action == Action.Unwrap ? s.tokenIn : s.pool;
+            emit Converted(c.paymentId, s.tokenIn, via, s.tokenOut, spent, received);
+        }
+    }
+
+    /// @dev How much more of `token` the account has than it `held`, with the fee set aside if it is in `token`.
+    function _raised(Conversion calldata c, address token, uint256 held) private view returns (uint256) {
+        uint256 aside = token == c.feeToken ? held + c.fee : held;
+        uint256 balance = _balance(token);
+        return balance > aside ? balance - aside : 0;
+    }
+
+    /// @dev Carries out one step and checks both sides by balance, not by what the pool or wrapper reports.
+    ///      `amountIn` bounds what can leave: a pool is paid by the callback, a wrapper by an exact approval that is
+    ///      withdrawn at once, and unwrapping only burns the wrapper's own token.
+    function _trade(Action action, address pool, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOut)
+        private
+        returns (uint256 spent, uint256 received)
+    {
+        (uint256 inBefore, uint256 outBefore) = (_balance(tokenIn), _balance(tokenOut));
+        if (action == Action.Wrap) {
+            IERC20(tokenIn).forceApprove(tokenOut, amountIn);
+            IERC4626(tokenOut).deposit(amountIn, address(this));
+            IERC20(tokenIn).forceApprove(tokenOut, 0);
+        } else if (action == Action.Unwrap) {
+            IERC4626(tokenIn).redeem(amountIn, address(this), address(this));
+        } else {
+            (_tradePool, _tradeToken, _tradeMax) = (pool, tokenIn, amountIn);
+            bool zeroForOne = tokenIn < tokenOut;
+            IUniswapV3Pool(pool)
+                .swap(
+                    address(this),
+                    zeroForOne,
+                    action == Action.Sell ? SafeCast.toInt256(amountIn) : -SafeCast.toInt256(amountOut),
+                    zeroForOne ? MIN_SQRT_PRICE : MAX_SQRT_PRICE,
+                    ""
+                );
+            _clearTrade();
+        }
+        received = _balance(tokenOut) - outBefore;
+        if (received < amountOut) revert TooLittleCash(received, amountOut);
+        spent = inBefore - _balance(tokenIn);
+    }
+
+    function _balance(address token) private view returns (uint256) {
+        return IERC20(token).balanceOf(address(this));
+    }
+
+    function _clearTrade() private {
+        (_tradePool, _tradeToken, _tradeMax) = (address(0), address(0), 0);
     }
 
     function _clearRecovery() private {

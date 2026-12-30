@@ -319,7 +319,7 @@ Each stock exists on X Layer as two ERC-20 tokens, both with **18 decimals**:
 
 | Group | Functions | Pouch usage |
 |---|---|---|
-| ERC-20 | `balanceOf`, `transfer`, `decimals` | All settlement, in raw units. The account never uses `approve` |
+| ERC-20 | `balanceOf`, `transfer`, `decimals` | All settlement, in raw units. The account uses `approve` only inside a wrap, for the exact amount |
 | Wrapper | `asset()`, `convertToAssets(uint256)`, `deposit(uint256,address)`, `redeem(uint256,address,address)` | Rate for display; checking what a wrapper wraps; wrapping and unwrapping (§9.6) |
 | Multiplier (plain) | `multiplier()`, `getCurrentMultiplier()`, `newMultiplier()` | Corporate-action detection |
 | Pause | `isPaused()` on both forms | Pre-checks |
@@ -338,7 +338,7 @@ Any failure reverts the whole payment, so nothing is lost. The receiving address
 
 ### 5.4 No approvals
 
-Pouch never asks for a token approval and the account contract can't give one. When stock is sold, the pool calls the account back and the account pays it directly, up to the signed maximum (§9.4). Wrapping needs an approval to the wrapper; it will be given and used up inside one signed instruction (§9.6).
+Pouch never asks for a token approval. When stock is sold, the pool calls the account back and the account pays it directly, up to the signed maximum (§9.4). Wrapping is the one thing that needs an approval: the account gives the wrapper one for exactly the signed amount and sets it back to zero in the same step, whether or not the wrapper used all of it. No approval outlives a transaction.
 
 ### 5.5 Multipliers and corporate actions
 
@@ -613,6 +613,8 @@ Pouch uses no swap router and no aggregator, so no third contract ever has a cla
 
 The account calls the pool's `swap` with a **negative amount**, which means "exact output": give me exactly this many dollars and take what stock you need. The pool sends the dollars, then calls the account's `uniswapV3SwapCallback` to be paid. The account pays only the pool it is dealing with, only once, and never more than `maxSold` (§9.4).
 
+A conversion (§9.6) can also use a **positive amount**, "exact input": sell exactly this much, for at least that. It is how a whole holding is sold or swapped without leaving dust.
+
 ### 8.4 Pool interface and price maths
 
 - `slot0()` returns seven fields; the first two are `sqrtPriceX96` and `tick`.
@@ -645,7 +647,7 @@ Reads only, against the latest block: the reference price, the rate, `slot0`, an
 
 ### 8.7 Other routes
 
-**Decision: no aggregator.** An aggregator's route is code written by someone else that the account would have to call blindly. The account's rule "one known pool, one signed maximum" is what makes a hostile pool harmless. If liquidity moves to another venue, the token list changes; if it moves to another kind of pool, it needs a new account version (§9.6).
+**Decision: no aggregator.** An aggregator's route is code written by someone else that the account would have to call blindly. The account's rule "one known pool, one signed maximum" is what limits a hostile pool to that maximum. If liquidity moves to another venue, the token list changes; if it moves to another kind of pool, it needs a new account version (§9.6).
 
 ### 8.8 Routing rules
 
@@ -656,8 +658,9 @@ Reads only, against the latest block: the reference price, the rate, `slot0`, an
 | Sell | stock → dollar, kept | `sellAndPay` to the account itself | Built |
 | Buy | dollar → stock, kept | `sellAndPay` with the two sides swapped | Works in the contract (tested against the real pools); not in the app yet |
 | Pay a stock by spending cash | dollar → stock | `sellAndPay` with the two sides swapped | Same |
-| Swap; pay a stock by spending another | stock → dollar → stock | Two pools in one instruction | To be added (§9.6) |
-| Pay from several sources | several of the above | One instruction with several steps | To be added (§9.6) |
+| Swap; pay a stock by spending another | stock → dollar (→ other dollar) → stock | `convertAndPay` | In the contract, tested against the real pools; not in the app yet |
+| Pay from several sources | several of the above | `convertAndPay` | Same |
+| Spend a plain xStock | wrap → dollar | `convertAndPay` | Same |
 
 ---
 
@@ -679,8 +682,9 @@ The factory is deployed once, with CREATE2 and a zero salt, so its address depen
 2. **The signature covers everything:** the tokens, the recipient, the exact amount, the fee and who gets it, the most stock that may be sold, the pool, the payment ID, the nonce and the expiry. Whoever delivers it can change nothing.
 3. **Nothing outside the account is trusted**, the pool included. Results are checked by balance, not by what another contract reports.
 4. **Fail closed.** If a verifier is missing, wrong or silent, nothing moves.
-5. **Two key types on different mathematics** (§5.8), and a delay that gives the owner time to stop a stolen recovery key.
-6. **Only hashes of public keys are stored.** A public key is revealed when it is first used.
+5. **One instruction at a time.** While one runs, no other can start (a lock in transient storage). Without it, a dishonest pool could keep the stock it was paid, run the owner's next signed sale, and pass that sale's cash off as its own payment.
+6. **Two key types on different mathematics** (§5.8), and a delay that gives the owner time to stop a stolen recovery key.
+7. **Only hashes of public keys are stored.** A public key is revealed when it is first used.
 
 ### 9.3 Storage and signatures
 
@@ -724,9 +728,34 @@ struct Sale {
     uint256 deadline;
 }
 
+enum Action { Sell, Buy, Wrap, Unwrap }
+
+struct Step {
+    Action action;
+    address pool;       // for Sell and Buy; signed, not trusted
+    address tokenIn;    // what the account gives
+    address tokenOut;   // what the account gets
+    uint256 amountIn;   // Sell, Wrap, Unwrap: exactly this. Buy: at most this. Zero: all this instruction has raised
+    uint256 amountOut;  // Buy: exactly this. The others: at least this
+}
+
+struct Conversion {
+    Step[] steps;       // carried out in order
+    address token;      // what `to` receives
+    address to;         // the account itself means "keep it"
+    uint256 amount;     // exactly what `to` gets; if kept, the least the account must gain
+    address feeToken;   // `token`, or for a swap the dollar in the middle
+    uint256 fee;        // once for the whole instruction
+    address feeTo;
+    bytes32 paymentId;
+    uint256 nonce;
+    uint256 deadline;
+}
+
 // QuantumAccount
 function pay(Payment p, bytes publicKey, bytes signature) external;
 function sellAndPay(Sale s, bytes publicKey, bytes signature) external;
+function convertAndPay(Conversion c, bytes publicKey, bytes signature) external;
 function setKeys(bytes32 newSignerHash, bytes32 newRecoveryHash, uint256 nonce, uint256 deadline, bytes publicKey, bytes signature) external;
 function cancelRecovery(uint256 nonce, uint256 deadline, bytes publicKey, bytes signature) external;
 function startRecovery(bytes32 newSignerHash, uint256 recoveryNonce, uint256 deadline, bytes publicKey, bytes signature) external;
@@ -736,10 +765,11 @@ function finishRecovery() external;
 function createAccount(bytes32 signerHash, bytes32 recoveryHash) returns (address);
 function createAndPay(bytes32 signerHash, bytes32 recoveryHash, Payment p, bytes publicKey, bytes signature) returns (address);
 function createAndSell(bytes32 signerHash, bytes32 recoveryHash, Sale s, bytes publicKey, bytes signature) returns (address);
+function createAndConvert(bytes32 signerHash, bytes32 recoveryHash, Conversion c, bytes publicKey, bytes signature) returns (address);
 function accountAddress(bytes32 signerHash, bytes32 recoveryHash) view returns (address);
 ```
 
-Events: `Paid(paymentId, token, to, amount, fee, feeTo, nonce)`, `Sold(paymentId, stock, pool, sold)`, `KeysSet`, `RecoveryStarted`, `RecoveryCancelled`, `AccountCreated`. Anyone may call these functions; only the signature gives them effect.
+Events: `Paid(paymentId, token, to, amount, fee, feeTo, nonce)`, once per instruction; `Sold(paymentId, stock, pool, sold)` for `sellAndPay`; `Converted(paymentId, tokenIn, via, tokenOut, amountIn, amountOut)` for each step of `convertAndPay`, where `via` is the pool or wrapper; `FeePaid(paymentId, token, to, amount)` when the fee is in another token than the payment, in which case `Paid` shows a fee of zero; `KeysSet`, `RecoveryStarted`, `RecoveryCancelled`, `AccountCreated`. Anyone may call these functions; only the signature gives them effect.
 
 **`sellAndPay` step by step**
 
@@ -759,6 +789,8 @@ Events: `Paid(paymentId, token, to, amount, fee, feeTo, nonce)`, `Sold(paymentId
 
 Whatever the pool does, it can take at most `maxSold`, once, and the whole transaction is undone unless the promised cash arrived. Cash the account already held never pays for a sale.
 
+**What the balance check can't tell.** It sees that the cash arrived, not who sent it. A dishonest pool that also held someone else's signed, undelivered payment to this account could deliver that payment in the middle of the trade and count it as its own. The loss is still capped at the signed maximum, and Uniswap's own pools can't do this. So the wallet offers only the pools on the reviewed list (§8.1) and never takes a pool address from a server or a link.
+
 **Buying** is the same instruction with the sides swapped: `stock` is the dollar being spent, `cash` is the wrapped stock being bought, `to` is the account itself, and the fee is taken in the stock bought.
 
 ### 9.5 The Pouch fee (L3)
@@ -773,23 +805,54 @@ The fee is 0.5% (`feeBps = 50`) on every outgoing transaction. Receiving is free
 | Sell (keep the cash) | The dollar the pool pays | Dollars kept |
 | Buy, or pay a stock by spending cash | The stock bought | Stock delivered |
 | Swap (stock → stock) | The dollar in the middle | That dollar amount, charged once |
+| Pay from several sources | The token delivered | What is delivered, charged once |
+| Wrap or unwrap, nothing else | None | Nothing leaves the account |
 
 - `fee = ceil(base × 50 / 10_000)`: rounded up, by at most one raw unit.
 - **The contract doesn't set the fee; the user signs it.** The relayer refuses to deliver a payment whose fee is below 0.5% or goes to another address. Someone who delivers their own payment another way pays no fee, which is their right.
 - **Minimum send:** $0.01 equivalent; minimum conversion: $1.00.
 
-### 9.6 What the account still needs before launch
+### 9.6 Wrapping, swaps and several sources: `convertAndPay`
 
-Accounts can't be upgraded, so these must be in the code before the factory is deployed for real users:
+**Decided 30 December 2026 (plan 1.6.1).** One signed instruction holds a short list of **typed** steps and ends in one payment. There is no open-ended "call anything" step: a user could not be shown honestly what such a step does.
 
-| Addition | Why | Proposed form |
+| Step | What it does | What bounds it |
 |---|---|---|
-| **Wrap and unwrap** | People will send plain xStocks to their Pouch address. Plain ones can be sent on but not sold, because the pools trade wrapped ones | A signed step: approve the wrapper for exactly the amount, `deposit` or `redeem` to the account itself, and check the balance |
-| **Stock to stock** | Swap, and paying someone in the stock they want | Two sales in one instruction, with a signed maximum for the first and an exact amount for the second |
-| **USDC and USDG in one route** | AAPL sells for USDC while SPY is bought with USDG | A third pool step between the two dollars. The pool exists and is deep (§8.1) |
-| **Several sources** | "A bit of AAPL, a bit of cash" | Several steps, one payment |
+| **Sell** | Sells exactly `amountIn` in a pool, for at least `amountOut` | The pool's callback can collect `amountIn`, once |
+| **Buy** | Buys exactly `amountOut` in a pool, for at most `amountIn` | The same |
+| **Wrap** | Turns a plain xStock into its wrapped form | An approval for exactly `amountIn`, set back to zero in the same step |
+| **Unwrap** | Turns a wrapped xStock into its plain form | It only burns the wrapper's own token |
 
-**Recommendation:** one new signed instruction holding a short list of **typed** steps (transfer, sell, wrap, unwrap), rather than four separate functions, and never an open-ended "call anything" step: a user could not be shown honestly what such a step does. Then one last review, and the code is frozen.
+The payment at the end is the transfer. There is exactly one, with one fee, one payment ID, one nonce and one deadline.
+
+```text
+ 1. check deadline, nonce, key and signature; raise the nonce; take the lock
+ 2. amount above zero; `to` and `feeTo` are usable addresses; mark paymentId as paid
+ 3. note what the account holds of each token a step will spend "all raised" of
+ 4. for each step: amountOut above zero; run it
+      the account's tokenOut grew by at least amountOut  -> TooLittleCash
+      emit Converted
+ 5. if the account keeps the result: `token` grew by at least `amount`, after the fee -> TooLittleCash
+ 6. emit Paid; send `amount` to `to` and `fee` to `feeTo`
+```
+
+**"All raised so far"** (`amountIn = 0`) is what lets steps follow each other without leaving money in between: the second step of a swap sells whatever the first one brought in, less the fee if the fee is in that token. It never includes what the account held before the instruction, so a swap can't sweep up someone's cash.
+
+**How the wallet uses it**
+
+| Action | Steps |
+|---|---|
+| Swap a whole holding | Sell stock → dollar; sell all of it → the other stock; keep |
+| Pay someone an exact amount of another stock | Buy the dollars from the stock; buy the exact amount of the other stock; pay |
+| The two stocks use different dollars | One more step in the USDG/USDC pool |
+| $30 of cash, the rest from two stocks | Buy the missing dollars from each stock; pay the total |
+| Spend a plain xStock | Wrap; then any of the above |
+
+**Rules for the wallet.** Every step's `amountOut` is a real minimum worked out from a reference price, also in the middle of a route: a payment to someone else may be covered by cash the account already holds, so the contract can't tell that a step in the middle sold too cheaply. In an exact payment, dollars bought for a later step and not needed stay in the account as cash, so the margin on them is kept small.
+
+**Several sources and gas.** The contract sets no limit on the number of steps; each extra step adds roughly 75,000 to 160,000 gas and 192 bytes. The relayer's cap of 1,500,000 gas is the practical limit, and leaves plenty of room (§9.8).
+
+**Left before launch:** the review in plan Phase 1.8, then the code is frozen.
 
 Left out on purpose: `isValidSignature` (ERC-1271). It would let an account sign for other apps, and with that sign approvals that drain it.
 
@@ -808,14 +871,19 @@ Moving the fee wallet itself to a Pouch account, so that it is quantum-safe too,
 
 ### 9.8 Gas
 
-Measured on 30 December 2026 by running the compiled contracts with real signatures against X Layer mainnet's state (`npm run test:live`). These figures are the work inside the call; the transaction adds 21,000 gas and its 5.7 KB of calldata.
+Measured on 30 December 2026 by running the compiled contracts with real signatures against X Layer mainnet's state (`npm run test:live`). These figures are the work inside the call; the transaction adds 21,000 gas and its calldata: 5.7 KB for a payment, 6.8 KB for the five-step one.
 
 | Action | Gas inside the call |
 |---|---|
-| Pay from an existing account | 58,000 |
-| Create the account and pay | 236,000 |
+| Pay from an existing account | 59,000 |
+| Create the account and pay | 237,000 |
 | Create the account, sell stock and pay | 300,000–311,000 |
 | Create the account and buy stock | 336,000–339,000 |
+| Wrap a plain xStock, from an existing account | 150,000 |
+| Create the account, wrap a plain xStock, sell it and pay | 413,000 |
+| Create the account and swap, two pools | 420,000 |
+| Create the account and swap across two dollars, three pools | 576,000 |
+| Create the account and pay from cash and three stocks, five steps | 601,000 |
 | Start recovery (SLH-DSA) | 106,000 |
 
 ### 9.9 Errors and deployment
@@ -825,7 +893,8 @@ Measured on 30 December 2026 by running the compiled contracts with real signatu
 | `Expired`, `WrongNonce(expected)`, `WrongKey`, `BadSignature` | The instruction can't be accepted |
 | `AlreadyPaid(paymentId)` | This payment has been made |
 | `InvalidRecipient`, `InvalidAmount`, `SameToken` | The instruction makes no sense |
-| `TooMuchStock(asked, max)`, `TooLittleCash(received, needed)`, `UnexpectedCallback` | The pool didn't keep to the signed terms |
+| `TooMuchStock(asked, max)`, `TooLittleCash(received, needed)`, `UnexpectedCallback` | A pool or wrapper didn't keep to the signed terms. The names say stock and cash, but in a conversion they cover any token |
+| `ReentrancyGuardReentrantCall` | Something tried to run a second instruction inside the first |
 | `OkbTransferFailed` | An OKB recipient refused it |
 | `NoRecoveryKey`, `NoPendingRecovery`, `RecoveryNotReady(readyAt)`, `InvalidKeyHash`, `AlreadyInitialized` | Keys and recovery |
 
@@ -1211,7 +1280,7 @@ Anyone can deliver a signed instruction by calling the account or the factory di
 
 | Contract / topic | Why |
 |---|---|
-| `Paid` and `Sold` from Pouch accounts | Receipts, request status, webhooks |
+| `Paid`, `Sold`, `Converted` and `FeePaid` from Pouch accounts | Receipts, request status, webhooks |
 | `RecoveryStarted`, `RecoveryCancelled`, `KeysSet` from Pouch accounts | Security notifications |
 | `AccountCreated` from the factory | The list of Pouch accounts |
 | `Transfer` of listed stocks and dollars, filtered by Pouch addresses in `from`/`to` | Incoming money, activity, balances |
@@ -1238,7 +1307,7 @@ Unknown tokens are never fetched or notified (product §10.5).
 
 - Every `Paid` event is matched to its `payment` row by `paymentId` **and** its recipient, token and amount; a request is marked paid only when all four match the signed request. An event with a known `paymentId` but other terms is recorded as `external` and never settles anything.
 - Daily: for accounts active in the last day, read balances from the chain and compare with recorded transfers; any difference raises an alert. Plain xStock balances change by themselves with the multiplier, so they are compared in shares after the change.
-- Daily: fees received by the fee wallet against the fees in `Paid` events, and OKB spent by the relayer against transactions sent.
+- Daily: fees received by the fee wallet against the fees in `Paid` and `FeePaid` events, and OKB spent by the relayer against transactions sent.
 
 ---
 
@@ -1255,7 +1324,7 @@ Unknown tokens are never fetched or notified (product §10.5).
 | Compromised Pouch backend or relayer | It can't sign or change an instruction; the wallet compares prices itself; the fee address it reports is shown and signed. ⚠ A compromised API could name its own fee address, so the wallet will check it against a built-in one before launch (plan Stage 9) |
 | Compromised website | The strongest remaining risk: malicious code could ask for a signature on something it doesn't show. Strict Content-Security-Policy, Trusted Types, no third-party scripts, protected deploys (§16.2, §16.3) |
 | Malicious SDK app | The user signs in Pouch, which builds its own preview; requests are signed by recipients |
-| Dishonest pool, price manipulation, sandwich | Exact output with a signed maximum taken from the reference price; gap check; average check after hours; size limits |
+| Dishonest pool, price manipulation, sandwich | A signed limit on both sides of every step, taken from the reference price; only pools on the reviewed list; one instruction at a time; gap check; average check after hours; size limits |
 | Wrong or stale reference price | Two sources and the pool must agree; freshness, sequencer and continuity checks |
 | Look-alike tokens, address poisoning | Address-only list; hidden unknown tokens; look-alike address warnings (product §10.5) |
 | Phishing | Passkeys work only on Pouch's domain; the key signs only known messages (§10.9) |
@@ -1426,7 +1495,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 | 2 | **Post-quantum signatures are large** | 5.3 KB per payment, 7.9 KB for a recovery | Calldata on X Layer is cheap (§4.4); the relayer accepts up to 20 KB |
 | 3 | **A quantum-safe account can't send its own transaction** | X Layer transactions themselves are still signed with ECDSA | The relayer sends; the account trusts only the signed instruction; anyone else can deliver it too |
 | 4 | **Public keys are revealed at first use** | From then on, safety rests on ML-DSA itself | That is what the scheme is for. The recovery key stays hidden until needed |
-| 5 | **Two forms of every stock** | Plain ones rebase and don't trade; wrapped ones trade | Show them as one; sign in wrapped units; wrap on request (§9.6) |
+| 5 | **Two forms of every stock** | Plain ones rebase and don't trade; wrapped ones trade | Show them as one; sign in wrapped units; wrap inside the payment (§9.6) |
 | 6 | **Two dollars split the pools** | AAPL sells for USDC, SPY for USDG | Requests list the dollars they accept; a third pool step for swaps |
 | 7 | **No feed for META and MSFT** | Only one reference source | Tier 2: small amounts while LIVE, never after hours |
 | 8 | **Feed behaviour outside sessions is unknown** | After-hours selling depends on it | Watch it over New Year's Day and a weekend first (T1); after-hours stays off until then |
@@ -1448,7 +1517,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 | # | Question | How to resolve | Blocks |
 |---|---|---|---|
 | T1 | What do the Chainlink feeds and the issuer's price do outside US sessions? | Record both, and the pools, over 1 January and the 2–3 January 2027 weekend | After-hours selling |
-| T2 | Can anyone wrap and unwrap any amount, and when can it be paused? *Partly answered 30 December 2026: there is no fee (`previewDeposit` and `previewRedeem` equal the plain conversion for all eight stocks), and every wrapper runs the same code* | Read the wrapper's verified source; run `deposit` and `redeem` in a live test | §9.6 wrapping |
+| T2 | **Answered 30 December 2026.** Can anyone wrap and unwrap any amount, and when can it be paused? | Yes: `deposit` and `redeem` worked from a brand-new account for all eight stocks in a live test, with no fee and at most two of the smallest units lost to rounding. The issuer can pause either form at any time (`isPaused()`), which stops wrapping as it stops every transfer | n/a |
 | T3 | How deep is each pool at 1% price impact? *The 30-minute average part is answered: all eight pools support it (§7.5)* | Compute depth per pool from its liquidity | Limits per stock |
 | T4 | Which phones and browsers support passkey PRF, including in an installed iOS web app? | Device tests | Onboarding |
 | T5 | How long do "safe" and "finalized" really take on X Layer? | Measure for a week | Shop thresholds |
@@ -1524,6 +1593,7 @@ Uniswap v3 factory `0x4B2ab38DBF28D31D467aA8993f6c2585981D6804`. Pools: §8.1.
 EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)
 Payment(address token,address to,uint256 amount,uint256 fee,address feeTo,bytes32 paymentId,uint256 nonce,uint256 deadline)
 Sale(address stock,uint256 maxSold,address pool,address cash,address to,uint256 amount,uint256 fee,address feeTo,bytes32 paymentId,uint256 nonce,uint256 deadline)
+Conversion(Step[] steps,address token,address to,uint256 amount,address feeToken,uint256 fee,address feeTo,bytes32 paymentId,uint256 nonce,uint256 deadline)Step(uint8 action,address pool,address tokenIn,address tokenOut,uint256 amountIn,uint256 amountOut)
 SetKeys(bytes32 signerHash,bytes32 recoveryHash,uint256 nonce,uint256 deadline)
 CancelRecovery(uint256 nonce,uint256 deadline)
 StartRecovery(bytes32 newSignerHash,uint256 recoveryNonce,uint256 deadline)

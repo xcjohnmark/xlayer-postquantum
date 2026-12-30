@@ -435,7 +435,7 @@ Nothing in the system can start a transaction. Offchain services only prepare qu
 - **Two ways in (L5):** "Create an account", or "Open my account" with a synced passkey. Stocks held elsewhere are brought in by sending them. Pouch never asks for, accepts or imports another wallet's recovery phrase or private key.
 - **Recovery:** the recovery code is shown once at the start and kept only by the user. It can replace a lost everyday key after a **3-day wait**, during which the everyday key can cancel it. So a stolen code alone doesn't take the money at once, and losing the only device doesn't lose it. The user confirms they saved the code before the account is shown as ready.
 - **What you see is what you sign:** the wallet builds every preview from the exact instruction it is about to sign (recipient, amounts, tokens, fee), never from text an app or the Pouch server supplies. If it doesn't match the request, the wallet refuses to sign.
-- **Signature firewall:** the quantum-safe key signs only Pouch's own typed instructions (pay, sell and pay, change keys, cancel a recovery) and the user's own requests, name and receive preference, each shown in plain words first. There are no token approvals, permits or open-ended signatures to phish.
+- **Signature firewall:** the quantum-safe key signs only Pouch's own typed instructions (pay, sell and pay, convert and pay, change keys, cancel a recovery) and the user's own requests, name and receive preference, each shown in plain words first. There are no token approvals, permits or open-ended signatures to phish.
 
 #### 4.2.2 The account contracts (onchain)
 
@@ -445,13 +445,14 @@ What an account does:
 
 - **Pay:** sends an exact amount of any token, plus the signed fee, to the signed recipient.
 - **Sell and pay:** sells just enough stock in a Uniswap v3 pool to deliver an exact amount of cash plus the fee, and never more stock than the signed maximum. Sending the cash to yourself is **Sell**. Paying with dollars for an exact amount of stock is **Buy**.
+- **Convert and pay:** a short list of steps (sell, buy, wrap, unwrap) that ends in one payment. It swaps one stock for another, pays from several stocks and cash at once, and spends plain xStocks by wrapping them on the way. One signature, one fee, and either all of it happens or none of it.
 - **Refuses anything altered:** every field is signed, so whoever delivers the transaction can change nothing.
 - **Pays once:** a `paymentId` works once per account, and each instruction carries the next number in order. A retry or a double tap can't pay twice.
 - **Doesn't trust the pool:** the pool can take at most the signed maximum, once, and the whole transaction is undone unless the account received the cash it was promised.
 - **Changes and recovers keys:** replaces keys, starts, cancels and completes a recovery.
-- **Emits `Paid`** (and `Sold` when stock was sold) with the `paymentId`, amounts, fee and token. That event is the receipt.
+- **Emits `Paid`** (and `Sold` or `Converted` when stock was sold or converted) with the `paymentId`, amounts, fee and token. That event is the receipt.
 
-To be added before accounts hold customers' savings, because an account can't be upgraded afterwards (technical.md §9.6): **wrapping** plain xStocks, **stock-to-stock** in one instruction, and **paying from several sources** at once.
+An account can't be upgraded, so all of this is settled, reviewed and frozen before accounts hold customers' savings (technical.md §9.6).
 
 #### 4.2.3 Price engine
 
@@ -503,7 +504,7 @@ Until accounts can spend from several sources in one instruction (§4.2.2), the 
 
 #### 4.2.7 Indexer and receipts
 
-- Indexes `Paid` and `Sold` from Pouch accounts, and transfers of supported stocks and dollars to and from Pouch users.
+- Indexes `Paid`, `Sold`, `Converted` and `FeePaid` from Pouch accounts, and transfers of supported stocks and dollars to and from Pouch users.
 - **Detects incoming stock and cash from any source** (other people, exchanges, other wallets, Pouch payments), so holdings, notifications and activity are always complete. Incoming transfers of unrecognised tokens are recorded but never shown in Activity or notified (§10.5).
 - Produces **receipts**, the **activity feed** and **payment status** for requests and webhooks.
 - **How it runs on the free tier (L9):** Pouch payments are recorded the moment the wallet reports them (and checked onchain); a one-minute job catches anything missed, money from outside Pouch and corporate actions, together with a check each time the app opens. Details: technical.md §15.2.
@@ -656,7 +657,7 @@ The same as the flows above, but the signed maximum uses the **CLOSED band** (§
 - **Exactly once:** each `paymentId` is paid once per account, and each instruction uses the account's next number, so a signed payment can never run twice. If the app loses track of a submitted payment (timeout, app closed), it checks the account before allowing a retry, and a retry reuses the same `paymentId` and terms.
 - **Finality:** X Layer makes a block every second. Pouch shows "Paid" after one confirmation. Nothing leaves X Layer, so its withdrawal window to Ethereum is irrelevant.
 - **Exact delivery:** in payments, the recipient always receives the signed amount, and the stock sold is bounded by the signed maximum. Payments leave no stray cash behind.
-- **Receipts:** the `Paid` event is the canonical receipt, for stock and for cash. `Sold` says how much stock it took.
+- **Receipts:** the `Paid` event is the canonical receipt, for stock and for cash. `Sold` and `Converted` say how much stock it took.
 - **Payment references:** the event carries the `paymentId`. The order or invoice number it stands for is stored offchain with the request and shown on both parties' receipts.
 - **Failure handling:** if simulation fails before signing, the user sees the specific reason and an alternative (e.g. "This stock's pool is too thin for $900. Try $400, or pay part from NVDA."). If the transaction reverts onchain (for example because the price moved past the signed maximum), nothing moves, and Pouch, not the user, has paid the network fee.
 - **Reconciliation:** the indexer matches every `Paid` event to its offchain record, updates request status, fires webhooks, and flags any mismatch for review.
@@ -1197,7 +1198,7 @@ AAPLx --(AAPLx/USDC pool)--> USDC ... USDG --(NVDAx/USDG pool)--> NVDAx
 - Both steps run **atomically** in the user's account. If either fails its checks, the whole swap reverts.
 - The dollars in the middle exist only inside the transaction.
 - **Two dollars.** AAPL and TSLA trade against USDC, the others against USDG. When the two stocks use different dollars, a third step in a USDC/USDG pool joins them, or the planner offers a pair that shares a dollar (§15).
-- **Swap, Send and Pay** all deliver an exact amount and cap what leaves.
+- **Send and Pay** deliver an exact amount and cap what leaves. **Swap** can do that too, or turn a whole holding into the other stock with a signed minimum, so no dust is left behind.
 
 ### 9.3 Pricing and the rate shown
 
@@ -1259,7 +1260,8 @@ A swap is usually a sale of the first stock and a purchase of the second. The re
 - **Exactly once:** used `paymentId`s are recorded and instructions are numbered; repeats revert.
 - **Exact bounds signed by the user:** recipient, exact amount, fee, the most stock that may be sold, and a deadline, all enforced onchain. A signature works for one account on one chain.
 - **The pool is not trusted:** only the pool in the signed instruction can call back, once, for at most the signed maximum, and the sale is undone unless the promised cash arrived. Cash the account already held never pays for a sale.
-- **No approvals:** the account never gives any contract an allowance, so there is nothing left open to abuse.
+- **No standing approvals:** the account gives an allowance only while it wraps a stock, for exactly the signed amount, and withdraws it in the same step. There is nothing left open to abuse.
+- **One instruction at a time:** nothing else can run in an account while an instruction is being carried out.
 - **Recovery is delayed and cancellable:** 3 days, and the everyday key can stop it.
 - **Fixed forever once created:** an account's code can't be changed. That removes a whole class of attacks and means the contract must be right first (technical.md §9.6).
 - **Testing:** unit and fuzz tests, dishonest pools, and real post-quantum signatures against X Layer mainnet's own verifiers and pools in read-only calls.
@@ -1528,7 +1530,7 @@ Only real activity counts. Pouch doesn't make payments to itself to raise these 
 | # | Question or assumption | Why it matters | How to resolve |
 |---|---|---|---|
 | 1 | How do the Chainlink stock feeds behave outside US sessions: do they stop, or follow the pools? | Market state and after-hours limits | Record the feeds over New Year's Day and the first weekend of January 2027 |
-| 2 | Is a wrapped xStock always convertible to a plain one and back, with no fee, by anyone? | Bringing stocks in; sending to exchanges that take only plain xStocks | Read the wrapper's source; read-only test on mainnet |
+| 2 | **Answered 30 December 2026.** Is a wrapped xStock always convertible to a plain one and back, with no fee, by anyone? | Bringing stocks in; sending to exchanges that take only plain xStocks | Yes, for all eight stocks, from a brand-new account (live test), except while the issuer has paused the token |
 | 3 | Which exchanges in the target countries support withdrawals of dollars and xStocks **on X Layer**, and in which form (plain or wrapped)? | Add money | Check OKX first, then others, per country |
 | 4 | How does a payment work when the payer's stock trades against USDG but the shop wants USDC? | Shops with one accepted dollar | Let a request list the dollars it accepts; otherwise a further step in a USDC/USDG pool |
 | 5 | Can OKX Wallet's own post-quantum account pay a Pouch request directly? | Reaching users who already have a quantum-safe wallet | OKX Wallet documentation; test on mainnet |

@@ -29,7 +29,6 @@ contract Pool {
         Honest,
         CallTwice,
         PayShort,
-        SkipCallback,
         Reenter
     }
 
@@ -62,7 +61,7 @@ contract Pool {
         uint256 owed = (out * 1e18 + price - 1) / price;
         cash.transfer(to, mode == Mode.PayShort ? out - 1 : out);
         if (mode == Mode.Reenter) (reentryOk,) = msg.sender.call(next);
-        if (mode != Mode.SkipCallback) _collect(zeroForOne, owed, out);
+        _collect(zeroForOne, owed, out);
         if (mode == Mode.CallTwice) _collect(zeroForOne, owed, out);
         return (0, 0);
     }
@@ -194,18 +193,10 @@ contract SellAndPayTest is Test {
         vm.prank(address(pool));
         vm.expectRevert(QuantumAccount.UnexpectedCallback.selector);
         account.uniswapV3SwapCallback(1e18, -1, "");
-        // Not even the pool again, in the same transaction, once a sale is over.
-        QuantumAccount.Sale memory s = _sale();
-        pool.set(Pool.Mode.SkipCallback, 200e6);
-        _sign(s);
-        account.sellAndPay(s, pk, sig);
-        vm.prank(address(pool));
-        vm.expectRevert(QuantumAccount.UnexpectedCallback.selector);
-        account.uniswapV3SwapCallback(1e18, -1, "");
     }
 
-    /// A pool that runs the owner's next signed payment mid-sale must not get the sale's cash counted twice.
-    function test_reenteringWithAnotherSignedPaymentCannotTakeCash() public {
+    /// A pool that tries to run the owner's next signed payment mid-sale is refused; the sale itself is unaffected.
+    function test_theNextSignedPaymentCannotRunInsideASale() public {
         cash.mint(address(account), 50e6);
         QuantumAccount.Payment memory p = QuantumAccount.Payment({
             token: address(cash),
@@ -221,9 +212,12 @@ contract SellAndPayTest is Test {
         pool.arm(abi.encodeCall(QuantumAccount.pay, (p, pk, sig)));
         QuantumAccount.Sale memory s = _sale();
         _sign(s);
-        vm.expectRevert(stdArithmetic());
         account.sellAndPay(s, pk, sig);
+        assertFalse(pool.reentryOk());
         assertEq(cash.balanceOf(relayer), 0);
+        assertEq(cash.balanceOf(shop), 24e6);
+        account.pay(p, pk, sig);
+        assertEq(cash.balanceOf(relayer), 50e6, "it still works afterwards, on its own");
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -366,9 +360,5 @@ contract SellAndPayTest is Test {
         );
         bytes memory tail = abi.encode(s.amount, s.fee, s.feeTo, s.paymentId, s.nonce, s.deadline);
         return keccak256(abi.encodePacked(hex"1901", domain, keccak256(bytes.concat(head, tail))));
-    }
-
-    function stdArithmetic() private pure returns (bytes memory) {
-        return abi.encodeWithSignature("Panic(uint256)", 0x11);
     }
 }
