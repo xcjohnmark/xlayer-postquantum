@@ -778,7 +778,7 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 8.6 Deploy
 
-- [ ] 8.6.1 [Owner said yes] The Cloudflare Worker `pouch` at `usepouch.xyz`, built from `main` (a Worker instead of Pages, decided). Branch previews come after the first deploy. **Passkeys belong to the address, so the final address comes before the first real account.**
+- [x] 8.6.1 [Owner said yes] The Cloudflare Worker `pouch` at `usepouch.xyz`, built from `main` (a Worker instead of Pages, decided). Branch previews are off. **Passkeys belong to the address, so the final address comes before the first real account.**
 - [x] 8.6.2 A scan that fails the build if a key pattern or a secret's name appears in it (R24).
 
 ### Test cases

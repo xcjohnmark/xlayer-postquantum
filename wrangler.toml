@@ -3,8 +3,8 @@
 # The relayer is a separate Worker (apps/api/wrangler.toml).
 name = "pouch"
 compatibility_date = "2026-08-15"
-# Each deploy connects the domain, replacing any other DNS record for the bare name. There is no workers.dev copy:
-# passkeys belong to the domain they were made on.
+# Each deploy connects the domain. It fails if another DNS record already exists for the bare name: delete that first.
+# There is no workers.dev copy: passkeys belong to the domain they were made on.
 routes = [{ pattern = "usepouch.xyz", custom_domain = true }]
 workers_dev = false
 preview_urls = false
