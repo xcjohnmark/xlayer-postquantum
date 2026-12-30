@@ -95,6 +95,8 @@ describe("8.5.2 / 8.5.3 CSP and _headers", () => {
     expect(text).toContain("Referrer-Policy: strict-origin-when-cross-origin");
     expect(text).toMatch(/Permissions-Policy: camera=\(self\), microphone=\(\)/);
     expect(text).toContain("/welcome\n  ! Content-Security-Policy\n  Content-Security-Policy: a\n");
+    // Workers would apply a "/" rule before "/*", and the home page would get both policies.
+    expect(() => headersFile({ fallbackCsp: "a", pages: [{ path: "/", csp: "a" }] })).toThrow(/home page/);
     const many = Array.from({ length: MAX_RULES }, (_, i) => ({ path: `/p${i}`, csp: "a" }));
     expect(() => headersFile({ fallbackCsp: "a", pages: many })).toThrow(/rules/);
     expect(() => headersFile({ fallbackCsp: "a", pages: [{ path: "/x", csp: "a".repeat(2_000) }] })).toThrow(/line/);

@@ -52,17 +52,16 @@ npm run build:web
 
 Hosting is Cloudflare's free plan. `usepouch.xyz` must be a zone in the account: add it there, then change its nameservers at the registrar.
 
-**1. Site and wallet** (Cloudflare Pages, built from GitHub). This works on its own; payments stay off until steps 2 and 3. In the Cloudflare dashboard, create a Pages project from this repository:
+**1. Site and wallet** (a Cloudflare Worker that only serves files, built from GitHub). This works on its own; payments stay off until steps 2 and 3. In the Cloudflare dashboard, create a Worker from this repository:
 
 | Setting | Value |
 |---|---|
 | Production branch | `main` |
-| Framework preset | None |
 | Build command | `npm run build:web` |
-| Build output directory | `apps/web/out` |
+| Deploy command | `npx wrangler deploy` |
 | Root directory | leave empty |
 
-Every push to `main` then deploys. Add `usepouch.xyz` under the project's custom domains. Passkeys belong to the domain they were made on, so an account made on the `pages.dev` address doesn't carry over.
+Every push to `main` then deploys. `wrangler.toml` connects `usepouch.xyz` and replaces any other DNS record for that name.
 
 **2. Contracts** (X Layer mainnet), from a wallet holding a little OKB (about 0.00015 OKB of gas). The script must print the same factory address as `packages/shared/src/abi/quantumAccount.ts`, or the app will look for it in the wrong place.
 
