@@ -4,7 +4,7 @@
  * them at a few blocks and narrowing in on the differences finds every 100-block window where something happened.
  */
 
-import { type Address, CASH, quantumAccountAbi, STOCKS, sharesFromRaw, WAD } from "@app/shared";
+import { type Address, CASH, quantumAccountAbi, STOCKS, WAD } from "@app/shared";
 import {
   decodeEventLog,
   encodeFunctionData,
@@ -116,8 +116,20 @@ async function stateAt(account: Address, blockNumber: bigint): Promise<string> {
 
 export interface ActivityItem {
   id: string;
-  /** paid: they got dollars. sent: they got the holding itself. sold: stock became your own cash. */
-  kind: "paid" | "sent" | "sold" | "received" | "recovery-started" | "recovery-stopped" | "keys-changed";
+  /**
+   * paid: they got dollars. sent: they got the holding itself. sold: stock became your own cash. swapped: stock became
+   * another stock. rewrapped: a stock changed between its plain and wrapped forms.
+   */
+  kind:
+    | "paid"
+    | "sent"
+    | "sold"
+    | "swapped"
+    | "rewrapped"
+    | "received"
+    | "recovery-started"
+    | "recovery-stopped"
+    | "keys-changed";
   txHash: Hex;
   block: bigint;
   index: number;
@@ -127,20 +139,42 @@ export interface ActivityItem {
   /** Raw units of `token`. */
   amount?: bigint;
   fee?: bigint;
+  /** Set when the fee was in another token than `token`. */
+  feeToken?: Address;
   /** Who was paid, or who paid. */
   other?: Address;
-  /** The stock sold to raise the money. */
-  sold?: { stock: Address; raw: bigint };
-  /** Shares per wrapped token when it happened (18 decimals). */
-  multiplierWad?: bigint;
+  /** The stocks sold to raise the money, and the dollars each one raised if that is known. */
+  sold?: { stock: Address; raw: bigint; raised?: bigint }[];
+  /** Shares per wrapped token when it happened (18 decimals), by token. */
+  rates?: Record<Address, bigint>;
   /** When a recovery that was started can finish. */
   readyAt?: number;
 }
 
-type Raw = Omit<ActivityItem, "time" | "multiplierWad">;
+type Raw = Omit<ActivityItem, "time" | "rates">;
 type AnyLog = Pick<Log, "address" | "topics" | "data" | "transactionHash" | "logIndex" | "blockNumber">;
 const listed = new Set<string>(TOKENS);
 const low = (a: string) => a.toLowerCase() as Address;
+const isCash = (token: Address) => Object.values<Address>(CASH).includes(token);
+const NOBODY: Address = "0x0000000000000000000000000000000000000000";
+interface Converted {
+  tokenIn: Address;
+  tokenOut: Address;
+  via: Address;
+  amountIn: bigint;
+  amountOut: bigint;
+}
+
+/** Each stock sold, once, even when its plain and wrapped forms were both used. */
+function soldIn(trades: readonly Converted[]) {
+  const sold = new Map<Address, { stock: Address; raw: bigint; raised: bigint }>();
+  for (const { tokenIn: stock, amountIn, amountOut } of trades) {
+    if (isCash(stock)) continue;
+    const s = sold.get(stock) ?? { stock, raw: 0n, raised: 0n };
+    sold.set(stock, { stock, raw: s.raw + amountIn, raised: s.raised + amountOut });
+  }
+  return [...sold.values()];
+}
 
 /**
  * Turns the logs of one or more transactions into what happened. Only listed tokens and amounts above zero count, so
@@ -157,6 +191,8 @@ export function readLogs(account: Address, logs: readonly AnyLog[]): Raw[] {
   for (const [tx, m] of byTx) {
     const all = [...m.values()].sort((a, b) => (a.logIndex as number) - (b.logIndex as number));
     const sales = new Map<string, { stock: Address; pool: Address; raw: bigint }>();
+    const conversions = new Map<string, Converted[]>();
+    const fees = new Map<string, { feeToken: Address; fee: bigint }>();
     const own = all
       .filter((l) => low(l.address) === account)
       .flatMap((l) => {
@@ -167,8 +203,15 @@ export function readLogs(account: Address, logs: readonly AnyLog[]): Raw[] {
         }
       });
     for (const { e } of own) {
-      if (e.eventName !== "Sold") continue;
-      sales.set(e.args.paymentId, { stock: low(e.args.stock), pool: low(e.args.pool), raw: e.args.sold });
+      if (e.eventName === "Sold") {
+        sales.set(e.args.paymentId, { stock: low(e.args.stock), pool: low(e.args.pool), raw: e.args.sold });
+      } else if (e.eventName === "FeePaid") {
+        fees.set(e.args.paymentId, { feeToken: low(e.args.token), fee: e.args.amount });
+      } else if (e.eventName === "Converted") {
+        const { paymentId, tokenIn, tokenOut, via, amountIn, amountOut } = e.args;
+        const step = { tokenIn: low(tokenIn), tokenOut: low(tokenOut), via: low(via), amountIn, amountOut };
+        conversions.set(paymentId, [...(conversions.get(paymentId) ?? []), step]);
+      }
     }
     const add = (l: AnyLog, rest: Pick<Raw, "kind"> & Partial<Raw>) =>
       out.push({
@@ -184,22 +227,44 @@ export function readLogs(account: Address, logs: readonly AnyLog[]): Raw[] {
         const token = low(e.args.token);
         const other = low(e.args.to);
         const sale = sales.get(e.args.paymentId);
-        const cash = Object.values(CASH).some((c) => c === token);
-        const kind = other === account ? "sold" : cash ? "paid" : "sent";
-        const sold = sale ? { sold: { stock: sale.stock, raw: sale.raw } } : {};
-        add(l, { kind, token, amount, fee, other, ...sold });
+        const steps = conversions.get(e.args.paymentId) ?? [];
+        const trades = steps.filter((s) => s.via !== s.tokenIn && s.via !== s.tokenOut);
+        const kept = other === account;
+        const kind = kept
+          ? isCash(token)
+            ? "sold"
+            : trades.length
+              ? "swapped"
+              : "rewrapped"
+          : isCash(token)
+            ? "paid"
+            : "sent";
+        const sold = sale ? [{ stock: sale.stock, raw: sale.raw, raised: amount + fee }] : soldIn(trades);
+        // A swap signs the least it accepts. What it brought in is in its last step.
+        const got = steps.reduce((n, s) => (s.tokenOut === token ? n + s.amountOut : n), 0n);
+        add(l, {
+          kind,
+          token,
+          amount: kind === "swapped" || kind === "rewrapped" ? got : amount,
+          fee,
+          other,
+          ...fees.get(e.args.paymentId),
+          ...(sold.length ? { sold } : {}),
+        });
       } else if (e.eventName === "RecoveryStarted") {
         add(l, { kind: "recovery-started", readyAt: Number(e.args.readyAt) }); // r1-ok: a time
       } else if (e.eventName === "RecoveryCancelled") add(l, { kind: "recovery-stopped" });
       else if (e.eventName === "KeysSet") add(l, { kind: "keys-changed" });
     }
     const pools = new Set([...sales.values()].map((s) => s.pool));
+    // Wrapping creates new tokens, which arrive from the zero address.
+    for (const s of [...conversions.values()].flat()) pools.add(s.via).add(NOBODY);
     for (const l of all) {
       if (!listed.has(low(l.address))) continue;
       try {
         const { args } = decodeEventLog({ abi: erc20Abi, eventName: "Transfer", topics: l.topics, data: l.data });
         const from = low(args.from);
-        // Cash arriving from a sale's own pool is part of that sale, not money received.
+        // What a sale's or a conversion's own pool or wrapper sends is part of it, not money received.
         if (low(args.to) !== account || from === account || pools.has(from) || args.value === 0n) continue;
         add(l, { kind: "received", token: low(l.address), amount: args.value, other: from });
       } catch {
@@ -209,10 +274,6 @@ export function readLogs(account: Address, logs: readonly AnyLog[]): Raw[] {
   }
   return out.sort((a, b) => (a.block === b.block ? b.index - a.index : a.block < b.block ? 1 : -1));
 }
-
-/** Shares moved, for an item in stock; `raw` is that of `token` or of the stock sold. */
-export const itemShares = (raw: bigint, i: Pick<ActivityItem, "multiplierWad">) =>
-  sharesFromRaw(raw, i.multiplierWad ?? WAD);
 
 const transfer = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
 const vaultAbi = parseAbi(["function convertToAssets(uint256 shares) view returns (uint256)"]);
@@ -226,20 +287,22 @@ async function itemsIn(account: Address, w: Range): Promise<ActivityItem[]> {
   const raw = readLogs(account, [...incoming, ...own]);
   return Promise.all(
     raw.map(async (r) => {
-      const wrapped = STOCKS.find((s) => s.token === (r.sold?.stock ?? r.token));
-      const [block, multiplierWad] = await Promise.all([
+      const moved = [...(r.sold ?? []).map((x) => x.stock), r.token, r.feeToken];
+      const wrapped = STOCKS.filter((s) => moved.includes(s.token));
+      const [block, ...rates] = await Promise.all([
         client.getBlock({ blockNumber: r.block }),
-        wrapped
-          ? client.readContract({
-              address: wrapped.token,
-              abi: vaultAbi,
-              functionName: "convertToAssets",
-              args: [WAD],
-              blockNumber: r.block,
-            })
-          : WAD,
+        ...wrapped.map(async (s): Promise<[Address, bigint]> => {
+          const rate = await client.readContract({
+            address: s.token,
+            abi: vaultAbi,
+            functionName: "convertToAssets",
+            args: [WAD],
+            blockNumber: r.block,
+          });
+          return [s.token, rate];
+        }),
       ]);
-      return { ...r, time: Number(block.timestamp), multiplierWad }; // r1-ok: a time
+      return { ...r, time: Number(block.timestamp), rates: Object.fromEntries(rates) }; // r1-ok: a time
     }),
   );
 }

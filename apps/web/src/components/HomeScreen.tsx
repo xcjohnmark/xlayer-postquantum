@@ -4,7 +4,7 @@ import { homeStocks } from "../lib/chain";
 import { useAccount, useAssets } from "../lib/queries";
 import { type HomeData, HomeView } from "./HomeView";
 import { SecurityAlert } from "./SecurityScreen";
-import { maxFromSale, maxSendable, usable } from "./SendScreen";
+import { maxFrom, usable } from "./SendScreen";
 
 export function HomeScreen() {
   const account = useAccount();
@@ -14,9 +14,7 @@ export function HomeScreen() {
   else if (assets.data) {
     const cash = assets.data.filter((a) => a.kind === "cash").reduce((n, a) => n + a.raw, 0n);
     // What Pay can deliver after fees: each cash balance, and each stock that can be sold.
-    const spendable = assets.data
-      .filter((a) => usable("/pay", a))
-      .reduce((n, a) => n + (a.kind === "cash" ? maxSendable(a.raw) : maxFromSale(a)), 0n);
+    const spendable = assets.data.filter((a) => usable("/pay", a)).reduce((n, a) => n + maxFrom(a), 0n);
     data = { kind: "ready", spendableUsdcRaw: spendable, cashUsdcRaw: cash, stocks: homeStocks(assets.data) };
   } else if (assets.error) data = { kind: "error" };
   else data = { kind: "loading" };

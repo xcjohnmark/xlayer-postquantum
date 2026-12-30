@@ -15,6 +15,12 @@ export const CASH = {
   usdt0: "0x779ded0c9e1022225f8e0630b35a9b54be713736",
 } as const satisfies Record<string, Address>;
 
+/** Uniswap v3 pools between two kinds of cash (0.01% fee), for when a stock's pool uses another dollar. */
+export const DOLLAR_POOLS = [
+  { pool: "0xbb9a35f790ea6ea9763b99e885f33bcf95860d40", pair: ["usdg", "usdc"] },
+  { pool: "0xeeeb3c1f61dc3070c675c2670a3f2188a060012d", pair: ["usdc", "usdt0"] },
+] as const satisfies readonly { pool: Address; pair: readonly [keyof typeof CASH, keyof typeof CASH] }[];
+
 /** X Layer's built-in post-quantum signature verifiers. */
 export const PQ_VERIFIERS = {
   mlDsa65: "0x786c617965720000000000000000000000000100",

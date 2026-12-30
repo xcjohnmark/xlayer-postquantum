@@ -5,7 +5,8 @@
 
 import * as v from "valibot";
 import type { Address, Hex } from "viem";
-import type { Payment, Sale } from "./quantum";
+import { MAX_STEPS } from "./convert";
+import type { Conversion, Payment, Sale } from "./quantum";
 
 const Raw = v.pipe(
   v.string(),
@@ -65,6 +66,35 @@ export const RelaySaleSchema = v.object({
   }),
 });
 
+export const RelayConversionSchema = v.object({
+  ...signed,
+  conversion: v.object({
+    steps: v.pipe(
+      v.array(
+        v.object({
+          action: v.picklist([0, 1, 2, 3]),
+          pool: Addr,
+          tokenIn: Addr,
+          tokenOut: Addr,
+          amountIn: Raw,
+          amountOut: Raw,
+        }),
+      ),
+      v.minLength(1),
+      v.maxLength(MAX_STEPS),
+    ),
+    token: Addr,
+    to: Addr,
+    amount: Raw,
+    feeToken: Addr,
+    fee: Raw,
+    feeTo: Addr,
+    paymentId: bytes(32),
+    nonce: Raw,
+    deadline: Raw,
+  }),
+});
+
 /**
  * Starts replacing a lost everyday key. `signerHash` is the lost key's, needed only when the account has never paid and
  * so doesn't exist onchain yet.
@@ -97,6 +127,7 @@ interface Signed {
 }
 export type RelayPayment = Signed & { payment: Payment };
 export type RelaySale = Signed & { sale: Sale };
+export type RelayConversion = Signed & { conversion: Conversion };
 export interface RelayRecovery {
   account: Address;
   signerHash?: Hex;

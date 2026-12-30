@@ -3,7 +3,7 @@
  * (read from X Layer). The signed maximum comes from the issuer's price, so moving the pool can't raise it.
  */
 
-import { BPS, maxInWithTolerance, rawNeededForUsdc, WAD } from "@app/shared";
+import { BPS, maxInWithTolerance, rawNeededForUsdc, smaller, WAD } from "@app/shared";
 
 /** The pool may be at most 2% from the issuer's price. In normal trading they are within 0.1%. */
 export const MAX_GAP_BPS = 200n;
@@ -32,7 +32,8 @@ export interface SaleInput {
   poolE8: bigint | null;
 }
 
-export function quoteSale(i: SaleInput): { maxSold: bigint; about: bigint } {
+/** The issuer's price for one wrapped token, once the pool agrees with it. */
+export function agreedPriceE8(i: Pick<SaleInput, "shareE8" | "multiplierWad" | "poolE8">): bigint {
   const issuerE8 = (i.shareE8 * i.multiplierWad) / WAD;
   if (i.poolE8 === null || i.poolE8 <= 0n || issuerE8 <= 0n) {
     throw new SaleRefused("UNPRICED", "There's no price for this stock right now, so it can't be sold.");
@@ -44,11 +45,15 @@ export function quoteSale(i: SaleInput): { maxSold: bigint; about: bigint } {
       "This stock is trading too far from its last price. To protect you, it can't be sold right now.",
     );
   }
-  const about = rawNeededForUsdc(i.total, i.poolE8);
+  return issuerE8;
+}
+
+export function quoteSale(i: SaleInput): { maxSold: bigint; about: bigint } {
+  const issuerE8 = agreedPriceE8(i);
+  const about = rawNeededForUsdc(i.total, i.poolE8 as bigint);
   if (about > i.held) {
     throw new SaleRefused("INSUFFICIENT_SPENDABLE", "You don't have enough of this stock for that amount.");
   }
   const most = maxInWithTolerance(rawNeededForUsdc(i.total, issuerE8), TOLERANCE_BPS);
-  // biome-ignore lint/complexity/useMathMinMax: bigints; Math.min would turn them into floats (R1)
-  return { maxSold: most < i.held ? most : i.held, about };
+  return { maxSold: smaller(most, i.held), about };
 }

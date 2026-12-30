@@ -1,6 +1,8 @@
 import {
   type Address,
   CASH,
+  type Conversion,
+  hashConversion,
   hashPayment,
   hashSale,
   hashSetKeys,
@@ -11,6 +13,7 @@ import {
   type PqKey,
   pouchFee,
   quantumAccountAbi,
+  type RelayConversion,
   RelayInfoSchema,
   type RelayPayment,
   RelayPriceSchema,
@@ -28,14 +31,15 @@ import {
 import * as v from "valibot";
 import { bytesToHex, type Hex, parseEventLogs } from "viem";
 import { API_URL } from "./api";
-import { client, type KeyState, readKeys, readNonce, readRate } from "./chain";
+import { type Asset, client, type KeyState, readKeys, readNonce, readRate } from "./chain";
+import { type Given, inOrder, planPayment, planSwap, type Quote } from "./convert";
 import { quoteSale, SaleRefused } from "./sale";
 import type { StoredAccount } from "./vault";
 
 async function call<S extends v.GenericSchema>(
   schema: S,
   path: string,
-  body?: RelayPayment | RelaySale | RelayRecovery | RelayRecoveryKey | { account: Address },
+  body?: RelayPayment | RelaySale | RelayConversion | RelayRecovery | RelayRecoveryKey | { account: Address },
 ): Promise<v.InferOutput<S>> {
   const init = body ? { method: "POST", headers: { "content-type": "application/json" }, body: toWire(body) } : {};
   const res = await fetch(`${API_URL}${path}`, init).catch(() => {
@@ -58,10 +62,17 @@ const TEN_MINUTES = 600n;
 export type Order =
   | { kind: "payment"; payment: Payment }
   /** `about` is the stock the pool should take at its current price; `sale.maxSold` is the most it can. */
-  | { kind: "sale"; sale: Sale; about: bigint };
+  | { kind: "sale"; sale: Sale; about: bigint }
+  /** Several steps, then one payment. `given` is what leaves the account; `swap` is set when stock becomes stock. */
+  | {
+      kind: "conversion";
+      conversion: Conversion;
+      given: readonly Given[];
+      swap?: { about: bigint; costBps: bigint };
+    };
 
-/** The parts shared by both kinds: who gets paid what, and the fee. */
-export const terms = (o: Order) => (o.kind === "sale" ? o.sale : o.payment);
+/** The parts every kind has: who gets paid what, and the fee. */
+export const terms = (o: Order) => (o.kind === "sale" ? o.sale : o.kind === "conversion" ? o.conversion : o.payment);
 
 async function once(from: Address) {
   const [info, nonce, block] = await Promise.all([
@@ -101,7 +112,71 @@ export async function prepareSale(
       about,
     };
   } catch (e) {
-    throw e instanceof SaleRefused ? new PouchApiError(e.code, e.message, 0) : e;
+    throw plain(e);
+  }
+}
+
+const plain = (e: unknown) => (e instanceof SaleRefused ? new PouchApiError(e.code, e.message, 0) : e);
+
+/** Both prices of each stock, now. A stock whose price can't be had is left out. */
+async function readQuotes(stocks: readonly Address[]): Promise<Map<Address, Quote>> {
+  const found = await Promise.all(
+    [...new Set(stocks)].map(async (token): Promise<[Address, Quote][]> => {
+      const s = stockByToken(token);
+      if (!s) return [];
+      const [{ shareE8 }, rate] = await Promise.all([
+        call(RelayPriceSchema, `/v1/relay/price/${s.ticker}`).catch((e: unknown) => {
+          if (e instanceof PouchApiError && e.code === "UNPRICED") return { shareE8: 0n };
+          throw e;
+        }),
+        readRate(s),
+      ]);
+      return [[token, { shareE8, ...rate }]];
+    }),
+  );
+  return new Map(found.flat());
+}
+
+const stocksOf = (sources: readonly Pick<Asset, "stock">[]) => sources.flatMap((a) => (a.stock ? [a.stock] : []));
+
+/** Pays exactly `amount` of `cash`, raised from the holdings given: cash first, then the largest stocks. */
+export async function prepareFromSeveral(
+  from: Address,
+  holdings: readonly Asset[],
+  cash: Address,
+  to: Address,
+  amount: bigint,
+): Promise<Order> {
+  const sources = inOrder(holdings);
+  const [quotes, rest] = await Promise.all([readQuotes(stocksOf(sources)), once(from)]);
+  const fee = pouchFee(amount);
+  try {
+    const { steps, given } = planPayment({ sources, cash, total: amount + fee, quotes });
+    // Enough of the right cash was there after all: nothing needs converting.
+    if (!steps.length) return { kind: "payment", payment: { token: cash, to, amount, fee, ...rest } };
+    return {
+      kind: "conversion",
+      conversion: { steps, token: cash, to, amount, feeToken: cash, fee, ...rest },
+      given,
+    };
+  } catch (e) {
+    throw plain(e);
+  }
+}
+
+/** Swaps exactly `raw` of one stock for as much of another as it buys. */
+export async function prepareSwap(self: Address, from: Asset, raw: bigint, to: Address): Promise<Order> {
+  const [quotes, rest] = await Promise.all([readQuotes([...stocksOf([from]), to]), once(self)]);
+  try {
+    const { steps, given, about, least, feeToken, fee, costBps } = planSwap({ from, raw, to, quotes });
+    return {
+      kind: "conversion",
+      conversion: { steps, token: to, to: self, amount: least, feeToken, fee, ...rest },
+      given: [given],
+      swap: { about, costBps },
+    };
+  } catch (e) {
+    throw plain(e);
   }
 }
 
@@ -118,12 +193,19 @@ function signedBy(account: StoredAccount, key: PqKey, digest: Hex) {
 
 export async function submitOrder(account: StoredAccount, order: Order, key: PqKey): Promise<Hex> {
   const { address } = account;
-  const digest = order.kind === "sale" ? hashSale(address, order.sale) : hashPayment(address, order.payment);
-  const signed = signedBy(account, key, digest);
+  const sign = (digest: Hex) => signedBy(account, key, digest);
   const { txHash } =
     order.kind === "sale"
-      ? await call(RelayResultSchema, "/v1/relay/sell", { ...signed, sale: order.sale })
-      : await call(RelayResultSchema, "/v1/relay/pay", { ...signed, payment: order.payment });
+      ? await call(RelayResultSchema, "/v1/relay/sell", { ...sign(hashSale(address, order.sale)), sale: order.sale })
+      : order.kind === "conversion"
+        ? await call(RelayResultSchema, "/v1/relay/convert", {
+            ...sign(hashConversion(address, order.conversion)),
+            conversion: order.conversion,
+          })
+        : await call(RelayResultSchema, "/v1/relay/pay", {
+            ...sign(hashPayment(address, order.payment)),
+            payment: order.payment,
+          });
   return txHash;
 }
 

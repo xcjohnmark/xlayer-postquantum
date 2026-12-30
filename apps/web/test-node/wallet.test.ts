@@ -173,9 +173,9 @@ describe("selling stock", () => {
     expect(quoteSale({ ...ok, multiplierWad: 2n * WAD, poolE8: 500_00000000n }).about).toBe(201n * 10n ** 15n);
   });
   it("offers only what each screen can use", () => {
-    const a = { raw: 1n, kind: "stock" } as Asset;
-    expect([usable("/pay", a), usable("/send", a), usable("/sell", a)]).toEqual([false, true, false]);
-    expect(usable("/pay", { ...a, note: "wrapped" })).toBe(true);
+    const a = { raw: WAD, kind: "stock" } as Asset;
+    expect([usable("/pay", a), usable("/send", a), usable("/sell", a)]).toEqual([true, true, true]);
+    expect(usable("/pay", { ...a, raw: 1_572_849_529n })).toBe(false); // would be listed as "0 AAPL"
     expect(usable("/sell", { ...a, kind: "cash" })).toBe(false);
   });
 });
