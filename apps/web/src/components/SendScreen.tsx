@@ -5,6 +5,7 @@ import {
   type AmountInput,
   amountValue,
   CASH,
+  canReceive,
   checkAddress,
   formatShares,
   formatUsd,
@@ -76,6 +77,19 @@ export function typedRaw(input: AmountInput, a: Pick<Asset, "kind" | "multiplier
   return a.kind === "cash" ? value : rawFromShares(value, a.multiplierWad);
 }
 
+/** Why this address can't be paid, in words, or undefined when it can (or nothing is typed yet). */
+export function recipientError(to: string, self: string): string | undefined {
+  if (!to) return undefined;
+  const r = checkAddress(to);
+  if (!r.ok) {
+    return r.reason === "BAD_CHECKSUM" ? "This address has a typo. Copy it again." : "That isn't an X Layer address.";
+  }
+  if (r.address === self) return "This is your own account.";
+  return canReceive(r.address)
+    ? undefined
+    : "This is a token or system contract, not a person. Money sent here would be lost.";
+}
+
 export function SendScreen({ path }: { path: MoveScreen }) {
   const account = useAccount();
   const live = useLive();
@@ -124,22 +138,14 @@ function SendForm({ path, account, held }: { path: MoveScreen; account: StoredAc
   const market = useMarket();
 
   const recipient = checkAddress(to);
-  const toSelf = recipient.ok && recipient.address === account.address;
-  const toError =
-    to && !recipient.ok
-      ? recipient.reason === "BAD_CHECKSUM"
-        ? "This address has a typo. Copy it again."
-        : "That isn't an X Layer address."
-      : toSelf
-        ? "This is your own account."
-        : undefined;
+  const toError = recipientError(to, account.address);
   const sources = everything ? held : [asset];
   const selling = path !== "/send" && sources.some((a) => a.kind === "stock");
   const raw = selling || everything ? amountValue(amount).value : typedRaw(amount, asset);
   const max = everything ? maxFromAll(held) : selling ? maxFrom(asset) : maxSendable(asset.raw);
   const available = selling || everything ? formatUsd(max) : shown(asset, max);
   const afterHours = selling && market?.state !== "open";
-  const target = path === "/sell" ? account.address : recipient.ok && !toSelf ? recipient.address : undefined;
+  const target = path === "/sell" ? account.address : recipient.ok && !toError ? recipient.address : undefined;
   const ready = !!target && raw > 0n && raw <= max && (!afterHours || consent);
 
   const openReview = () =>

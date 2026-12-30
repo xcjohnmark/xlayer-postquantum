@@ -62,11 +62,11 @@ You also need **a wallet to deploy the contracts from**, with about $1 of OKB on
 
 ## Phase 3 · Project foundation (me)
 
-Done: the repository, the shared library, the contracts, the relayer, the app and their tests. Left: CI on GitHub and a daily run of the live tests (plan 0.1.3).
+Done: the repository, the shared library, the contracts, the relayer, the app and their tests. CI runs on GitHub on every push, and the live tests daily (plan 0.1.3).
 
 ## Phase 4 · The contracts (I build and test; you deploy)
 
-1. I finish the account contract, review it and freeze it (plan 1.6–1.9). **Nothing is deployed before that**: accounts can't be upgraded, so a missing feature stays missing.
+1. I finish the account contract, review it (both done) and freeze it (plan 1.9). **Nothing is deployed before that**: accounts can't be upgraded, so a missing feature stays missing.
 2. You store your deploying wallet's key in Foundry's encrypted keystore, once. It asks for the key and for a password, in your own terminal:
 
    ```powershell

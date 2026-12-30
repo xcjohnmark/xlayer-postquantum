@@ -209,19 +209,26 @@ export async function submitOrder(account: StoredAccount, order: Order, key: PqK
   return txHash;
 }
 
-/** True only when the account's own `Paid` event for this payment is onchain (R22). */
+/**
+ * True only when the account itself says this payment was made (R22). Anyone may deliver a signed payment, so ours can
+ * fail because another delivery came first: then the account's own record decides. If it can't be read, this throws,
+ * because "not paid" would invite paying twice.
+ */
 export async function confirmPayment(account: Address, paymentId: Hex, txHash: Hex): Promise<boolean> {
   const receipt = await client.waitForTransactionReceipt({ hash: txHash, pollingInterval: 1_000, timeout: 60_000 });
   const paid = parseEventLogs({ abi: quantumAccountAbi, eventName: "Paid", logs: receipt.logs });
-  return paid.some((l) => l.address.toLowerCase() === account && l.args.paymentId === paymentId);
+  if (paid.some((l) => l.address.toLowerCase() === account && l.args.paymentId === paymentId)) return true;
+  // At the receipt's own block, so a node that is behind gives an error and not an old answer.
+  const at = { address: account, blockNumber: receipt.blockNumber };
+  if (!(await client.getCode(at))) return false;
+  return client.readContract({ ...at, abi: quantumAccountAbi, functionName: "paid", args: [paymentId] });
 }
 
 /*//////////////////////////////////////////////////////////////
                             RECOVERY
 //////////////////////////////////////////////////////////////*/
 
-const ONE_HOUR = 3_600n;
-const deadline = async () => (await client.getBlock()).timestamp + ONE_HOUR;
+const deadline = async () => (await client.getBlock()).timestamp + TEN_MINUTES;
 
 /** Waits for the transaction, then says what the account itself now holds. */
 async function settled(account: Address, txHash: Hex): Promise<KeyState | null> {

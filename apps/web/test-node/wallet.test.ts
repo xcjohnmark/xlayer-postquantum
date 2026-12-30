@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import * as mlDsa from "xlayer-pqc/ml-dsa";
 import { matchKit, progress } from "../src/components/RecoverScreen";
 import { keyAlert } from "../src/components/SecurityScreen";
-import { maxSendable, typedRaw, usable } from "../src/components/SendScreen";
+import { maxSendable, recipientError, typedRaw, usable } from "../src/components/SendScreen";
 import { type Asset, homeStocks, poolPriceE8 } from "../src/lib/chain";
 import { quoteSale } from "../src/lib/sale";
 import {
@@ -171,6 +171,14 @@ describe("selling stock", () => {
   it("never lets more leave than is held, and counts shares per wrapped token", () => {
     expect(quoteSale({ ...ok, held: 403n * 10n ** 15n }).maxSold).toBe(403n * 10n ** 15n);
     expect(quoteSale({ ...ok, multiplierWad: 2n * WAD, poolE8: 500_00000000n }).about).toBe(201n * 10n ** 15n);
+  });
+  it("won't pay an address that would swallow the money (R11)", () => {
+    const me = "0x00000000000000000000000000000000000000aa";
+    expect(recipientError("0x0000000000000000000000000000000000540b01", me)).toBeUndefined();
+    expect(recipientError(me, me)).toContain("your own");
+    expect(recipientError("0x12", me)).toContain("isn't an X Layer address");
+    for (const bad of [CASH.usdc, STOCKS[0]?.pool as string])
+      expect(recipientError(bad, me)).toContain("would be lost");
   });
   it("offers only what each screen can use", () => {
     const a = { raw: WAD, kind: "stock" } as Asset;

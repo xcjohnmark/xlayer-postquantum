@@ -439,7 +439,7 @@ With `b` = raw stock (1e18), `p` = price per wrapped token (1e8), `m` = rate (1e
 
 Worked check: 1 AAPLx (`b = 1e18`) at $250 (`p = 250e8`): `u = 1e18 × 250e8 / 1e20 = 250e6` = $250.00. ✔
 
-**R6. Round against the user only by the smallest unit, and never against the recipient.** Amounts taken from the payer round up; amounts delivered to the recipient are exact; amounts shown as "you receive at least" round down.
+**R6. Round against the user only by the smallest unit, and never against the recipient.** Amounts taken from the payer round up; amounts delivered to the recipient are exact; amounts shown as "you receive at least" round down. One exception isn't ours: a **plain** xStock may deliver one smallest unit less than was sent, because the token rounds. Never test a plain amount for exact equality.
 
 **R7. Multiply before dividing; check overflow.** Solidity 0.8 checks overflow. In TypeScript, `bigint` cannot overflow but MUST be range-checked against `2^256 − 1` before encoding.
 
@@ -451,7 +451,7 @@ Worked check: 1 AAPLx (`b = 1e18`) at $250 (`p = 250e8`): `u = 1e18 × 250e8 / 1
 
 **R10. Store addresses lowercase, display them EIP-55 checksummed.** Validate every user-entered address with a checksum check when mixed-case; reject anything that is not exactly 20 bytes.
 
-**R11. Never send to an address Pouch knows is a token, a pool, the factory, the zero address, the account itself or a known contract that can't hold funds.** The account refuses the zero address, itself and the token; the wallet blocks the rest before signing (§12.5).
+**R11. Never send to an address Pouch knows is a token, a pool, the factory, the zero address, the account itself or a known contract that can't hold funds.** For the payment and for the fee, the account refuses the zero address, itself and the token's own contract; the wallet and the relayer refuse the rest (`canReceive` in `packages/shared`, §12.5).
 
 **R12. Chain ID 196 is checked everywhere.** It is part of every signature. QR codes (`@196`) and quotes carry it; anything else is refused with "This is for another network."
 
@@ -477,7 +477,7 @@ Worked check: 1 AAPLx (`b = 1e18`) at $250 (`p = 250e8`): `u = 1e18 × 250e8 / 1
 
 **R21. Simulate before sending, enforce always.** The relayer runs every payment against the latest block, signature check included, before it spends any OKB. The account makes the same checks again when it runs.
 
-**R22. Simulation is not proof.** A successful simulation or a transaction hash never marks anything paid. Only the account's own `Paid` event in a confirmed receipt does.
+**R22. Simulation is not proof.** A successful simulation or a transaction hash never marks anything paid. Only the account itself does: its own `Paid` event in a confirmed receipt, or, when someone else's delivery came first, its own `paid(paymentId)`.
 
 ### 6.6 Keys, secrets and data
 
@@ -769,7 +769,7 @@ function createAndConvert(bytes32 signerHash, bytes32 recoveryHash, Conversion c
 function accountAddress(bytes32 signerHash, bytes32 recoveryHash) view returns (address);
 ```
 
-Events: `Paid(paymentId, token, to, amount, fee, feeTo, nonce)`, once per instruction; `Sold(paymentId, stock, pool, sold)` for `sellAndPay`; `Converted(paymentId, tokenIn, via, tokenOut, amountIn, amountOut)` for each step of `convertAndPay`, where `via` is the pool or wrapper; `FeePaid(paymentId, token, to, amount)` when the fee is in another token than the payment, in which case `Paid` shows a fee of zero; `KeysSet`, `RecoveryStarted`, `RecoveryCancelled`, `AccountCreated`. Anyone may call these functions; only the signature gives them effect.
+Events: `Paid(paymentId, token, to, amount, fee, feeTo, nonce)`, once per instruction; `Sold(paymentId, stock, pool, sold)` for `sellAndPay`; `Converted(paymentId, tokenIn, via, tokenOut, amountIn, amountOut)` for each step of `convertAndPay`, where `via` is the pool or wrapper; `FeePaid(paymentId, token, to, amount)` when the fee is in another token than the payment, in which case `Paid` shows a fee of zero. When a conversion is kept, `Paid` shows the signed minimum; the last `Converted` shows what arrived. Also `KeysSet`, `RecoveryStarted`, `RecoveryCancelled`, `AccountCreated`. Anyone may call these functions; only the signature gives them effect.
 
 **`sellAndPay` step by step**
 
@@ -852,7 +852,7 @@ The payment at the end is the transfer. There is exactly one, with one fee, one 
 
 **Several sources and gas.** The contract sets no limit on the number of steps; each extra step adds roughly 75,000 to 160,000 gas and 192 bytes. The relayer's cap of 1,500,000 gas is the practical limit, and leaves plenty of room (§9.8).
 
-**Left before launch:** the review in plan Phase 1.8, then the code is frozen.
+**Left before launch:** the review is done (`contracts/REVIEW.md`); next, the code is frozen (plan Phase 1.9).
 
 Left out on purpose: `isValidSignature` (ERC-1271). It would let an account sign for other apps, and with that sign approvals that drain it.
 
@@ -1025,6 +1025,7 @@ sequenceDiagram
 ### 11.4 Submission and confirmation
 
 - The app shows **Paid** only when a confirmed receipt contains the account's own `Paid` event with this `paymentId`. That takes one to three seconds.
+- Anyone may deliver a signed payment, so ours can fail because another delivery came first. Before saying that nothing moved, the app reads `paid(paymentId)` from the account.
 - If there is no result within 60 seconds: show **Pending**, keep checking, and block any new payment with the same intent (§11.5).
 
 ### 11.5 Retries and exactly-once
@@ -1321,7 +1322,7 @@ Unknown tokens are never fetched or notified (product §10.5).
 | One post-quantum scheme turns out weak | The recovery key uses a different kind of mathematics; the owner can replace either key |
 | Bug in the account contract | Small surface; unit, fuzz and live tests; reviews; low limits; independent audit before volume. It can't be patched in place, so features and review come before launch (§9.6) |
 | A verifier missing or changed | Only an exact answer of 1 counts; live tests on every X Layer upgrade |
-| Compromised Pouch backend or relayer | It can't sign or change an instruction; the wallet compares prices itself; the fee address it reports is shown and signed. ⚠ A compromised API could name its own fee address, so the wallet will check it against a built-in one before launch (plan Stage 9) |
+| Compromised Pouch backend or relayer | It can't sign or change an instruction; the wallet compares prices itself; the fee address it reports is part of what is signed. ⚠ A compromised API could name its own fee address, and the wallet doesn't show it, so the wallet will check it against a built-in one before launch (plan 4.8.6) |
 | Compromised website | The strongest remaining risk: malicious code could ask for a signature on something it doesn't show. Strict Content-Security-Policy, Trusted Types, no third-party scripts, protected deploys (§16.2, §16.3) |
 | Malicious SDK app | The user signs in Pouch, which builds its own preview; requests are signed by recipients |
 | Dishonest pool, price manipulation, sandwich | A signed limit on both sides of every step, taken from the reference price; only pools on the reviewed list; one instruction at a time; gap check; average check after hours; size limits |
@@ -1379,8 +1380,8 @@ Unknown tokens are never fetched or notified (product §10.5).
 
 | Layer | Tool | What | State |
 |---|---|---|---|
-| Unit and fuzz (contracts) | `npm run test:contracts` (`forge test`) | Every branch of paying, selling, key changes and recovery; a pool that cheats in five ways; stand-in verifiers | 38 tests |
-| **Live state** | `npm run test:live` | The compiled contracts with **real post-quantum signatures**, X Layer's real verifiers, real tokens and real pools, inside one `eth_call`. Nothing is sent and it costs nothing | 11 tests |
+| Unit and fuzz (contracts) | `npm run test:contracts` (`forge test`) | Every branch of paying, selling, key changes and recovery; pools and wrappers that cheat; too little gas; stand-in verifiers | See `plan.md` |
+| **Live state** | `npm run test:live` | The compiled contracts with **real post-quantum signatures**, X Layer's real verifiers, real tokens and real pools, inside one `eth_call`. Nothing is sent and it costs nothing | See `plan.md` |
 | TypeScript unit | `npm test` (Vitest) | Units, planner, market state, typed data, relayer, key vault, components, accessibility, the built site | See `plan.md` |
 | Integration | Local Worker + a local chain copy | Prepare → sign → relay → index → webhook | Planned |
 | End-to-end | Playwright, then real devices (iPhone, Android) | Passkey creation and sync, push, QR scanning | Planned |

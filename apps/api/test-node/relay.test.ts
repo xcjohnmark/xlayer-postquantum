@@ -165,6 +165,18 @@ describe("relayer", () => {
     expect(asked).toEqual([]);
   });
 
+  it("never sends to a token, a pool or Pouch's own contracts, whichever way it is paid", async () => {
+    const asked = node({});
+    const pool = STOCKS[0]?.pool as `0x${string}`;
+    for (const to of [CASH.usdc, pool, FACTORY_ADDRESS]) {
+      expect((await post(toWire(body({ to })))).body.error?.code).toBe("RECIPIENT_NOT_ALLOWED");
+      expect((await post(toWire(saleBody({ to })), env, "sell")).body.error?.code).toBe("RECIPIENT_NOT_ALLOWED");
+      expect((await post(toWire(swapBody({ to })), env, "convert")).body.error?.code).toBe("RECIPIENT_NOT_ALLOWED");
+    }
+    expect((await post(toWire(body()), { ...env, FEE_TO: CASH.usdc })).status).toBe(503);
+    expect(asked).toEqual([]);
+  });
+
   it("passes on the issuer's price exactly, cut to 8 decimals, for listed stocks only", async () => {
     const get = async (t: string) =>
       (await worker.fetch(new Request(`https://api.example/v1/relay/price/${t}`), env as never)).json();

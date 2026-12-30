@@ -10,6 +10,7 @@ import {
   accountCode,
   CASH,
   type Conversion,
+  canReceive,
   checkAddress,
   FACTORY_ADDRESS,
   feeDue,
@@ -76,7 +77,7 @@ const xlayer = (rpc: string) =>
 
 function feeTo(env: Env): Address {
   const c = checkAddress(env.FEE_TO);
-  if (!c.ok) throw new Refused("NOT_READY", "Payments aren't switched on yet.", 503);
+  if (!c.ok || !canReceive(c.address)) throw new Refused("NOT_READY", "Payments aren't switched on yet.", 503);
   return c.address;
 }
 
@@ -122,6 +123,13 @@ function checkFee(env: Env, o: { amount: bigint; fee: bigint; feeTo: Address }):
   }
 }
 
+/** R11: tokens, pools and Pouch's own contracts can't give money back. */
+function checkRecipient(to: Address): void {
+  if (!canReceive(to)) {
+    throw new Refused("RECIPIENT_NOT_ALLOWED", "Money sent to that address would be lost, so Pouch won't send it.");
+  }
+}
+
 interface Keys {
   signerHash: Hex;
   recoveryHash: Hex;
@@ -132,6 +140,7 @@ const derived = (k: Keys) => accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDR
 async function pay(request: Request, env: Env): Promise<Sent> {
   const { account, signerHash, recoveryHash, payment, publicKey, signature } = await body(RelayPaymentSchema, request);
   if (!TOKENS.has(payment.token)) throw new Refused("TOKEN_NOT_ALLOWED", "Pouch can't send that token.");
+  checkRecipient(payment.to);
   checkFee(env, payment);
   const signed = [payment, publicKey, signature] as const;
   return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
@@ -146,6 +155,7 @@ async function sell(request: Request, env: Env): Promise<Sent> {
   if (!stock || stock.pool !== sale.pool || CASH[stock.poolCash] !== sale.cash) {
     throw new Refused("TOKEN_NOT_ALLOWED", "Pouch can't sell that token.");
   }
+  checkRecipient(sale.to);
   checkFee(env, sale);
   const signed = [sale, publicKey, signature] as const;
   return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
@@ -190,6 +200,7 @@ async function convert(request: Request, env: Env): Promise<Sent> {
   if (!TOKENS.has(c.token) || !TOKENS.has(c.feeToken) || !c.steps.every(stepAllowed)) {
     throw new Refused("TOKEN_NOT_ALLOWED", "Pouch can't convert that token.");
   }
+  checkRecipient(c.to);
   const due = feeDue(c, account);
   if (due === null || c.fee < due || c.feeTo !== feeTo(env)) {
     throw new Refused("FEE_TOO_LOW", "The fee on this payment has changed. Please confirm it again.");
