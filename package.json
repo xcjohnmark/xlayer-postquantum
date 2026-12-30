@@ -21,7 +21,6 @@
     "check": "npm run lint && npm run typecheck && npm run test",
     "abi:export": "node scripts/export-abi.mjs",
     "build:web": "npm run build -w @app/web && node scripts/lint/bundle-secrets.mjs apps/web/out",
-    "deploy:web": "npm run build:web && npm run deploy -w @app/web",
     "deploy:api": "npm run deploy -w @app/api"
   },
   "devDependencies": {

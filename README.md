@@ -50,21 +50,22 @@ npm run build:web
 
 Hosting is Cloudflare's free plan. `usepouch.xyz` must be a zone in the account: add it there, then change its nameservers at the registrar.
 
-**1. Site and wallet** (Cloudflare Pages). This works on its own; payments stay off until steps 2 and 3.
+**1. Site and wallet** (Cloudflare Pages, built from GitHub). This works on its own; payments stay off until steps 2 and 3. In the Cloudflare dashboard, create a Pages project from this repository:
 
-```sh
-npx wrangler login
-npx wrangler pages project create pouch --production-branch main
-npm run deploy:web
-```
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Framework preset | None |
+| Build command | `npm run build:web` |
+| Build output directory | `apps/web/out` |
+| Root directory | leave empty |
 
-Then add `usepouch.xyz` under the project's custom domains.
+Every push to `main` then deploys. Add `usepouch.xyz` under the project's custom domains. Passkeys belong to the domain they were made on, so an account made on the `pages.dev` address doesn't carry over.
 
-**2. Contracts** (X Layer mainnet), from a wallet holding a little OKB. `npm run abi:export` after `forge build` must leave `packages/shared/src/abi` unchanged, or the app will look for the factory at the wrong address.
+**2. Contracts** (X Layer mainnet), from a wallet holding a little OKB (about 0.0001 OKB of gas). The script must print the same factory address as `packages/shared/src/abi/quantumAccount.ts`, or the app will look for it in the wrong place.
 
 ```sh
 cd contracts
-forge build
 forge script script/Deploy.s.sol --rpc-url xlayer --account <keystore name> --broadcast
 ```
 

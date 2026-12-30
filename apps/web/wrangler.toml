@@ -1,5 +1,0 @@
-# The site and wallet on Cloudflare Pages: static files only. Headers and rewrites come from out/_headers and
-# out/_redirects. Create the project once with `npx wrangler pages project create pouch --production-branch main`.
-name = "pouch"
-pages_build_output_dir = "out"
-compatibility_date = "2026-08-15"

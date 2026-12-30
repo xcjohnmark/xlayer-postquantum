@@ -7,7 +7,6 @@
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/build.mjs",
-    "deploy": "wrangler pages deploy --branch main",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
@@ -28,7 +27,6 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "axe-core": "^4.14.1",
-    "jsdom": "^31.2.0",
-    "wrangler": "^4.173.1"
+    "jsdom": "^31.2.0"
   }
 }
