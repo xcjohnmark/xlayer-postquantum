@@ -17,7 +17,7 @@
 | L6 | **Website `usepouch.xyz`**, registered at Pxxl (pxxl.app). |
 | L7 | The owner creates the hosting account and the two wallets Pouch needs: one that receives fees, one that delivers payments and holds a little OKB. |
 | L8 | **Pouch pays the network fee.** A quantum-safe account can't send its own transaction, so Pouch's relayer delivers it and pays the OKB, out of the 0.5%. |
-| L9 | **No hosting budget:** Pouch runs on free tiers ($0/month), on Cloudflare (Pages, Workers, D1). Money arriving from outside Pouch shows up within about a minute; Pouch's own payments confirm in seconds. If the free limits are reached, Workers Paid ($5/month) is the first upgrade. |
+| L9 | **No hosting budget:** Pouch runs on free tiers ($0/month), on Cloudflare (Workers, D1). Money arriving from outside Pouch shows up within about a minute; Pouch's own payments confirm in seconds. If the free limits are reached, Workers Paid ($5/month) is the first upgrade. |
 | L10 | **Quantum-safe by design.** Only post-quantum signatures can move money out of a Pouch account. No ordinary wallet key has any power over it. |
 
 **Scope in one line.** Pouch is two things: **a wallet** where people keep their stocks on X Layer, receive money and stocks, and spend them like cash, and **payment infrastructure with an SDK** that lets developers make tokenized stocks spendable. **Every transaction is started and confirmed by the user.** Pouch has no AI agents, no automated or scheduled transactions and no lending.

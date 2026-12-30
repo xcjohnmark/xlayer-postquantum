@@ -112,7 +112,7 @@ Done: the repository, the shared library, the contracts, the relayer, the app an
 
 ## Phase 6 · The app (me)
 
-1. With your yes, I deploy the app to Cloudflare Pages at `usepouch.xyz`, with preview links for every branch.
+1. With your yes, I deploy the app to a Cloudflare Worker at `usepouch.xyz`. After that, every push to `main` deploys by itself.
 2. The build gets one public setting: the API's address. It contains no secrets, and a scan checks that every time.
 
 **You see:** the app on your phone.

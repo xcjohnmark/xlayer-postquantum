@@ -241,7 +241,7 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 0.2.1 GitHub repository.
 - [ ] 0.2.2 Cloudflare account on the free plan.
-- [ ] 0.2.3 Domain: add `usepouch.xyz` to Cloudflare and change the nameservers at Pxxl. If Pxxl can't, tell Claude before the first passkey is made: the app would move to `app.usepouch.xyz`.
+- [x] 0.2.3 Domain: add `usepouch.xyz` to Cloudflare and change the nameservers at Pxxl. If Pxxl can't, tell Claude before the first passkey is made: the app would move to `app.usepouch.xyz`.
 - [ ] 0.2.4 A free RPC account that covers X Layer mainnet (T8).
 - [ ] 0.2.5 Two wallets: one that receives fees, one for the relayer. A little OKB for the deployment and the relayer.
 - [ ] 0.2.6 $10–20 of stocks and dollars on X Layer for your own first payments.
@@ -778,7 +778,7 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 8.6 Deploy
 
-- [ ] 8.6.1 [Owner says yes] A Cloudflare Pages project at `usepouch.xyz`, with branch previews. **Passkeys belong to the address, so the final address comes before the first real account.**
+- [ ] 8.6.1 [Owner said yes] The Cloudflare Worker `pouch` at `usepouch.xyz`, built from `main` (a Worker instead of Pages, decided). Branch previews come after the first deploy. **Passkeys belong to the address, so the final address comes before the first real account.**
 - [x] 8.6.2 A scan that fails the build if a key pattern or a secret's name appears in it (R24).
 
 ### Test cases
