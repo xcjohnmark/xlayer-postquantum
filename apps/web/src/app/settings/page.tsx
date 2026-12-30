@@ -1,7 +1,7 @@
-import { Placeholder } from "../../components/Placeholder";
+import { SettingsScreen } from "../../components/SettingsScreen";
 
 export const metadata = { title: "Settings" };
 
 export default function Page() {
-  return <Placeholder path="/settings" />;
+  return <SettingsScreen />;
 }

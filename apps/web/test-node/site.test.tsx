@@ -41,11 +41,12 @@ describe("the public site (plan W1)", () => {
     for (const p of prices) expect(html).not.toContain(p);
   });
 
-  it("names X Layer and xStocks, and nothing from Base", () => {
+  it("names the network, the stocks and the signature, and says who pays the network fee", () => {
     expect(html).toContain("Built on X Layer");
     expect(html).toContain("xStocks");
     expect(html).toContain("ML-DSA-65");
-    expect(html).not.toMatch(/\bBase\b|Coinbase|Chainlink|Basescan/);
+    expect(html).toContain("Pouch pays the network fee");
+    expect(html).not.toContain("under a cent");
   });
 
   it("credits the phone frame, and never links into the unfinished app", () => {

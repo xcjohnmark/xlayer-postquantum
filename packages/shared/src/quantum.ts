@@ -27,16 +27,16 @@ export const signerFromSeed = (seed32: Uint8Array): PqKey => mlDsa.keygenFromSee
 /** The recovery key (SLH-DSA-SHA2-128s) from 48 secret bytes. */
 export const recoveryFromSeed = (seed48: Uint8Array): PqKey => slhDsa.keygenFromSeed(seed48);
 
+/** The code every account has: a minimal proxy to the one implementation. Anything else isn't a Pouch account. */
+export const accountCode = (implementation: Address): Hex =>
+  concatHex(["0x363d3d373d3d3d363d73", implementation, "0x5af43d82803e903d91602b57fd5bf3"]);
+
 /** What the account stores in place of a public key. */
 export const keyHash = (publicKey: Uint8Array): Hex => keccak256(publicKey);
 
 /** The account's address for these keys. It is fixed before the account exists, so it can already be paid. */
 export function accountAddress(factory: Address, implementation: Address, signerHash: Hex, recoveryHash: Hex): Address {
-  const bytecode = concatHex([
-    "0x3d602d80600a3d3981f3363d3d373d3d3d363d73",
-    implementation,
-    "0x5af43d82803e903d91602b57fd5bf3",
-  ]);
+  const bytecode = concatHex(["0x3d602d80600a3d3981f3", accountCode(implementation)]);
   const salt = keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "bytes32" }], [signerHash, recoveryHash]));
   return getContractAddress({ opcode: "CREATE2", from: factory, salt, bytecode });
 }
@@ -59,6 +59,26 @@ const types = {
     { name: "cash", type: "address" },
     { name: "to", type: "address" },
     { name: "amount", type: "uint256" },
+    { name: "fee", type: "uint256" },
+    { name: "feeTo", type: "address" },
+    { name: "paymentId", type: "bytes32" },
+    { name: "nonce", type: "uint256" },
+    { name: "deadline", type: "uint256" },
+  ],
+  Step: [
+    { name: "action", type: "uint8" },
+    { name: "pool", type: "address" },
+    { name: "tokenIn", type: "address" },
+    { name: "tokenOut", type: "address" },
+    { name: "amountIn", type: "uint256" },
+    { name: "amountOut", type: "uint256" },
+  ],
+  Conversion: [
+    { name: "steps", type: "Step[]" },
+    { name: "token", type: "address" },
+    { name: "to", type: "address" },
+    { name: "amount", type: "uint256" },
+    { name: "feeToken", type: "address" },
     { name: "fee", type: "uint256" },
     { name: "feeTo", type: "address" },
     { name: "paymentId", type: "bytes32" },
@@ -113,6 +133,49 @@ export interface Sale {
   deadline: bigint;
 }
 
+/** What one step of a conversion does, as the contract numbers them. */
+export const STEP = {
+  /** Sell exactly `amountIn` in `pool`, for at least `amountOut`. */
+  sell: 0,
+  /** Buy exactly `amountOut` in `pool`, for at most `amountIn`. */
+  buy: 1,
+  /** Turn exactly `amountIn` of a plain xStock into `tokenOut`, its wrapped form. */
+  wrap: 2,
+  /** Turn exactly `amountIn` of `tokenIn`, a wrapped xStock, into its plain form. */
+  unwrap: 3,
+} as const;
+
+export interface Step {
+  action: (typeof STEP)[keyof typeof STEP];
+  /** The pool to trade in. Zero when wrapping or unwrapping. */
+  pool: Address;
+  tokenIn: Address;
+  tokenOut: Address;
+  /** Zero means everything this instruction has raised in `tokenIn` so far, less the fee if it is in that token. */
+  amountIn: bigint;
+  /** Always a real minimum from a reference price, on every step: the contract can't tell a bad price from a good one. */
+  amountOut: bigint;
+}
+
+/** Wraps, unwraps and trades in order, then makes one payment: swaps, several sources, and spending plain xStocks. */
+export interface Conversion {
+  steps: readonly Step[];
+  /** What `to` receives. */
+  token: Address;
+  /** The account itself means "keep it". */
+  to: Address;
+  /** Exactly what `to` gets. When the account keeps it: the least it must gain, after the fee. */
+  amount: bigint;
+  /** `token`, or for a swap the dollar in the middle. */
+  feeToken: Address;
+  /** Paid once for the whole instruction. */
+  fee: bigint;
+  feeTo: Address;
+  paymentId: Hex;
+  nonce: bigint;
+  deadline: bigint;
+}
+
 const domain = (account: Address, chainId: number) =>
   ({ name: "QuantumAccount", version: "1", chainId, verifyingContract: account }) as const;
 
@@ -121,6 +184,9 @@ export const hashPayment = (account: Address, message: Payment, chainId: number 
 
 export const hashSale = (account: Address, message: Sale, chainId: number = XLAYER_CHAIN_ID): Hex =>
   hashTypedData({ domain: domain(account, chainId), types, primaryType: "Sale", message });
+
+export const hashConversion = (account: Address, message: Conversion, chainId: number = XLAYER_CHAIN_ID): Hex =>
+  hashTypedData({ domain: domain(account, chainId), types, primaryType: "Conversion", message });
 
 export const hashSetKeys = (
   account: Address,

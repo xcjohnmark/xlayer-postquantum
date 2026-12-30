@@ -126,11 +126,12 @@ Talking points sit in cards.
 3. Any hour (four sky cards).
 4. How it works (pinned).
 5. Try it (simulator).
-6. Pay links and the shop button (for merchants and developers).
-7. Trust: non-custodial, prices you can check, what we never do.
-8. FAQ.
-9. Final call to action on a sky.
-10. Footer with "Built on Base".
+6. Quantum-safe: what the claim covers and what it doesn't.
+7. Pay links and the shop button (for merchants and developers).
+8. Trust: non-custodial, prices you can check, what we never do.
+9. FAQ.
+10. Final call to action on a sky.
+11. Footer with "Built on X Layer".
 
 ### Link previews (Open Graph images)
 - **Size:** 1200×630 (`og:image`, `twitter:card` = `summary_large_image`). Keep everything important in the **central 630×630**, because WhatsApp and iMessage crop to a square.
@@ -162,7 +163,7 @@ What the prototype settles:
   - consent never pre-ticked;
   - the quote expires at 30 s and offers "Get a new quote";
   - Confirmed only after the Paying steps;
-  - Basescan says "Not in the simulator".
+  - OKLink says "Not in the simulator".
 
 ### Tasks for plan.md
 
@@ -171,7 +172,7 @@ Gates are named; there are no dates.
 **W1 · Landing page at usepouch.xyz** (gate: Stage 8 shell; 0.2.7 decides whether the app moves to `app.usepouch.xyz`)
 - W1.1 Port `docs/brand/web` into the web app as the public `/` route, on the same tokens and components. Self-host Fraunces with italics for the site only. No third-party scripts.
 - W1.2 Hero sky and market chip from `getMarketState` (holidays included). Fall back to the clock rule in `site.js` if the API is down.
-- W1.3 Header, reveals, sky cards, the pinned "How it works" with real app components in static states, trust, FAQ, final call to action, and a footer with Appearance (Match device / Light / Dark) and Built on Base.
+- W1.3 Header, reveals, sky cards, the pinned "How it works" with real app components in static states, trust, FAQ, final call to action, and a footer with Appearance (Match device / Light / Dark) and Built on X Layer.
 - W1.4 Checks:
   - keyboard order and focus rings;
   - reduced motion (nothing moves);

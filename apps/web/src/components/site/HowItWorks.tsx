@@ -19,7 +19,7 @@ const STEPS: { title: string; text: string; points: [string, string]; label: str
   },
   {
     title: "See exactly what you keep",
-    text: "Before you confirm: the price, the 0.5% fee, the network fee and how much stock stays with you. The quote holds for 30 seconds.",
+    text: "Before you confirm: the price, the 0.5% fee and how much stock stays with you. The quote holds for 30 seconds.",
     points: ["0.5% fee, shown every time", "“You keep” before you sign"],
     label: "The Pay screen, with the line that says what you keep outlined.",
   },

@@ -1,6 +1,6 @@
 /**
  * Market state, liquidity tiers and what each allows (technical.md §7.4; product.md §2.6, §4.4, §8.2; plan 3.5.2–3.5.4).
- * Pure functions of their inputs; the API's price engine feeds them, the router repeats the money-relevant checks.
+ * Pure functions of their inputs; whoever has the prices feeds them (the wallet before signing, the relayer before delivering).
  */
 
 export type MarketState = "HIDDEN" | "PAUSED" | "UNPRICED" | "LIVE" | "CLOSED";

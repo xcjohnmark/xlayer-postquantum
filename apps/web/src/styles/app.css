@@ -254,6 +254,41 @@ dialog.sheet::backdrop {
 }
 
 /* The field draws the focus ring, so the control inside it doesn't draw a second one. */
-.input :is(input, select):focus-visible {
+.input :is(input, select, textarea):focus-visible {
   outline: none;
+}
+
+/* A box for the whole recovery file. */
+.input-area {
+  padding-block: var(--space-3);
+}
+
+.input textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: var(--weight-body) var(--text-body) / 1.6 var(--font-mono);
+  outline: none;
+  resize: vertical;
+}
+
+/* An Activity row opens its receipt. */
+.row-press {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.day {
+  margin: 0;
+  font: inherit;
+}
+
+.banner .btn {
+  flex: none;
 }

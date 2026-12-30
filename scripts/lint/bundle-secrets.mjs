@@ -15,8 +15,7 @@ export function secretNames(envSource) {
 export const KEY_PATTERNS = [
   { name: "a private key block", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   { name: "an Alchemy key in a URL", re: /alchemy(?:api)?\.(?:com|io)\/(?:v2|nft\/v\d)\/[A-Za-z0-9_-]{16,}/ },
-  { name: "a CDP RPC or Paymaster key in a URL", re: /api\.developer\.coinbase\.com\/rpc\/v\d\/[a-z-]+\/[A-Za-z0-9_-]{16,}/ },
-  { name: "a CDP API key id", re: /organizations\/[0-9a-f-]{36}\/apiKeys\/[0-9a-f-]{36}/ },
+  { name: "a QuickNode key in a URL", re: /\.quiknode\.pro\/[A-Za-z0-9_-]{16,}/ },
   { name: "a webhook signing secret", re: /whsec_[0-9a-f]{32,}/ },
   { name: "an AWS access key", re: /\bAKIA[0-9A-Z]{16}\b/ },
   { name: "a GitHub token", re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/ },
@@ -54,7 +53,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error("usage: node scripts/lint/bundle-secrets.mjs <dir> [<dir> …]");
     process.exit(2);
   }
-  // The API isn't in this repo yet. Once its env.ts exists, its secret names must be readable.
+  // The Worker's secret names must be readable, or the scan would silently check less.
   const env = join(root, "apps/api/src/env.ts");
   const names = existsSync(env) ? secretNames(readFileSync(env, "utf8")) : [];
   if (existsSync(env) && names.length === 0) throw new Error("no secret names found in apps/api/src/env.ts");

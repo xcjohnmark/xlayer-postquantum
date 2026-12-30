@@ -1,8 +1,8 @@
 # Pouch: Brand & Design Guidelines
 
-> **Version:** 0.1 · 10 December 2026 · **Status:** skeleton, nothing decided yet
+> **Version:** 1.0 · 30 December 2026 · **Status:** logo, color and type decided; screens and components drafted
 > **Companion docs:** [[product]] (what we build) · [[technical]] (how we build it) · [[design-toolkit]] (how we design: workflow, skills, resources)
-> **Assets folder:** `docs/brand/` (logo, fonts, icons, exports) · **Inspiration:** `inspo/`
+> **Assets folder:** `docs/brand/` (logo, fonts, icons, exports)
 > **Rule for this doc:** a field stays `TBD` until it is decided. When something is decided, fill it in, mark its section **Decided** and add a line to the [Decision log](#13-decision-log). Lines marked *(from spec)* come from `product.md`; they're settled, not open choices.
 
 **Status legend:** `Not started` · `Exploring` · `Decided`
@@ -29,17 +29,6 @@
 
 ---
 
-## X Layer edition: what differs
-
-This is Pouch's brand guide, brought over from the Base version. The logo, color, type, components and voice are the same. Only this changes, and this section wins where the text below says otherwise:
-
-- **Network:** X Layer (chain 196). Write "Built on X Layer" in words. No Base or Coinbase marks, Base Blue or "Built on Base" anywhere in the product. An official X Layer mark needs its own brand rules first.
-- **Stocks:** xStocks, issued by Backed Assets (JE) Limited. Tickers drop the "x" (AAPLx shows as AAPL). Still "Tracks Apple", never "Apple shares".
-- **Post-quantum:** say "quantum-safe" to people, and "ML-DSA-65" or "SLH-DSA" only where detail helps. The claim covers who can move money out of a Pouch account. Never say the whole app, X Layer or the stocks are quantum-safe, and never say quantum computers can break wallets today.
-- **Explorer:** "View on OKLink".
-
----
-
 ## 0. Work order
 
 Each step needs the one before it. A logo picked before the personality is agreed is a guess, and colors picked before the logo get redone. So we go in this order.
@@ -54,7 +43,7 @@ Each step needs the one before it. A logo picked before the personality is agree
 | 6 | **Foundations** | Spacing, radius, shadows, grid, motion | §6 | `Proposed` |
 | 7 | **Icons, imagery, avatars, charts** | Icon set, stock and user avatars, chart style | §7, §8 | `Proposed` (icons, imagery, avatars) · charts `Not started` |
 | 8 | **Components** | The building blocks, starting with the Spend preview | §9 | `Draft` (reference CSS in `brand/system/`) |
-| 9 | **Key screens** | Home, Pay preview, Receipt, Pay page, landing | §10 | `Draft` (eleven flows; landing not started) |
+| 9 | **Key screens** | Home, Pay preview, Receipt, Pay page, landing | §10 | `Draft` (eleven flows and the landing page) |
 | 10 | **Launch assets** | App icon set, favicon, social card, X post template, demo video cards | §11 | `Not started` |
 | 11 | **Tokens handoff** | Everything above as code variables | §12 | `Draft` (`brand/system/tokens.*.css`) |
 
@@ -73,19 +62,17 @@ Each step needs the one before it. A logo picked before the personality is agree
 ### 1.2 Positioning *(from spec)*
 
 - **Vision:** Give every stockholder the full flexibility of cash, while their money stays invested in stocks.
-- **One line:** Pouch makes tokenized stocks behave like money.
+- **One line:** Stocks, spendable like cash.
 - **Welcome line in the app:** "Your stocks, spendable."
-- **Tagline for marketing:** TBD (candidates below)
-  - TBD
-  - TBD
-  - TBD
+- **Website headline:** "Spend your stocks *like cash*."
+- **What backs it up:** xStocks on X Layer, in an account that only a quantum-safe key can move. People keep savings for years, which is exactly how long the key has to stay safe.
 
 ### 1.3 Audience *(from spec)*
 
-- **Primary:** people outside the US (Nigeria, India, the Philippines, Argentina, the Gulf, Europe…) who hold or want US stocks on Base as savings, from a few hundred to tens of thousands of dollars.
-- **Secondary:** freelancers and small online shops taking USDC on Base; friends and families; developers building on Base.
-- **Judges and the Base community** for the hackathon.
-- **Not for:** US persons.
+- **Primary:** people outside the US (Nigeria, India, the Philippines, Argentina, the Gulf, Europe…) who hold or want US stocks on X Layer as savings, from a few hundred to tens of thousands of dollars.
+- **Secondary:** freelancers and small online shops taking digital dollars on X Layer; friends and families; developers building on X Layer.
+- **Judges and the X Layer community** for the hackathon.
+- **Not for:** US persons, or people in the UK, Canada, Australia or sanctioned countries: the issuer doesn't offer xStocks there.
 
 ### 1.4 Personality
 
@@ -114,10 +101,10 @@ Rules already set by the spec *(from spec)*:
 - **Every error offers a next step.**
 - **Plain language** for people who are not investors; written so it can be translated.
 
-From Base's writing guide (§1.7), for all copy:
+House rules for all copy:
 
 - Write **onchain**, never "on-chain". Skip "web3"; say "crypto" sparingly. Benefit first, tech second. Active voice. Oxford comma.
-- **What Base won't amplify** (applies to every post and the landing page): no financial wording (gains, profits, investing, "lucrative"); no promoting specific tokens; no "partnership" with Base, say *built on Base*; lead with Base, not Coinbase; no unverified superlatives ("the best", "the first"); no teasers of unreleased features; state **not available to US persons** up front.
+- **Every post and the landing page:** no financial wording (gains, profits, investing, "lucrative"); no promoting specific tokens; no "partnership" with X Layer, OKX or the issuer, say *built on X Layer*; no unverified superlatives ("the best", "the first"); no teasers of unreleased features; state **not available to US persons** up front.
 - In the app, "cash available", never "cash to invest"; "buy", never "invest".
 
 Still to decide:
@@ -133,43 +120,34 @@ Still to decide:
 
 - **No company logos for stocks.** Logos imply endorsement. Stocks are shown with ticker avatars (§7.3).
 - **A company's name appears only after "Tracks".** "Tracks Apple" under the ticker tells people which stock the token follows. Never "Apple shares", "Apple stock" or the name on its own as a label. Names come from a reviewed `name` field in the shared allowlist, never from a token's onchain metadata.
-- **Don't borrow Coinbase or Base marks or colors** in a way that implies Pouch is their product. "Built on Base" follows Base's own rules: §1.7.
+- **Don't borrow X Layer, OKX or xStocks marks or colors.** Pouch isn't their product. How to name them: §1.7.
 - **No imagery that implies US availability** or shareholder rights.
 - **Accessibility:** WCAG AA contrast and touch targets everywhere.
 
-### 1.7 Built on Base: what Pouch adopts from Base's brand
+### 1.7 Networks, issuers and the quantum claim
 
-Base's guidelines ([brand.base.org](https://brand.base.org/), brand kit v1.0) call themselves "a starter kit" that invites
-the community to remix. Pouch keeps its own identity (logo §3, Slate §4) and takes these parts. Official files are in
-`brand/system/assets/base/` (Square in blue, white, black; lockup in 2-color, white, black), copied unaltered.
+**The network.** Pouch is built on X Layer mainnet (chain 196). The sign-off is the words "Built on X Layer" in our own text style (`.built-on`), with no logo: Pouch has no licence to use an X Layer mark, and drawing our own would imply one. It appears only where people who care will look: Settings › About, the landing page footer and developer pages. Not on Welcome, payment screens, the pay page or the SDK dialog. The network is also named wherever sending to the wrong one could lose money ("on X Layer only").
 
-**In the product**
+**The stocks.** xStocks, issued by Backed Assets (JE) Limited. Tickers drop the "x": AAPLx shows as AAPL, with "Tracks Apple" beside it. The full token name appears once, in "About this token". The issuer's name belongs in disclosures, never in headlines.
 
-| What | Rule | Where |
-|---|---|---|
-| "Built on Base" sign-off | The official Square SVG + "Built on Base" in our text style (`.built-on-base`). Square in blue, white or black only; no shadow, gradient, transparency or redraw. Clear space of at least the Square's size. White Square on the sky (blue disappears there). | Only where people who care will look: Settings › About, the landing page footer and developer pages (SDK docs). Not on Welcome, payment screens, the pay page or the SDK dialog |
-| Base Blue, network only | `--color-network-base: #0000FF`, locked. Only on Base marks: the Base network row and the sign-off. Never as text in dark mode (2.23:1 on `#0A1015`; 8.59:1 on white). Logos are exempt from contrast rules, so the Square always sits beside words. | Network rows (the pay page's "Network: Base only", deposit warnings) |
-| Base's motion curve | `--ease-standard: cubic-bezier(0.4, 0, 0.2, 1)` for state changes (press, toggle, chip, input, row); feedback lands in 120–240 ms. Entrances keep `ease-out`, sheets keep `ease-sheet`. | §6.5 |
-| Confirmation choreography | The Paid / Confirmed moment ends on the check in the "Confirmed" chip; whole sequence under 800 ms. Proof of the chain is one tap away ("View on Basescan"), not stamped on every payment. | Sent, Paid, Bought |
-| Writing conventions | Added to §1.5. | Everywhere |
+**The quantum claim.** Say "quantum-safe" to people, and "ML-DSA-65" or "SLH-DSA" only where the detail helps (Settings, docs, judges).
 
-**The Base remix** ([`brand/base-remix/`](brand/base-remix/index.html)). Base builds its motion from the Square; Pouch remixes with its own unit, the dot (a coin). Adopted: **Cascade** (a conversion fans NVDA → $ → AAPL, 600 ms) and **Land** (the check stamps in last on "Confirmed", 420 ms; it ended on the Base Square until the owner asked that Base marks stay out of everyday screens), both on `--ease-standard`. Not adopted: dotted (dithered) gradients; skies stay smooth. Not picked yet: dot-matrix glyphs, dot illustrations, Gather, Resolve.
+| Say | Never say |
+|---|---|
+| "Your account only accepts post-quantum signatures" | "Pouch is unhackable" or "quantum-proof" |
+| "A large enough quantum computer could work out the key behind most wallets. None exists today." | That quantum computers can break wallets now |
+| "It protects who can move money out of your account" | That X Layer, the stocks, the issuer or other people's wallets are quantum-safe |
 
-**Marketing only** (demo video, posts, landing, deck): Base's secondary palette (cerulean `#3C8AFF`, yellow `#FFD12F`,
-pink `#FEA8CD`, lime `#B6F569`, tan `#B8A581`; at most three vivid plus one muted, never louder than blue, black, white,
-grey); grid and XL-next-to-small layouts; 🟦 as a wink in copy, never in the product; "7am ET" and "100K" style.
+**Proof is one tap away.** The Paid moment ends on the check in the "Confirmed" chip, in under 800 ms. "View on OKLink" sits on the receipt; the chain isn't stamped on every payment.
 
-**Not adopted:** Base Sans (type is parked; license unconfirmed); Base's green and red for gains and losses (ours are
-tuned for contrast); Base's grey ramp (already close to Slate); Title Case headlines (Pouch is sentence case); the
-partnership lockup, the "base [descriptor]" naming pattern, or any blue rounded square of our own (each makes Pouch look
-like a Base product; "Base Pay" exists, so the "Pay with stocks" button stays Pouch's).
+**Motion made from our own unit, the dot (a coin).** **Cascade**: a conversion fans NVDA → $ → AAPL (600 ms). **Land**: the check stamps in last on "Confirmed" (420 ms). Both use `--ease-standard`. Skies stay smooth, never dotted. Working examples are in the [website prototype](brand/web/index.html).
 
 ---
 
 ## 2. Inspiration and moodboard
 
 **Status:** `Exploring` (references reviewed; waiting on your favorite logos)
-**Files:** logo references in `inspo/logo-inspo/` (22 images). Website references are the links below.
+**Files:** 22 logo references, listed below by name only: they are other companies' logos, so the images stay out of this public repository. Website references are the links below.
 
 These are references for feel, not things to copy. Pouch's logo and site will be its own.
 
@@ -207,28 +185,28 @@ All 22 references share one presentation: **a solid white mark centered on a gra
 
 | # | File | Mark | Build | Gradient | ★ |
 |---|---|---|---|---|---|
-| L1 | [HY750ZZXMAA8aUd](../inspo/logo-inspo/HY750ZZXMAA8aUd.png) | Octopus / rocket creature | Pictorial, playful | Black → violet → pink → cyan | |
-| L2 | [HY752X4XkAAR1AG](../inspo/logo-inspo/HY752X4XkAAR1AG.png) | T split into two mirrored halves | Two solid pieces, sharp | Navy → cyan → ice | |
-| L3 | [HY753DZXIAAVWXL](../inspo/logo-inspo/HY753DZXIAAVWXL.png) | Italic "AK" ligature | One sheared shape, fast | Black → blue → orange → sand | |
-| L4 | [HY754VZW8AA_8jr](../inspo/logo-inspo/HY754VZW8AA_8jr.png) | Check / V as one looping line | Rounded monoline | Black-green → jade → mint | |
-| L5 | [HY755ABWkAAJV_j](../inspo/logo-inspo/HY755ABWkAAJV_j.png) | **P** like a flag, with a notch | Geometric, blocky | Black-green → emerald → ice | |
-| L6 | [HY7569DWIAAdkq9](../inspo/logo-inspo/HY7569DWIAAdkq9.png) | Two interlocked rounded links | Rounded, continuous | Olive → lime → cream | |
-| L7 | [HY756PiXMAANmv7](../inspo/logo-inspo/HY756PiXMAANmv7.png) | F with an inner maze line | Outline inside solid | Blue → olive → yellow → cream | |
-| L8 | [HY75uFcWwAADlyf](../inspo/logo-inspo/HY75uFcWwAADlyf.png) | X from two chevrons | Sharp, mirrored | Maroon → red → orange → cream | |
-| L9 | [HY75u_4WIAAy0xq](../inspo/logo-inspo/HY75u_4WIAAy0xq.png) | Triangle with a three-blade cut | Soft corners, negative space | Orange → amber → sand | |
-| L10 | [HY75wAsXsAAyoYv](../inspo/logo-inspo/HY75wAsXsAAyoYv.png) | S from stacked blocks | Chunky, pixel-like | Black-violet → mauve → yellow | |
-| L11 | [HY75wu5WEAA2fW3](../inspo/logo-inspo/HY75wu5WEAA2fW3.png) | Column capital over an A | Parallel lines, classical | Navy → violet → peach | |
-| L12 | [HY75x-xXgAAbRoT](../inspo/logo-inspo/HY75x-xXgAAbRoT.png) | Folded ribbons forming a heart / LZ | Parallel strokes | Mauve → pink → peach | |
-| L13 | [HY75xXiWUAAUi-T](../inspo/logo-inspo/HY75xXiWUAAUi-T.png) | Eagle landing | Detailed pictorial | Navy → indigo → rust → apricot | |
-| L14 | [HY75zHRXIAASGUB](../inspo/logo-inspo/HY75zHRXIAASGUB.png) | Isometric outline M | Line, 3D | Plum → magenta → coral → white | |
-| L15 | [HY75zv8XQAAkvdD](../inspo/logo-inspo/HY75zv8XQAAkvdD.png) | "V1" | Bold, sharp | Black-violet → pink → lilac | |
-| L16 | [HZG_p3VWcAAABPt](../inspo/logo-inspo/HZG_p3VWcAAABPt.jpg) | Rounded diamond in four petals (star in the gaps) | Soft solid pieces | Black-green → teal → aqua | |
-| L17 | [HZG_q7gXcAAeGTK](../inspo/logo-inspo/HZG_q7gXcAAeGTK.jpg) | Two rings with cuts (CO / ∞) | Heavy, cut | Navy → cobalt → periwinkle | |
-| L18 | [HZG_qUwWUAAtTzH](../inspo/logo-inspo/HZG_qUwWUAAtTzH.jpg) | W from three rounded strokes | Parallel, soft ends | Black → rust → orange | |
-| L19 | [HZG_rd0XYAEDlhM](../inspo/logo-inspo/HZG_rd0XYAEDlhM.jpg) | "m." lowercase with a full stop | Wordmark-as-symbol | Black-indigo → violet → lavender | |
-| L20 | [HZG_sEzXcAAiBEQ](../inspo/logo-inspo/HZG_sEzXcAAiBEQ.jpg) | N as a rounded stroke plus a dot | Monoline, soft | Black → grey → silver | |
-| L21 | [HZG_sluXkAAZb5Z](../inspo/logo-inspo/HZG_sluXkAAZb5Z.jpg) | Bubbly soft K | Inflated, friendly | Black → crimson → pink | |
-| L22 | [HZG_tJZXEAA5xox](../inspo/logo-inspo/HZG_tJZXEAA5xox.jpg) | Hand snapping fingers | Hand-drawn, playful | Black → bronze → sand | |
+| L1 | HY750ZZXMAA8aUd | Octopus / rocket creature | Pictorial, playful | Black → violet → pink → cyan | |
+| L2 | HY752X4XkAAR1AG | T split into two mirrored halves | Two solid pieces, sharp | Navy → cyan → ice | |
+| L3 | HY753DZXIAAVWXL | Italic "AK" ligature | One sheared shape, fast | Black → blue → orange → sand | |
+| L4 | HY754VZW8AA_8jr | Check / V as one looping line | Rounded monoline | Black-green → jade → mint | |
+| L5 | HY755ABWkAAJV_j | **P** like a flag, with a notch | Geometric, blocky | Black-green → emerald → ice | |
+| L6 | HY7569DWIAAdkq9 | Two interlocked rounded links | Rounded, continuous | Olive → lime → cream | |
+| L7 | HY756PiXMAANmv7 | F with an inner maze line | Outline inside solid | Blue → olive → yellow → cream | |
+| L8 | HY75uFcWwAADlyf | X from two chevrons | Sharp, mirrored | Maroon → red → orange → cream | |
+| L9 | HY75u_4WIAAy0xq | Triangle with a three-blade cut | Soft corners, negative space | Orange → amber → sand | |
+| L10 | HY75wAsXsAAyoYv | S from stacked blocks | Chunky, pixel-like | Black-violet → mauve → yellow | |
+| L11 | HY75wu5WEAA2fW3 | Column capital over an A | Parallel lines, classical | Navy → violet → peach | |
+| L12 | HY75x-xXgAAbRoT | Folded ribbons forming a heart / LZ | Parallel strokes | Mauve → pink → peach | |
+| L13 | HY75xXiWUAAUi-T | Eagle landing | Detailed pictorial | Navy → indigo → rust → apricot | |
+| L14 | HY75zHRXIAASGUB | Isometric outline M | Line, 3D | Plum → magenta → coral → white | |
+| L15 | HY75zv8XQAAkvdD | "V1" | Bold, sharp | Black-violet → pink → lilac | |
+| L16 | HZG_p3VWcAAABPt | Rounded diamond in four petals (star in the gaps) | Soft solid pieces | Black-green → teal → aqua | |
+| L17 | HZG_q7gXcAAeGTK | Two rings with cuts (CO / ∞) | Heavy, cut | Navy → cobalt → periwinkle | |
+| L18 | HZG_qUwWUAAtTzH | W from three rounded strokes | Parallel, soft ends | Black → rust → orange | |
+| L19 | HZG_rd0XYAEDlhM | "m." lowercase with a full stop | Wordmark-as-symbol | Black-indigo → violet → lavender | |
+| L20 | HZG_sEzXcAAiBEQ | N as a rounded stroke plus a dot | Monoline, soft | Black → grey → silver | |
+| L21 | HZG_sluXkAAZb5Z | Bubbly soft K | Inflated, friendly | Black → crimson → pink | |
+| L22 | HZG_tJZXEAA5xox | Hand snapping fingers | Hand-drawn, playful | Black → bronze → sand | |
 
 **What the logos have in common**
 - **Letter-first.** 16 of 22 are a single letter or two, so for us that points to a **P**.
@@ -277,7 +255,7 @@ Your brief: **clean, modern, dark mode by default.** I studied Plasma closely, r
 | **Robinhood** (app) | Pure black with neon chartreuse charts | n/a | **The trading-floor look** we must not have (§1.4) |
 | **Revolut** (app) | Pure black, grey tiles, white pill actions, a photo inside the savings balance card | Photo or sky inside the balance card; white pill as the primary action | n/a |
 | **KAST** (site) | Pure black, a giant thin "Money", one white pill | Confidence through emptiness | Starkness with no warmth |
-| **Mercury** (site + product) | Cool blue-black surfaces `#171721` → `#1E1E2A` → `#272735`, text `#EDEDF3`, secondary `#C3C3CC`, translucent periwinkle chips, misty dusk landscapes *(measured)* | Elevation as three surface steps; soft translucent chips | Its indigo-blue button `#5266EB` (Base-like and the AI default) |
+| **Mercury** (site + product) | Cool blue-black surfaces `#171721` → `#1E1E2A` → `#272735`, text `#EDEDF3`, secondary `#C3C3CC`, translucent periwinkle chips, misty dusk landscapes *(measured)* | Elevation as three surface steps; soft translucent chips | Its indigo-blue button `#5266EB` (a common tech blue and the AI default) |
 | **Venice** (site) | Night-water photo, dark UI, serif-italic logotype | Mood from one image | Hidden content |
 | **Phantom** (app) | Black with a lavender accent | n/a | Purple reads crypto |
 | **Cash App** (app) | Neon green brand | n/a | Loud |
@@ -289,7 +267,7 @@ Your brief: **clean, modern, dark mode by default.** I studied Plasma closely, r
 3. **Elevation by lightness, not shadows.** Three or four surface steps.
 4. **The primary action is an off-white pill with dark text.** No hue accent. Color comes from imagery and materials: dusk photos, a metal card. **For Pouch, the sky is that imagery**, and it glows on black.
 5. **Money is big and thin**, often in a serif (Plasma, Robinhood Banking). That points the type phase toward a display serif for amounts.
-6. **Any accent is muted and material** (gold, platinum, mist). Never neon, never purple, never Base blue.
+6. **Any accent is muted and material** (gold, platinum, mist). Never neon, never purple, never tech blue.
 
 ### 2.5 Inspiration round 3: crypto wallets (Dribbble, Behance, Layers)
 
@@ -457,7 +435,7 @@ Shared in all four (measured per direction):
 - **Market state is shown by its sky:** dawn = pre-market, day = open, dusk = after hours, night = closed. It always comes with a label.
 - **Money colors** (OKLCH hue): gain/success green 152° (text `#2E7A48`), loss/danger red 27° (text `#C53732`), warning amber 72° (text `#8E642A`). They always come with a sign, an arrow or an icon. They're tokens, so they can flip for markets that read red as up.
 - **Pending is neutral grey with a clock icon,** not a color.
-- **No blue accent.** Base's blue sits at hue 263°, so a blue would look like Base's own product (§1.6). Indigo (~277°) is also the most common AI-design default.
+- **No blue accent.** Most finance and crypto products already sit near hue 263°, so a blue would make Pouch look like one of them. Indigo (~277°) is also the most common AI-design default.
 - **Not covered yet:** dark mode, the grain overlay's effect on contrast, and increased-contrast variants. All three come in round 2 for the chosen direction.
 
 ### 4.1 The scheme: Slate
@@ -500,7 +478,7 @@ Light mode is derived and remeasured, not the dark ramp reversed. White cards on
 | `--color-danger-solid` | `#F5968F` | `#CD262E` | Destructive button fill (Remove, Delete) |
 | `--color-loss-text` | `#FF7B74` | `#C82F33` | Failed, money at risk (with ✕) |
 
-**Info has no color.** Neutral notices use `bg-control` and main text, so blue never appears (Base blue hue 263, AI-default indigo 277).
+**Info has no color.** Neutral notices use `bg-control` and main text, so blue never appears (tech blue hue 263, AI-default indigo 277).
 
 ### 4.4 Money and market colors
 
@@ -634,7 +612,7 @@ Pouch is one responsive web app, mobile-first.
 | `duration-base` | 220ms | Fades, number roll |
 | `duration-sheet` | 360ms, `ease-sheet` | Sheets and dialogs in |
 | `duration-exit` | 200ms | Everything out is faster than in |
-| `ease-standard` | cubic-bezier(0.4, 0, 0.2, 1) | Base's curve: state changes (press, toggle, chip, input, row) |
+| `ease-standard` | cubic-bezier(0.4, 0, 0.2, 1) | State changes (press, toggle, chip, input, row) |
 | `ease-out` | cubic-bezier(0.23, 1, 0.32, 1) | Things that arrive: toasts, banners, number roll |
 | `press-scale` | 0.97 | Every button on press |
 
@@ -672,7 +650,7 @@ Pouch is one responsive web app, mobile-first.
 
 ### 7.4 User avatars
 
-- **Palette:** eight hues (95, 125, 185, 210, 240, 300, 325, 350), all at least 15° from gain, loss and warning, none near Base blue or indigo. Tokens `--color-avatar-1` … `-8`, each measured with the initial on top.
+- **Palette:** eight hues (95, 125, 185, 210, 240, 300, 325, 350), all at least 15° from gain, loss and warning, none near tech blue or indigo. Tokens `--color-avatar-1` … `-8`, each measured with the initial on top.
 - **Content:** first letter of the Pouch name.
 
 ---
@@ -741,7 +719,7 @@ Priority **P0** = needed for the demo script (`product.md` §13.3).
 | Sheet / modal | P1 | | `Draft` |
 | Settings row, toggle, segmented control | P2 | | `Draft` |
 | Search field | P2 | Buy list, Activity | `Draft` |
-| Network warning banner | P2 | "Base network only" | `Draft` |
+| Network warning banner | P2 | "On X Layer only" | `Draft` |
 
 ### 9.2 Component spec template
 
@@ -777,13 +755,13 @@ Flows 1–5 are in `build.mjs`; flows 6–11 are in `flows2.mjs`.
 | 2 | **View a stock position** | AAPL on a Saturday night; reference price frozen, 24/7 price shown on request | Home, Stock detail, Read a point + 24/7 price, Your position | Stock detail (stacked) | Stock detail (chart + right column) |
 | 3 | **Pay a shop after hours** | Scan a café's request; after-hours consent; prices move; paid; liquidity error | Scan, Preview (consent needed), Prices moved, Passkey, Paid, Not enough liquidity | Scan, Preview dialog | Pay a request from its link, Paid |
 | 4 | **Get paid straight into a stock** | Receive code, then a $350 request that pays out in NVDA | Receive, Request, Share, Paid + My requests | Request with live preview + list | Requests table + receive code |
-| 5 | **Get started** | Create a wallet with a passkey, disclosures, Pouch name, backup | Welcome, Create, Country and disclosures, Pouch name, Backup, Home (empty) | Welcome | Welcome with wallet list, Checks card |
+| 5 | **Get started** | Create an account with a passkey, recovery code, disclosures, Pouch name | Welcome, Create, Recovery code, Country and disclosures, Pouch name, Home (empty) | Welcome | Welcome with ways back in, Checks card |
 | 6 | **Send when they want a different stock** | $50 from NVDA to @lucas, who receives AAPL; one transaction sells, buys and delivers | Amount, Recipient, Pay from (source picker), Preview with two legs, Sent, What Lucas sees | Preview + sources dialog | Send page with source picker |
-| 7 | **Pay page, for people without Pouch** | Tunde pays Chidi's request from USDC in MetaMask, pre-market; always light | Request, Connect a wallet, Preview + consent, Paid, Plain USDC fallback | One centered card | Request beside the payment |
-| 8 | **Shop checkout with Pay with stocks** | Paso (a demo shop) adds `<PayWithStocks />`; Amara pays $140 from TSLA | Shop checkout, Pouch opens the request, Switched source, Paid, Back at the shop | Shop checkout | Checkout, SDK dialog (QR or wallet), button kit |
+| 7 | **Pay page, for people without Pouch** | Ngozi, who doesn't use Pouch, sends dollars for Chidi's request from another wallet; always light | Request, Pick the dollars, Send, Arrived | One centered card | Request beside the payment |
+| 8 | **Shop checkout with Pay with stocks** | Paso (a demo shop) adds `<PayWithStocks />`; Amara pays $140 from TSLA | Shop checkout, Pouch opens the request, Switched source, Paid, Back at the shop | Shop checkout | Checkout, SDK dialog (QR, Pouch here, or dollars), button kit |
 | 9 | **Buy, sell and swap** | $300 of cash into MSFT; sell AAPL; swap AAPL to NVDA | Stock list, Buy, Bought, Sell, Swap, No cash | List beside the trade panel | Trade table + panel |
 | 10 | **Activity and receipts** | The week's feed with pending, failed and a two-leg receipt | Feed by day, Search, Receipt with two legs, Failed | Feed beside the receipt | Activity table + receipt |
-| 11 | **Settings** | What to receive, what to spend first, security, delete my data | Settings, When I get paid, Spending, Passkeys and recovery, Delete my data | List and detail | Two-pane settings |
+| 11 | **Settings** | What to receive, what to spend first, security, delete my data | Settings, When I get paid, Spending, Keys and recovery, Delete my data | List and detail | Two-pane settings |
 
 ### 10.2 Layout rules the screens set
 
@@ -798,7 +776,7 @@ Flows 1–5 are in `build.mjs`; flows 6–11 are in `flows2.mjs`.
   main area with the breadcrumb, title and headline, content centred to 1080px.
 - Content under the cap sits on panels stacked with 8px gaps; rows have no dividers.
 - Every money screen ends with "You keep". Pay stays disabled until after-hours consent is ticked. "Sent" and
-  "Paid" appear only after Base confirms.
+  "Paid" appear only after X Layer confirms.
 
 ### 10.3 Screen inventory
 
@@ -815,8 +793,8 @@ Flows 1–5 are in `build.mjs`; flows 6–11 are in `flows2.mjs`.
 | Stock detail | P1 | Flow 2 | `Draft` |
 | Buy / Sell / Swap | P1 | Flow 9 | `Draft` |
 | Activity | P1 | Flow 10 | `Draft` |
-| Settings | P2 | Flow 11 (Wallets, Saved addresses, Limits, Notifications, Help not drawn) | `Draft` |
-| Marketing landing page | P1 | | `Not started` |
+| Settings | P2 | Flow 11 (Saved addresses, Limits, Notifications, Help not drawn) | `Draft` |
+| Marketing landing page | P1 | [web/index.html](brand/web/index.html); live in `apps/web` | `Draft` |
 
 ---
 
@@ -837,7 +815,7 @@ Flows 1–5 are in `build.mjs`; flows 6–11 are in `flows2.mjs`.
 | X post template (build in public) | 1600×900 / 1080×1080 | TBD | `Not started` |
 | X profile picture + header | 400×400 / 1500×500 | TBD | `Not started` |
 | Demo video title and end cards | 1920×1080 | TBD | `Not started` |
-| "Built on Base" sign-off and Square | Base's SVGs, unaltered | `brand/system/assets/base/`, `.built-on-base` | `Draft` |
+| "Built on X Layer" sign-off | Text only (§1.7) | `.built-on` in `components.css` | `Draft` |
 | `<PayWithStocks />` button kit (light/dark) | CSS (`screens.css`, `.pws`) | Flow 8 | `Draft` |
 | SDK README banner | 1280×640 | TBD | `Not started` |
 | Pitch / submission slide template | 16:9 | TBD | `Not started` |
@@ -930,18 +908,20 @@ Regenerate colors with `node docs/brand/system/build/colors.mjs`, then `showcase
 | 2026-12-11 | Recipient copy never assumes gender: "@kofi receives AAPL, as they chose", "They receive" | The app can't know a recipient's gender; product.md §3.7 and §5.3 examples still say "She'll receive" | §10 |
 | 2026-12-11 | The pay page and the SDK dialog are always light; the demo shop keeps its own look and only the button is Pouch's | They live in other people's contexts | §10, §11 |
 | 2026-12-11 | Wherever a recipient is named before paying, their address start and end sit beside the Pouch name (`@chidi 0x41c9…3e7A`) | Matches the wallet confirm, which the shared decoder builds from the calldata (technical.md §10.8) | §10 |
-| 2026-12-11 | Adopt from Base's brand: "Built on Base" sign-off with the official Square, Base Blue only on Base marks, Base's motion curve for state changes, Base's writing rules. Keep Pouch's logo, Slate and type | Base invites remixing; looking like a Base product would mislead people about who runs Pouch | §1.5, §1.7, §6.5 |
-| 2026-12-11 | From the Base remix, adopt Cascade (conversion) and Land (confirmation) motion; skies stay smooth, not dotted | Your pick | §1.7, §6.5 |
+| 2026-12-11 | One curve for every state change (`ease-standard`), and house writing rules for all copy | Consistent feel; copy that can't be read as financial promotion | §1.5, §6.5 |
+| 2026-12-11 | Adopt Cascade (conversion) and Land (confirmation) motion; skies stay smooth, not dotted | Your pick | §1.7, §6.5 |
 | 2026-12-11 | Price charts use a trading-time axis with closed periods as shaded gaps | Closed hours otherwise fill most of the chart | §8 |
 | | | | |
 | 2026-12-11 | **Softer system: the sky cap.** One smooth market sky caps every screen at every size; panels stacked with gaps, no dividers or input edges; main button 48px/500, secondaries 44px; quick actions become tiles (Pay, Send, Receive, Buy), Scan moves to the cap; Geist 400/500; radius-lg 24 | Your direction after the Dribbble, Behance and Layers research: the old design felt hard (52px buttons, bold edges). You picked the wallet whose gradient carries across every screen | §4.5, §5, §6, §9, §10.2 |
 | 2026-12-11 | Domain is **usepouch.xyz** | Your answer to open question 1 | §14 |
 | 2026-12-11 | **Light and dark both ship at launch**, with Settings › Appearance (Match device, Light, Dark); dark when the device has no preference | Your answer to open question 2 | §4.6 |
-| 2026-12-11 | **Base marks only where people who care will look**: Settings › About, landing footer, developer pages. Removed from Welcome, payment success, the pay page and the SDK dialog; "Confirmed on Base" becomes "Confirmed" and Land ends on the check | Your answer to open question 3: it shouldn't be all over the app | §1.7, §6.5 |
+| 2026-12-11 | **The network is named only where people who care will look**: Settings › About, landing footer, developer pages. The success chip says "Confirmed" and Land ends on the check | Your answer to open question 3: it shouldn't be all over the app | §1.7, §6.5 |
 | 2026-12-11 | No Figma; the repo is the design record | Your answer to open question 4 | §14 |
 | 2026-12-11 | **Type: Fraunces + Geist + Geist Mono.** Fraunces replaces Newsreader for amounts, titles and website headlines | You picked B from four open-licence pairings set on the real hero, balance and section title, after measuring the type on 17 reference sites | §5.1 |
 | 2026-12-11 | **usepouch.xyz: page, Try it simulator and link previews.** A sky-cap hero with the live market, four sky cards, a pinned How it works, a client-only simulator on the app's own rules, and square-safe link previews (pay link and homepage; receipt and name previews wait for their pages) | You asked for the website from the 19 references, a hands-on demo of spending stocks, and designs for the images attached to payment links | §11, [web/notes.md](brand/web/notes.md) |
-| 2026-12-11 | Holdings rows and the website's stock cards read "Tracks {name} · {shares}" under the ticker; the name comes from a reviewed `name` field in the allowlist | People recognise Apple faster than AAPL; "Tracks" keeps it a description, not a claim of shares. The build session asked for one source for both | §1.6, §9 |
+| 2026-12-11 | Holdings rows and the website's stock cards read "Tracks {name} · {shares}" under the ticker; the name comes from a reviewed `name` field in the allowlist | People recognise Apple faster than AAPL; "Tracks" keeps it a description, not a claim of shares. One source for both | §1.6, §9 |
+| 2026-12-30 | **Pouch is built for xStocks on X Layer, with a quantum-safe account.** The sign-off is the words "Built on X Layer"; the quantum claim is limited to who can move money out of an account | Your direction. An X Layer mark needs its owner's permission, and a wider claim would be untrue | §1.7 |
+| 2026-12-30 | Flow 5 saves a recovery code instead of a second passkey; flow 7 pays with dollars from any wallet instead of connecting one | An account accepts only its own two quantum-safe keys, so another wallet can't sign for it | §10 |
 
 ---
 
@@ -952,7 +932,7 @@ Regenerate colors with `node docs/brand/system/build/colors.mjs`, then `showcase
 | 1 | Is there a domain decision? | Social card, pay page | You | **usepouch.xyz** (pay links: `usepouch.xyz/pay/{id}`) |
 | 2 | Light-first, dark-first, or both at launch? | §4.6, all screens | You | **Both at launch**, with an Appearance setting (§4.6) |
 | 5 | Which logo? | §3 | You | **C3**, the tilted pouch (§3.3). The wordmark is still a draft |
-| 3 | Do we use a "Built on Base" badge, and where? | §1.6, landing page | You | **Yes, only where people who care will look**: Settings › About, the landing footer, developer pages. Not on everyday screens (§1.7) |
-| 6 | Which Base remix pieces become part of the system? | §1.7, §6.5 | You | Cascade and Land: yes. Dotted gradients: no. Glyphs, illustrations, Gather, Resolve: not picked |
-| 4 | Is there a design tool of record (Figma file link)? | §3, §9, §10 | You | **No Figma.** The repo is the record: `brand/system/` (tokens, components) and `brand/screens/` (88 screens) |
+| 3 | Do we use a "Built on X Layer" sign-off, and where? | §1.6, landing page | You | **Yes, only where people who care will look**: Settings › About, the landing footer, developer pages. Not on everyday screens (§1.7) |
+| 6 | Which motion pieces become part of the system? | §1.7, §6.5 | You | Cascade and Land: yes. Dotted gradients: no |
+| 4 | Is there a design tool of record (Figma file link)? | §3, §9, §10 | You | **No Figma.** The repo is the record: `brand/system/` (tokens, components) and `brand/screens/` (87 screens) |
 | | | | | |

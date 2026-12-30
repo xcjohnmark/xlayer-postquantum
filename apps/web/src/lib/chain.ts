@@ -13,7 +13,7 @@ import {
   WAD,
   XLAYER_CHAIN_ID,
 } from "@app/shared";
-import { createPublicClient, defineChain, erc20Abi, http, parseAbi } from "viem";
+import { createPublicClient, defineChain, erc20Abi, type Hex, http, parseAbi } from "viem";
 
 export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL ?? "https://rpc.xlayer.tech";
 
@@ -24,7 +24,28 @@ const xlayer = defineChain({
   rpcUrls: { default: { http: [RPC_URL] } },
   contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
 });
-export const client = createPublicClient({ chain: xlayer, transport: http(RPC_URL, { timeout: 15_000 }) });
+
+/**
+ * X Layer's public node answers 429 when asked too much at once. viem's own retries are over within about a second, too
+ * soon for a long history, so this waits longer each time.
+ */
+export async function patientFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+  wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
+): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(input, init);
+    if (res.status !== 429 || attempt === 5) return res;
+    // Spread out, so requests refused together don't return together.
+    await wait(300 * 2 ** attempt * (0.5 + Math.random()));
+  }
+}
+
+export const client = createPublicClient({
+  chain: xlayer,
+  transport: http(RPC_URL, { timeout: 30_000, fetchFn: (input, init) => patientFetch(input, init) }),
+});
 
 const poolAbi = parseAbi([
   "function slot0() view returns (uint160 sqrtPriceX96, int24 tick, uint16 a, uint16 b, uint16 c, uint8 d, bool e)",
@@ -122,6 +143,39 @@ export function homeStocks(assets: readonly Asset[]) {
 
 /** Whether the accounts' contract exists. Until then an account's address must not be given out. */
 export const isLive = async (): Promise<boolean> => !!(await client.getCode({ address: FACTORY_ADDRESS }));
+
+/** An account's keys and any recovery under way, or null while it isn't on X Layer yet. */
+export interface KeyState {
+  signerHash: Hex;
+  recoveryHash: Hex;
+  nonce: bigint;
+  recoveryNonce: bigint;
+  pendingSignerHash: Hex;
+  /** Unix seconds; 0 when no recovery is under way. */
+  recoveryReadyAt: bigint;
+  /** X Layer's own time when this was read, in Unix seconds. A device's clock can be wrong. */
+  chainTime: bigint;
+}
+
+export async function readKeys(account: Address): Promise<KeyState | null> {
+  if (!(await client.getCode({ address: account }))) return null;
+  const get = <N extends Exclude<keyof KeyState, "chainTime">>(functionName: N) =>
+    ({ address: account, abi: quantumAccountAbi, functionName }) as const;
+  const block = client.getBlock();
+  const [signerHash, recoveryHash, nonce, recoveryNonce, pendingSignerHash, recoveryReadyAt] = await client.multicall({
+    allowFailure: false,
+    contracts: [
+      get("signerHash"),
+      get("recoveryHash"),
+      get("nonce"),
+      get("recoveryNonce"),
+      get("pendingSignerHash"),
+      get("recoveryReadyAt"),
+    ],
+  });
+  const chainTime = (await block).timestamp;
+  return { signerHash, recoveryHash, nonce, recoveryNonce, pendingSignerHash, recoveryReadyAt, chainTime };
+}
 
 export async function readNonce(account: Address): Promise<bigint> {
   if (!(await client.getCode({ address: account }))) return 0n;

@@ -5,8 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { round2 } from './flows2.mjs';
-const SQ = `<img class="base-sq" src="../system/assets/base/Base_square_blue.svg" alt="">`;
-const BUILT = `<a class="built-on-base">${SQ}Built on Base</a>`;
+const BUILT = `<span class="built-on">Built on X Layer</span>`;
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const SYS = HERE + '../system/';
 
@@ -188,10 +187,10 @@ const passkeySheet = (title, lines, cta = 'Confirm with passkey') => `<div class
   <section class="card"><div class="kv" style="padding:10px 0">${lines.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div></section>
   ${btn(cta, 'btn-primary btn-lg btn-block', 'passkey')}${btn('Cancel', 'btn-ghost btn-block')}</div>`;
 const sendPasskey = phone(`<div class="scr scr-pad dim">${bar(back, 'Check and send')}<div class="body stack gap-3">${sendPreviewBody}</div></div>
-  ${passkeySheet('Send 0.2000 AAPL to @kofi', [['They receive', '0.2000 AAPL'], ['Fees', '$0.23 + under $0.01'], ['You keep', '21.199 AAPL']])}`);
+  ${passkeySheet('Send 0.2000 AAPL to @kofi', [['They receive', '0.2000 AAPL'], ['Fees', '$0.23'], ['You keep', '21.199 AAPL']])}`);
 const sendSending = phone(`<div class="scr scr-pad">${bar('<span class="sp"></span>', 'Sending')}<div class="body stack center" style="justify-content:center;gap:28px">
   <span class="money" style="font-size:var(--text-amount-lg)">0.2000<span class="unit" style="font:400 .42em var(--font-sans);color:var(--color-text-secondary);margin-left:.25em">AAPL</span></span>
-  <div class="steps" style="text-align:left;width:100%;max-width:300px"><div class="step" data-state="done"><span class="dot">${I('check')}</span>Signed with your passkey</div><div class="step" data-state="now"><span class="dot"></span>Confirming on Base</div><div class="step"><span class="dot"></span>Sent to @kofi</div></div>
+  <div class="steps" style="text-align:left;width:100%;max-width:300px"><div class="step" data-state="done"><span class="dot">${I('check')}</span>Signed with your quantum-safe key</div><div class="step" data-state="now"><span class="dot"></span>Confirming on X Layer</div><div class="step"><span class="dot"></span>Sent to @kofi</div></div>
   <p class="small muted" style="max-width:30ch;margin:0">This takes a few seconds. We’ll never send it twice.</p></div></div>`);
 const sendDone = phone(`<div class="scr scr-pad">${bar('<span class="sp"></span>', '', close)}<div class="body stack center" style="justify-content:center;gap:14px">
   <img src="../system/assets/spots/paid.svg" width="140" height="140" alt="">
@@ -200,8 +199,8 @@ const sendDone = phone(`<div class="scr scr-pad">${bar('<span class="sp"></span>
   <div class="foot">${btn('Share receipt', 'btn-lg btn-block', 'share')}${btn('Done', 'btn-primary btn-lg btn-block')}</div></div>`);
 const receipt = phone(`<div class="scr scr-pad">${bar(back, 'Receipt', `<button class="btn btn-icon" aria-label="Share">${I('share', 'regular', 'icon-lg')}</button>`)}<div class="body stack gap-3">
   <div class="center stack gap-2"><span class="avatar" data-c="7" style="width:56px;height:56px;font-size:22px">K</span><b>Sent to @kofi</b><span class="money" style="font-size:var(--text-amount-lg)">0.2000<span class="unit" style="font:400 .42em var(--font-sans);color:var(--color-text-secondary);margin-left:.25em">AAPL</span></span><span class="chip chip-paid">${I('check')}Sent</span></div>
-  <section class="card"><div class="kv" style="padding:12px 0">${[['Date', 'Thu 10 Dec, 2:41 PM'], ['Value', '$45.48'], ['Reference price', '$227.41 · 2:41 PM ET'], ['Market', 'Open'], ['Pouch fee', '0.0010 AAPL'], ['Network fee', '$0.004'], ['Note', 'Happy birthday!'], ['To', '0x7a3F…9C21']].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div></section>
-  <a class="btn btn-block">${I('external')}View on Basescan</a><p class="tiny muted center" style="margin:0">Shared receipts show amounts, date, note and link. Never your balance.</p></div></div>`);
+  <section class="card"><div class="kv" style="padding:12px 0">${[['Date', 'Thu 10 Dec, 2:41 PM'], ['Value', '$45.48'], ['Reference price', '$227.41 · 2:41 PM ET'], ['Market', 'Open'], ['Pouch fee', '0.0010 AAPL'], ['Network fee', 'Paid by Pouch'], ['Note', 'Happy birthday!'], ['To', '0x7a3F…9C21']].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div></section>
+  <a class="btn btn-block">${I('external')}View on OKLink</a><p class="tiny muted center" style="margin:0">Shared receipts show amounts, date, note and link. Never your balance.</p></div></div>`);
 
 // tablet + desktop
 const homeTablet = (state = 'open', overlay = '') => tablet(`${rail()}<div class="scr with-rail scr-pad"><header class="cap" data-state="${state}">${capTop(state)}
@@ -237,9 +236,9 @@ const flow1 = flowSec(1, 'send', 'Send shares to an address',
    shot(sendTo, '3 · Recipient', 'A pasted address is checked and resolved. The first and last characters are bold to make look-alikes obvious. What they receive is their choice, shown read-only.'),
    shot(sendPreview, '4 · Preview', 'The spend preview: what goes, what they get, every fee, and what you keep.'),
    shot(sendPasskey, '5 · Confirm', 'One passkey confirmation signs the whole thing. The sheet repeats the three numbers that matter.'),
-   shot(sendSending, '6 · Sending', 'Honest progress. "Sent" only appears once Base confirms.'),
+   shot(sendSending, '6 · Sending', 'Honest progress. "Sent" only appears once X Layer confirms.'),
    shot(sendDone, '7 · Sent', 'Success with the "You keep" line again, then share or done.'),
-   shot(receipt, '8 · Receipt', 'Every leg, the reference price and its time, fees and the Basescan link. Shared receipts never show balances.')],
+   shot(receipt, '8 · Receipt', 'Every leg, the reference price and its time, fees and the OKLink link. Shared receipts never show balances.')],
   [shot(sendTabletA, 'Amount and recipient in one dialog', 'On tablet the first two steps share a centered dialog over Home; the rail stays visible.'),
    shot(sendTabletB, 'Preview', 'Same preview content as mobile, in the dialog.')],
   [shot(sendDeskA, 'Send page: form beside a live preview', 'On desktop there are no steps: the form is on the left and the preview updates live on the right. The button signs with the passkey.'),
@@ -268,21 +267,21 @@ const aaplActivity = `<section class="card"><div class="card-head"><span>AAPL ac
 const stockC = phone(`<div class="scr scr-pad">${bar(back, 'AAPL', `<button class="btn btn-icon" aria-label="More">${I('more', 'regular', 'icon-lg')}</button>`)}<div class="body stack gap-3">${position}
   <div class="banner">${I('coins')}<span><b>Dividends grow your shares.</b> Your 21.36 AAPL became 21.40 AAPL on 14 Nov (after 30% US withholding and the issuer’s 5% fee).</span></div>
   ${aaplActivity}
-  <section class="card card-pad small"><b>About this token</b><p class="muted" style="margin:6px 0 0">AAPL in Pouch is a Coinbase stock token that tracks one Apple share, held in trust. It isn’t the share itself, and redeeming needs Coinbase verification.</p></section></div>${tabbar()}</div>`);
+  <section class="card card-pad small"><b>About this token</b><p class="muted" style="margin:6px 0 0">AAPL in Pouch is AAPLx, a token issued by Backed Assets (JE) Limited that tracks one Apple share. It isn’t the share itself, and only customers the issuer has verified can redeem it.</p></section></div>${tabbar()}</div>`);
 const stockTablet = tablet(`${rail()}<div class="scr with-rail scr-pad"><header class="cap" data-state="closed">${bar(back, '', `<button class="btn btn-icon" aria-label="More">${I('more', 'regular', 'icon-lg')}</button>`)}
   <div class="between" style="align-items:flex-end;margin-top:6px"><div class="stack gap-3">${stockHeadCap.replace(/<div><span class="money"[\s\S]*$/, '')}</div><div style="text-align:right">${stockHeadCap.match(/<div><span class="money"[\s\S]*$/)[0]}</div></div></header><div class="body stack gap-4">
   <div class="hstack" style="justify-content:flex-end">${KEY}</div>
   ${chart({ w: 700, h: 300, overlay: true })}
   <div class="between">${ranges().replace('width:100%', 'width:360px')}<label class="hstack small">Show 24/7 trading price<input type="checkbox" class="switch" role="switch" checked></label></div>
   <div class="cols cols-even">${position}<section class="card card-pad stack gap-3"><h3 class="h3">Use AAPL</h3>${stockActions.replace('style="--quick-n:5"', 'style="--quick-n:5;grid-template-columns:repeat(5,minmax(0,1fr))"')}</section></div>
-  <div class="cols cols-even">${aaplActivity}<section class="card card-pad small"><b>About this token</b><p class="muted">AAPL in Pouch is a Coinbase stock token that tracks one Apple share, held in trust. Dividends arrive as extra shares.</p><div class="banner">${I('coins')}<span>21.36 → 21.40 AAPL on 14 Nov (dividend).</span></div></section></div></div></div>`);
+  <div class="cols cols-even">${aaplActivity}<section class="card card-pad small"><b>About this token</b><p class="muted">AAPL in Pouch is AAPLx, a token issued by Backed Assets (JE) Limited that tracks one Apple share. Dividends arrive as extra shares.</p><div class="banner">${I('coins')}<span>21.36 → 21.40 AAPL on 14 Nov (dividend).</span></div></section></div></div></div>`);
 const stockDesk = desktop('/stocks/aapl', `${side()}<div class="page with-side"><header class="cap" data-state="closed"><div class="page-in">
   <div class="crumb">Home ${I('next')} <b>AAPL</b></div>
   <div class="between" style="align-items:flex-end"><div class="stack gap-3">${stockHeadCap.replace(/<div><span class="money"[\s\S]*$/, '')}</div><div style="text-align:right">${stockHeadCap.match(/<div><span class="money"[\s\S]*$/)[0]}</div></div></div></header><div class="page-in">
   <div class="cols cols-2"><div class="panel" style="gap:14px">${KEY}
     ${chart({ w: 640, h: 260, overlay: true, scrub: S.friClose })}<div class="between">${ranges().replace('width:100%', 'width:340px')}<label class="hstack small">Show 24/7 trading price<input type="checkbox" class="switch" role="switch" checked></label></div></div>
   <div class="stack gap-3">${position}<div class="panel"><h3>Use AAPL</h3><div class="stack gap-2">${btn('Spend from AAPL', 'btn-primary btn-block', 'pay')}<div class="hstack">${btn('Send', 'grow', 'send')}${btn('Buy more', 'grow', 'buy')}</div><div class="hstack">${btn('Sell', 'grow', 'sell')}${btn('Swap', 'grow', 'swap')}</div></div></div></div></div>
-  <div class="cols cols-2">${aaplActivity}<div class="panel small"><h3>About this token</h3><p class="muted" style="margin:0">A Coinbase stock token that tracks one Apple share, held in trust. Dividends arrive as extra shares; redeeming needs Coinbase verification.</p></div></div></div></div>`);
+  <div class="cols cols-2">${aaplActivity}<div class="panel small"><h3>About this token</h3><p class="muted" style="margin:0">AAPLx is a token issued by Backed Assets (JE) Limited that tracks one Apple share. Dividends arrive as extra shares; only customers the issuer has verified can redeem it.</p></div></div></div></div>`);
 const flow2 = flowSec(2, 'stock', 'View a stock position',
   'Saturday night in Lagos. Amara opens AAPL from Home. The market is closed, so the reference price is frozen at Friday’s close and the chart shades closed periods; the 24/7 trading price shows how it moved over the weekend.',
   [shot(homePhone('closed', 'AAPL'), '1 · Home', 'Night sky: market closed. Spendable now drops to the after-hours limit. AAPL is tapped.'),
@@ -296,7 +295,7 @@ const flow2 = flowSec(2, 'stock', 'View a stock position',
 // FLOW 3: Pay a shop by scanning (Saturday night, closed, after-hours consent)
 const camQR = `<div class="scan-frame"><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i><div class="qrp">${qr(5)}</div></div>`;
 const scan = phone(`<div class="camera"></div>${camQR}<div class="cam-ui scr-pad">${bar(close.replace('btn btn-icon', 'btn btn-icon solid'), 'Scan', `<button class="btn btn-icon solid" aria-label="Torch">${I('torch', 'regular', 'icon-lg')}</button>`)}
-  <div class="grow"></div><p class="center" style="margin:0 0 18px;padding:0 40px">Point at a Pouch request or a Base address</p>
+  <div class="grow"></div><p class="center" style="margin:0 0 18px;padding:0 40px">Point at a Pouch request or an X Layer address</p>
   <div class="foot" style="flex-direction:row;justify-content:center"><button class="btn glass">${I('paste')}Paste a link</button><button class="btn glass">${I('photo')}From photos</button></div></div>`, { sky: true });
 const payHeader = `<div class="hstack"><span class="avatar" data-c="3" style="border-radius:14px">C</span><span class="grow"><b>Café Mila</b><br><small class="muted">Request · Order #418 · verified</small></span></div>
   <div class="center"><span class="money" style="font-size:var(--text-amount-lg)">$24<span class="cents">.00</span></span><div class="muted small">≈ ₦37,152 · They’ll receive cash (their request)</div></div>`;
@@ -304,7 +303,7 @@ const payLines = (changed = false) => `<section class="card"><div class="preview
   <div class="line"><span>Pay from</span><b>${tk('AAPL', 'tk-sm')}AAPL <span class="muted" style="font-weight:400">Change</span></b></div>
   <div class="line${changed ? ' changed' : ''}"><span>Sell</span><b>${changed ? '0.1066' : '0.1062'} AAPL</b></div>
   <div class="line${changed ? ' changed' : ''}"><span>Price</span><b>$${changed ? '225.71' : '226.10'} · ${changed ? '0.75' : '0.58'}% below Fri</b></div>
-  <div class="line"><span>Fees</span><b>$0.12 + under $0.01</b></div>
+  <div class="line"><span>Fees</span><b>$0.12</b></div>
   <div class="line"><span>Price held for</span><b class="timer"><span class="ring" style="--p:${changed ? 1 : .4}"></span>0:${changed ? '30' : '12'}</b></div></div></section>
   <div class="keep"><span>You keep</span><b>${changed ? '21.293' : '21.294'} AAPL<small>$4,842.36</small></b></div>`;
 const consent = (on = false, warn = true) => `${warn ? `<div class="banner banner-warning">${I('warning')}<span><b>Market closed.</b> You’re selling at the weekend trading price, $1.31 below Friday’s close.</span></div>` : ''}
@@ -341,7 +340,7 @@ const flow3 = flowSec(3, 'pay', 'Pay a shop after hours',
    shot(payA, '2 · Preview, consent needed', 'The shop decides what it receives (cash). Pouch suggests AAPL; "Change" picks other sources. Pay stays disabled until after-hours pricing is accepted. Consent is never pre-ticked.'),
    shot(payB, '3 · Prices moved', 'The 30-second quote refreshed and moved more than 0.5%: changed lines flash and Amara confirms again.'),
    shot(payC, '4 · Confirm', 'Passkey sheet restates what they get, the most Amara sells, and that after-hours pricing is accepted.'),
-   shot(payD, '5 · Paid', '"Paid" only after Base confirms. The receipt is one tap away.'),
+   shot(payD, '5 · Paid', '"Paid" only after X Layer confirms. The receipt is one tap away.'),
    shot(payE, 'Edge · Not enough liquidity', 'Every error offers a way forward: split sources, pay part now, or wait for the open, with the local time.')],
   [shot(payTabletA, 'Scan', 'Tablets have cameras too: same scan screen, larger frame, and the rail stays in place.'), shot(payTabletB, 'Preview with consent', 'The preview in a dialog over Home, consent accepted, passkey button ready.')],
   [shot(payDeskA, 'Pay a request from a link', 'Desktops rarely scan, so a request opens from its link: details on the left, the live preview and consent on the right.'), shot(payDeskB, 'Paid', 'Full-page success that confirms the shop has been notified.')]);
@@ -352,7 +351,7 @@ const receive = phone(`<div class="scr scr-pad">${bar(close, 'Receive')}<div cla
   <div class="segmented" style="margin:0 auto"><button aria-pressed="true">Receive</button><button aria-pressed="false">Request</button></div>
   <div class="qr-card">${qr(9)}</div><div class="stack gap-2 center"><b style="font-size:1.25rem">@chidi</b><span class="addr"><b>0x41c9</b>a07e2b55f0d13c68e1<b>3e7A</b></span></div>
   <div class="hstack" style="justify-content:center">${btn('Copy', '', 'copy')}${btn('Share', '', 'share')}</div>
-  <div class="banner banner-warning small" style="text-align:left">${I('warning')}<span>Send USDC or Coinbase stock tokens, <b>on Base only</b>. Other tokens won’t appear in Pouch, and other networks may be lost.</span></div>
+  <div class="banner banner-warning small" style="text-align:left">${I('warning')}<span>Send USDG, USDC, USDT0 or xStocks, <b>on X Layer only</b>. Other tokens won’t appear in Pouch, and other networks may be lost.</span></div>
   <div class="spendable" style="width:100%"><span class="grow" style="text-align:left">When I get paid, I receive<br><b>Cash</b></span>${I('next', 'regular', 'icon muted')}</div></div></div>`);
 const reqForm = phone(`<div class="scr scr-pad">${bar(close, 'Request')}<div class="body stack gap-3">
   <div class="center"><div class="segmented"><button aria-pressed="true">Fixed amount</button><button aria-pressed="false">Open amount</button></div></div>
@@ -366,7 +365,7 @@ const reqReady = phone(`<div class="scr scr-pad">${bar(close, 'Request ready')}<
   <div class="qr-card" style="width:210px">${qr(13)}</div>${$('$350', '00', 'money-lg')}<p style="margin:0" class="small">MacBook Air, 13 inch · you receive <b>about 2.479 NVDA</b></p>
   <div class="input" style="width:100%">${I('link')}<input value="usepouch.xyz/pay/r_8hX2kq" style="font-family:var(--font-mono);font-size:13px"><button class="btn" style="min-height:34px">Copy</button></div>
   <div class="hstack" style="width:100%">${btn('Share link', 'grow', 'share')}${btn('Done', 'btn-primary grow')}</div>
-  <p class="tiny muted" style="margin:0">Anyone can pay it, with Pouch or any wallet on Base. Expires Mon 21 Dec.</p></div></div>`);
+  <p class="tiny muted" style="margin:0">Anyone can pay it, with Pouch or any wallet on X Layer. Expires Mon 21 Dec.</p></div></div>`);
 const reqList = `<section class="card"><div class="card-head"><span>My requests</span><span>See all</span></div>
    <a class="row">${tk('NVDA')}<span class="row-main"><b>MacBook Air, 13 inch</b><small>Paid by Tunde · 9:12 AM</small></span><span class="row-end">$350.00<small class="chip chip-paid">${I('check')}Paid</small></span></a>
    <a class="row"><span class="tk">$</span><span class="row-main"><b>Dinner split</b><small>Open · expires Fri</small></span><span class="row-end">$30.00<small class="chip">${I('pending')}Open</small></span></a>
@@ -393,7 +392,7 @@ const reqDesk = desktop('/requests', `${side('home')}<div class="page with-side"
   <div class="panel center"><span class="muted small">Your receive code</span><div class="qr-card" style="width:200px">${qr(9)}</div><b>@chidi</b><span class="addr">0x41c9…3e7A</span><div class="hstack">${btn('Copy', '', 'copy')}${btn('Share', '', 'share')}</div><div class="spendable" style="width:100%;background:var(--color-bg-control)"><span class="grow" style="text-align:left">When I get paid, I receive <b>Cash</b></span>${I('next')}</div></div></div></div></div>`);
 const flow4 = flowSec(4, 'request', 'Get paid straight into a stock',
   'Chidi sells a laptop for $350 on Monday morning and wants the money to stay invested. Chidi shows a receive code, then makes a request that pays out in NVDA whatever the buyer holds.',
-  [shot(receive, '1 · Receive', 'Name, address and QR, with the Base-only warning. Chidi’s default ("When I get paid, I receive Cash") is right there.'),
+  [shot(receive, '1 · Receive', 'Name, address and QR, with the X Layer-only warning. Chidi’s default ("When I get paid, I receive Cash") is right there.'),
    shot(reqForm, '2 · Request', 'Fixed or open amount, a note, and what to receive, changed to NVDA just for this request. The wallet signs it.'),
    shot(reqReady, '3 · Share', 'QR for in person, a link for chat. The link works for people without Pouch.'),
    shot(reqPaid, '4 · Paid', 'A toast when it’s paid, and My requests with every status: Paid, Open, reusable, Expired.')],
@@ -401,59 +400,61 @@ const flow4 = flowSec(4, 'request', 'Get paid straight into a stock',
   [shot(reqDesk, 'Requests', 'All requests in a table with status and what they pay out as; the receive code stays on the right.')]);
 
 // =====================================================================================
-// FLOW 5: Get started (onboarding, create a wallet)
+// FLOW 5: Get started (onboarding, create an account)
 const welcome = phone(`<div class="welcome-sky grain"></div><div class="scr scr-pad" style="z-index:1"><div class="body stack center" style="justify-content:center;gap:18px;padding-top:120px">
   ${LIT}<span style="color:var(--color-text-on-sky);width:120px">${WORDMARK}</span></div>
   <div class="foot" style="gap:12px"><h1 class="title center" style="font-size:2.25rem;font-weight:300;margin-bottom:6px">Your stocks, spendable.</h1>
-  ${btn('Create a new wallet', 'btn-primary btn-lg btn-block')}${btn('I already have a wallet', 'btn-lg btn-block')}<p class="tiny muted center" style="margin:6px 0 0">Not available to US persons.</p></div></div>`, { sky: true });
+  ${btn('Create an account', 'btn-primary btn-lg btn-block')}${btn('Open my account', 'btn-lg btn-block')}<p class="tiny muted center" style="margin:6px 0 0">Not available to US persons.</p></div></div>`, { sky: true });
 const create = phone(`<div class="scr scr-pad">${bar(back, '')}<div class="body stack gap-4"><div class="stepper"><i class="on"></i><i></i><i></i><i></i></div>
-  <h1 class="title">Create your wallet</h1><p class="muted" style="margin:0">Your wallet lives on your phone, unlocked by a passkey. There’s no password and no recovery phrase to write down.</p>
+  <h1 class="title">Create your account</h1><p class="muted" style="margin:0">Your account only accepts a quantum-safe signature. The key is made on this phone and unlocked by your passkey.</p>
   <div class="grow"></div><div class="center"><span class="pk-disc" style="width:96px;height:96px">${I('passkey', 'regular', 'icon-lg')}</span></div><div class="grow"></div></div>
-  <div class="foot">${btn('Create with passkey', 'btn-primary btn-lg btn-block', 'passkey')}${btn('Continue with email', 'btn-lg btn-block', 'email')}<p class="tiny muted center" style="margin:4px 0 0">Pouch never asks for a recovery phrase or private key.</p></div></div>`);
-const discl = phone(`<div class="scr scr-pad">${bar(back, '')}<div class="body stack gap-3"><div class="stepper"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+  <div class="foot">${btn('Create with passkey', 'btn-primary btn-lg btn-block', 'passkey')}${btn('Use a password instead', 'btn-lg btn-block', 'key')}<p class="tiny muted center" style="margin:4px 0 0">Pouch never asks for another wallet’s recovery phrase or private key.</p></div></div>`);
+const discl = phone(`<div class="scr scr-pad">${bar(back, '')}<div class="body stack gap-3"><div class="stepper"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
   <h1 class="title">A few things first</h1>
   <div class="field"><label>Country you live in</label><button class="select" style="color:inherit;font:inherit">${flag('ng')}<span class="grow" style="text-align:left">Nigeria</span>${I('expand')}</button></div>
   <label class="consent" style="padding:12px 14px"><input type="checkbox" checked><span><b>I’m 18 or older</b></span></label>
-  ${[['coins', 'A stock token tracks a real share held in trust by Coinbase. It isn’t the share itself.'], ['globe', 'Pouch isn’t available to US persons.'], ['lock', 'Tokens you buy or receive can’t be redeemed without Coinbase verification.'], ['info', 'Selling may be taxable where you live.']].map(([i, t]) => `<div class="disc-card">${I(i)}<span>${t}</span></div>`).join('')}</div>
+  ${[['coins', 'A stock token tracks a real share. It’s issued by Backed Assets (JE) Limited, and it isn’t the share itself.'], ['globe', 'Pouch isn’t available to US persons, or in the UK, Canada, Australia or sanctioned countries.'], ['lock', 'Only customers the issuer has verified can redeem tokens.'], ['info', 'Selling may be taxable where you live.']].map(([i, t]) => `<div class="disc-card">${I(i)}<span>${t}</span></div>`).join('')}</div>
   <div class="foot">${btn('I understand', 'btn-primary btn-lg btn-block')}</div></div>`);
-const pname = phone(`<div class="scr scr-pad">${bar(back, '', '<button class="btn btn-ghost">Skip</button>')}<div class="body stack gap-3"><div class="stepper"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+const pname = phone(`<div class="scr scr-pad">${bar(back, '', '<button class="btn btn-ghost">Skip</button>')}<div class="body stack gap-3"><div class="stepper"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
   <h1 class="title">Pick a Pouch name</h1><p class="muted" style="margin:0">People can pay <b style="color:var(--color-text-primary)">@amara</b> instead of a long address. You can change it later.</p>
   <div class="input" style="border-color:var(--color-text-primary);box-shadow:0 0 0 1px var(--color-text-primary)"><span class="unit">@</span><input value="amara"><span class="ok-line">${I('check')}</span></div><span class="ok-line">${I('check')}amara is available</span>
-  <div class="resolved"><div class="hstack"><span class="avatar" data-c="7">A</span><span class="grow"><b>@amara</b><br><span class="addr">0x7a3F…9C21</span></span></div><span class="small muted">Your wallet signs the name, so nobody can point it at a different address.</span></div>
+  <div class="resolved"><div class="hstack"><span class="avatar" data-c="7">A</span><span class="grow"><b>@amara</b><br><span class="addr">0x7a3F…9C21</span></span></div><span class="small muted">Your account signs the name, so nobody can point it at a different address.</span></div>
   <p class="sec-title">Avatar colour</p><div class="hstack" style="gap:10px">${[1, 2, 3, 4, 5, 6, 7, 8].map(c => `<span class="avatar" data-c="${c}" style="width:32px;height:32px;${c === 7 ? 'box-shadow:0 0 0 2px var(--color-bg-page),0 0 0 4px var(--color-text-primary)' : ''}"></span>`).join('')}</div></div>
   <div class="foot">${btn('Continue', 'btn-primary btn-lg btn-block')}</div></div>`);
-const recovery = phone(`<div class="scr scr-pad">${bar(back, '', '<button class="btn btn-ghost">Later</button>')}<div class="body stack gap-3"><div class="stepper"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+const recovery = phone(`<div class="scr scr-pad">${bar(back, '')}<div class="body stack gap-3"><div class="stepper"><i class="on"></i><i class="on"></i><i></i><i></i></div>
   <img src="../system/assets/spots/safe.svg" width="120" height="120" alt="" style="margin:8px auto 0">
-  <h1 class="title">Add a backup way in</h1><p class="muted" style="margin:0">If you lose this phone, a second passkey gets you back in. You’ll need one before your wallet holds more than $100.</p>
-  <section class="card"><a class="row"><span class="tk">${I('key')}</span><span class="row-main"><b>Passkey on another device</b><small>A laptop or a second phone</small></span>${I('next', 'regular', 'icon muted')}</a><a class="row"><span class="tk">${I('safe')}</span><span class="row-main"><b>Security key</b><small>A hardware key you keep safe</small></span>${I('next', 'regular', 'icon muted')}</a></section></div>
-  <div class="foot">${btn('Add a backup passkey', 'btn-primary btn-lg btn-block', 'passkey')}</div></div>`);
+  <h1 class="title">Keep your recovery code</h1><p class="muted" style="margin:0">If you lose your passkey, this code can replace your key after a 3-day wait. Pouch doesn’t have a copy and can’t show it again.</p>
+  <section class="card card-pad stack gap-2"><span class="addr" style="font-size:15px;line-height:1.7;word-spacing:.35em;word-break:normal;overflow-wrap:normal">SAMP LEON LY00 0000 0000 0000 0000 0000 0000 0000 0000 0000</span></section>
+  ${btn('Copy code and account', 'btn-block', 'copy')}
+  <label class="consent" style="padding:12px 14px"><input type="checkbox" checked><span><b>I’ve saved both somewhere private</b></span></label></div>
+  <div class="foot">${btn('Continue', 'btn-primary btn-lg btn-block')}</div></div>`);
 const ready = phone(`<div class="scr scr-pad">
   <header class="cap" data-state="open">${capTop('open')}<div class="cap-bal"><span class="cap-lbl">Total value</span>${$('$0', '00')}<div class="cap-sub"><span class="cap-lbl">Welcome, @amara</span></div></div></header>
-  <div class="body stack gap-3"><div class="empty" style="padding-top:8px"><img src="../system/assets/spots/no-stocks.svg" alt=""><b style="font-size:1.125rem">Add money to get started</b><p>Send USDC or stocks on Base to your address, then buy your first stock.</p>
-  ${btn('Add money', 'btn-primary btn-lg', 'add')}${btn('I hold stocks in another wallet', 'btn-ghost')}</div></div>${tabbar()}</div>`, { sky: 'hero' });
+  <div class="body stack gap-3"><div class="empty" style="padding-top:8px"><img src="../system/assets/spots/no-stocks.svg" alt=""><b style="font-size:1.125rem">Add money to get started</b><p>Send dollars or xStocks on X Layer to your address, then buy your first stock.</p>
+  ${btn('Add money', 'btn-primary btn-lg', 'add')}${btn('Bring stocks from another wallet', 'btn-ghost')}</div></div>${tabbar()}</div>`, { sky: 'hero' });
 const obTablet = tablet(`<div class="welcome-sky grain"></div><div class="scr scr-pad" style="z-index:1;align-items:center"><div class="stack center" style="flex:1;justify-content:center;gap:22px;color:var(--color-text-on-sky)">${LIT.replace('class="lit-mark"', 'class="lit-mark" style="width:132px;height:132px"')}<span style="width:150px">${WORDMARK}</span></div>
   <div class="stack gap-3" style="width:440px;padding-bottom:72px"><h1 class="title center" style="font-size:2.75rem;font-weight:300;margin:0">Your stocks, spendable.</h1><p class="muted center" style="margin:0 0 12px">Pay anyone from the stocks you hold, any hour. They get cash, or the stock they choose.</p>
-  ${btn('Create a new wallet', 'btn-primary btn-lg btn-block')}${btn('I already have a wallet', 'btn-lg btn-block')}<p class="tiny muted center" style="margin:0">Not available to US persons.</p></div></div>`);
+  ${btn('Create an account', 'btn-primary btn-lg btn-block')}${btn('Open my account', 'btn-lg btn-block')}<p class="tiny muted center" style="margin:0">Not available to US persons.</p></div></div>`);
 const obDeskA = desktop('/welcome', `<div class="scr" style="flex-direction:row"><div style="position:relative;flex:1.15"><div class="welcome-sky grain" style="background:var(--sky-day)"></div><div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--color-text-on-sky)"><div class="stack center">${LIT}<span style="width:150px">${WORDMARK}</span><p style="margin:18px 0 0;font:300 1.5rem var(--font-display)">Spend your stocks like cash.</p></div></div></div>
-  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 96px;gap:14px"><h1 class="title" style="font-size:3rem;font-weight:300">Your stocks, spendable.</h1><p class="muted" style="margin:0 0 14px">Create a wallet with a passkey, or connect the wallet that already holds your stocks.</p>
-  ${btn('Create a new wallet', 'btn-primary btn-lg btn-block')}<p class="sec-title">I already have a wallet</p><section class="card">${['Coinbase Smart Wallet', 'MetaMask', 'Rabby', 'WalletConnect'].map((w, i) => `<a class="row"><span class="avatar" data-c="${[5, 2, 6, 4][i]}" style="border-radius:12px">${w[0]}</span><span class="row-main"><b>${w}</b></span>${I('next', 'regular', 'icon muted')}</a>`).join('')}</section><p class="tiny muted" style="margin:0">Not available to US persons.</p></div></div>`);
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 96px;gap:14px"><h1 class="title" style="font-size:3rem;font-weight:300">Your stocks, spendable.</h1><p class="muted" style="margin:0 0 14px">Create a quantum-safe account with a passkey, or open the one you already have.</p>
+  ${btn('Create an account', 'btn-primary btn-lg btn-block')}<p class="sec-title">I already have an account</p><section class="card">${[['passkey', 'Open with my passkey', 'On a device where your passkeys sync'], ['key', 'Use my recovery code', 'Replaces a lost key after 3 days']].map(([i, t, d]) => `<a class="row"><span class="tk">${I(i)}</span><span class="row-main"><b>${t}</b><small>${d}</small></span>${I('next', 'regular', 'icon muted')}</a>`).join('')}</section><p class="tiny muted" style="margin:0">Not available to US persons.</p></div></div>`);
 const obDeskB = desktop('/welcome/checks', `<div class="scr" style="align-items:center;justify-content:center;background:var(--color-bg-page)"><div class="panel" style="width:520px;padding:32px;background:var(--color-bg-card)"><div class="stepper"><i class="on"></i><i class="on"></i><i></i><i></i></div><h1 class="title">A few things first</h1>
   <div class="field"><label>Country you live in</label><button class="select" style="color:inherit;font:inherit;background:var(--color-bg-page)">${flag('ng')}<span class="grow" style="text-align:left">Nigeria</span>${I('expand')}</button></div>
   <label class="consent"><input type="checkbox" checked><span><b>I’m 18 or older</b></span></label>
-  ${[['coins', 'A stock token tracks a real share held in trust by Coinbase.'], ['globe', 'Pouch isn’t available to US persons.'], ['lock', 'Redeeming needs Coinbase verification.'], ['info', 'Selling may be taxable where you live.']].map(([i, t]) => `<div class="disc-card" style="background:var(--color-bg-control)">${I(i)}<span>${t}</span></div>`).join('')}${btn('I understand', 'btn-primary btn-lg btn-block')}</div></div>`);
+  ${[['coins', 'A stock token tracks a real share. It’s issued by Backed Assets (JE) Limited, and it isn’t the share itself.'], ['globe', 'Pouch isn’t available to US persons, or in the UK, Canada, Australia or sanctioned countries.'], ['lock', 'Only customers the issuer has verified can redeem tokens.'], ['info', 'Selling may be taxable where you live.']].map(([i, t]) => `<div class="disc-card" style="background:var(--color-bg-control)">${I(i)}<span>${t}</span></div>`).join('')}${btn('I understand', 'btn-primary btn-lg btn-block')}</div></div>`);
 const flow5 = flowSec(5, 'start', 'Get started',
-  'Amara opens Pouch for the first time. Amara creates a wallet with a passkey, confirms the country they live in, picks a Pouch name and adds a backup way in. No recovery phrase, ever.',
+  'Amara opens Pouch for the first time. Amara creates a quantum-safe account with a passkey, saves the recovery code, confirms the country they live in and picks a Pouch name.',
   [shot(welcome, '1 · Welcome', 'The lit pouch on a day sky. Two clear choices; the US restriction is stated up front.'),
-   shot(create, '2 · Create', 'A passkey, or email. Pouch never shows a field for a recovery phrase or key.'),
-   shot(discl, '3 · Country and disclosures', 'Plain-language facts about what a stock token is, one per card. Nothing hidden behind a link.'),
-   shot(pname, '4 · Pouch name', 'Optional. Live availability, and a preview of how others will see you.'),
-   shot(recovery, '5 · Backup', 'Required before the wallet holds more than $100, so it can be done later.'),
+   shot(create, '2 · Create', 'A passkey, or a password where passkeys can’t protect the key. Pouch never shows a field for another wallet’s recovery phrase or key.'),
+   shot(recovery, '3 · Recovery code', 'Shown once. It can replace a lost key after three days, and Continue stays off until it’s saved.'),
+   shot(discl, '4 · Country and disclosures', 'Plain-language facts about what a stock token is, one per card. Nothing hidden behind a link.'),
+   shot(pname, '5 · Pouch name', 'Optional. Live availability, and a preview of how others will see you.'),
    shot(ready, '6 · Home, empty', 'A real empty state: one job (add money), with a path for people who already hold stocks elsewhere.')],
   [shot(obTablet, 'Welcome', 'The same calm sky as mobile, with the choices held to a 440px column so lines stay short.')],
-  [shot(obDeskA, 'Welcome with wallet list', 'On desktop the "I already have a wallet" choices are visible right away. Wallets show initials, not their logos.'), shot(obDeskB, 'Checks', 'Each onboarding step is a centered card.')]);
+  [shot(obDeskA, 'Welcome with ways back in', 'On desktop the two ways into an account you already have are visible right away: a synced passkey, or the recovery code.'), shot(obDeskB, 'Checks', 'Each onboarding step is a centered card.')]);
 
 // =====================================================================================
-const R2 = round2({ I, SYMBOL, WORDMARK, $, tk, btn, bar, back, close, market, phone, tablet, desktop, tabbar, rail, side, shot, flowSec, passkeySheet, qr, spark, holdings, SQ, BUILT });
+const R2 = round2({ I, SYMBOL, WORDMARK, $, tk, btn, bar, back, close, market, phone, tablet, desktop, tabbar, rail, side, shot, flowSec, passkeySheet, qr, spark, holdings, BUILT });
 
 const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pouch · Screens: five core flows</title><link rel="icon" href="../logo/final/favicon.svg">

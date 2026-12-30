@@ -52,10 +52,10 @@ describe("8.3.3 routes", () => {
     expect(pathParam(`/pay/${id}/`, "/pay/")).toBe(id);
     expect(pathParam("/pay/", "/pay/")).toBeNull();
     expect(pathParam(`/pay/${id}/x`, "/pay/")).toBeNull();
-    expect(pathParam("/stocks/0xb2", "/pay/")).toBeNull();
+    expect(pathParam("/stocks/0x94", "/pay/")).toBeNull();
     expect(isRequestId(id)).toBe(true);
     expect(isRequestId(`${id}0`)).toBe(false);
-    expect(isAddress("0xb200000000000000000000c2e324d24d7eecd1fb")).toBe(true);
+    expect(isAddress("0x943bf64d566c32a2bcd41ac92fb63c111cc9de8f")).toBe(true);
     expect(isAddress("AAPL")).toBe(false);
   });
 });
@@ -197,7 +197,7 @@ describe("8.6.2 bundle scan (R24)", () => {
     mkdirSync(join(dir, "_next"));
     writeFileSync(join(dir, "index.html"), "<p>clean</p>");
     expect(scan([dir], names)).toEqual([]);
-    const fake = `https://base-mainnet.g.alchemy.com/v2/${"Fk3".repeat(8)}`;
+    const fake = `https://xlayer-mainnet.g.alchemy.com/v2/${"Fk3".repeat(8)}`;
     writeFileSync(join(dir, "_next", "chunk.js"), `const u="${fake}";`);
     expect(scan([dir], names)).toEqual([expect.stringContaining("an Alchemy key in a URL")]);
     writeFileSync(join(dir, "_next", "chunk.js"), "process.env.WEBHOOK_KEY");
@@ -212,8 +212,7 @@ describe("8.6.2 bundle scan (R24)", () => {
     const samples = [
       "-----BEGIN EC PRIVATE KEY-----",
       `https://eth-mainnet.g.alchemy.com/v2/${"a".repeat(20)}`,
-      `https://api.developer.coinbase.com/rpc/v1/base/${"b".repeat(24)}`,
-      "organizations/11111111-2222-3333-4444-555555555555/apiKeys/11111111-2222-3333-4444-555555555555",
+      `https://example.xlayer-mainnet.quiknode.pro/${"b".repeat(24)}`,
       `whsec_${"0".repeat(64)}`,
       "AKIAABCDEFGHIJKLMNOP",
       `ghp_${"x".repeat(36)}`,

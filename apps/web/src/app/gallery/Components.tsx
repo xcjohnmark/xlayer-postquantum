@@ -159,7 +159,7 @@ export function ComponentsGallery() {
             { label: "Reference price", value: "$227.41 · 2:41 PM ET" },
             { label: "Market", value: "Open" },
             { label: "Pouch fee", value: "0.0010 AAPL" },
-            { label: "Network fee", value: "under $0.01" },
+            { label: "Network fee", value: "Paid by Pouch" },
             { label: "Note", value: "Happy birthday!" },
             { label: "To", value: <Address address={ADDRESS} short /> },
           ]}

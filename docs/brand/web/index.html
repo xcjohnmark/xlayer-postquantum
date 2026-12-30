@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pouch · Spend your stocks like cash</title>
-<meta name="description" content="Pay and send from your tokenized stocks on Base. They get dollars. You keep the rest of your stock.">
-<meta property="og:title" content="Pouch · Spend your stocks like cash"><meta property="og:description" content="Pay and send from your tokenized stocks on Base.">
+<meta name="description" content="Pay and send from your xStocks on X Layer, signed with a quantum-safe key. They get dollars. You keep the rest of your stock.">
+<meta property="og:title" content="Pouch · Spend your stocks like cash"><meta property="og:description" content="Pay and send from your xStocks on X Layer, signed with a quantum-safe key.">
 <meta property="og:image" content="https://usepouch.xyz/og/home.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0A1015">
@@ -26,7 +26,7 @@
   <div class="tickers" id="tickers" role="region" aria-label="Sample prices of tokenized stocks"></div>
   <span class="market on-sky" id="heroChip" data-state="after"><i></i><span>After hours</span></span>
   <h1>Spend your stocks <em>like cash</em></h1>
-  <p class="sub">Pay anyone from your tokenized stocks on Base. They get dollars. You keep the rest of your stock.</p>
+  <p class="sub">Pay anyone from your xStocks on X Layer, signed with a quantum-safe key. They get dollars. You keep the rest of your stock.</p>
   <div class="actions"><a class="pill pill-solid" href="#get">Get Pouch</a><a class="pill pill-glass" href="#try">Try it here</a></div>
   <div class="hero-phone"><div class="phone" data-w="300" data-w-sm="272"><div class="screen" id="heroScreen"></div></div></div>
 </section>
@@ -63,7 +63,7 @@
       <ul><li><i class="ic" data-ic="check"></i>Any stock you hold</li><li><i class="ic" data-ic="check"></i>Cash first, if you have it</li></ul></div>
       <div class="phone" data-w="300" data-hfit><div class="screen" id="howS1"></div></div></article>
     <article class="hcard" data-i="1"><span class="dim"></span><div class="htxt"><span class="hn">02<small>/ 03</small></span><h3>See exactly what you keep</h3>
-      <p>Before you confirm: the price, the 0.5% fee, the network fee and how much stock stays with you. The quote holds for 30 seconds.</p>
+      <p>Before you confirm: the price, the 0.5% fee and how much stock stays with you. The quote holds for 30 seconds.</p>
       <ul><li><i class="ic" data-ic="check"></i>0.5% fee, shown every time</li><li><i class="ic" data-ic="check"></i>“You keep” before you sign</li></ul></div>
       <div class="phone" data-w="300" data-hfit><div class="screen" id="howS2"></div></div></article>
     <article class="hcard" data-i="2"><span class="dim"></span><div class="htxt"><span class="hn">03<small>/ 03</small></span><h3>Confirmed, in seconds</h3>
@@ -100,11 +100,11 @@
 
 <section class="blk" id="shops"><div class="wrap">
   <div class="reveal"><span class="eyebrow">Get paid</span><h2>Ask for money <em>with a link</em></h2>
-  <p class="lede">Anyone can pay a Pouch link, from Pouch or any Base wallet, in stocks or cash. You receive what you chose.</p></div>
+  <p class="lede">Anyone can pay a Pouch link, from Pouch or any X Layer wallet, in stocks or cash. You receive what you chose.</p></div>
   <div class="two">
     <div class="tile-card reveal"><h3>Pay links and QR codes</h3><p>Set an amount and a note, share the link. It opens a pay page in any browser, and the preview in chats shows who’s asking and how much. Never your balance.</p>
       <div class="og-mini" aria-hidden="true"><div class="og-sky"></div><div class="og-in"><span class="avatar" data-c="3">C</span><div><small>Café Mila asks</small><b>$24.00</b></div></div><span class="og-url">usepouch.xyz</span></div></div>
-    <div class="tile-card reveal"><h3>For shops and developers</h3><p>Add a Pay with stocks button in a few lines. Your customer spends whatever they hold; you receive USDC on Base, with a signed webhook when it settles.</p>
+    <div class="tile-card reveal"><h3>For shops and developers</h3><p>Add a Pay with stocks button in a few lines. Your customer spends whatever they hold; you receive digital dollars on X Layer, with a signed webhook when it settles.</p>
       <code>&lt;PayWithStocks request={request} /&gt;</code>
       <button class="pws" type="button" tabindex="-1"><svg viewBox="-1.33 2.52 100 100" width="18" height="18" aria-hidden="true"><g transform="rotate(-8 50 62)" fill="currentColor"><path d="M50 32C56 32 60 32.5 63 34C77 40 88 54 88 70.5C88 85.5 72 93 50 93C28 93 12 85.5 12 70.5C12 54 23 40 37 34C40 32.5 44 32 50 32Z"/><path d="M36 25.5C30.5 23.5 30.5 15 37 14C40 13.5 42 15 44 15.6C46 10.6 54 10.6 56 15.6C58 15 60 13.5 63 14C69.5 15 69.5 23.5 64 25.5C58 28.2 42 28.2 36 25.5Z"/></g></svg>Pay with stocks</button></div>
   </div>
@@ -113,9 +113,9 @@
 <section class="blk" id="trust"><div class="wrap">
   <div class="reveal"><span class="eyebrow">Trust</span><h2>Your stocks <em>stay yours</em></h2></div>
   <div class="trust">
-    <div class="tile-card reveal"><i class="ic" data-ic="passkey"></i><h3>Only you can move it</h3><p>Pouch never holds your money. Every payment is one signature from your passkey, and the app shows what you’re signing.</p></div>
-    <div class="tile-card reveal"><i class="ic" data-ic="chart"></i><h3>Prices you can check</h3><p>Every conversion is checked against Chainlink’s reference price. If the price is unusual, you see the gap before you confirm.</p></div>
-    <div class="tile-card reveal"><i class="ic" data-ic="safe"></i><h3>What we never do</h3><p>No lending your stocks, no hidden spread, no pre-ticked boxes. The fee is 0.5% of what’s converted, shown every time.</p></div>
+    <div class="tile-card reveal"><i class="ic" data-ic="passkey"></i><h3>Only you can move it</h3><p>Pouch never holds your money. Every payment is one signature from your quantum-safe key, and the app shows what you’re signing.</p></div>
+    <div class="tile-card reveal"><i class="ic" data-ic="chart"></i><h3>Prices you can check</h3><p>Every conversion is checked against a reference price. If the price is unusual, you see the gap before you confirm.</p></div>
+    <div class="tile-card reveal"><i class="ic" data-ic="safe"></i><h3>What we never do</h3><p>No lending your stocks, no hidden spread, no pre-ticked boxes. The fee is 0.5%, shown every time.</p></div>
   </div>
 </div></section>
 
@@ -125,17 +125,17 @@
     <a class="go" href="#try"><span class="dot" aria-hidden="true"></span>Try it with sample money<i class="ic" data-ic="arrow"></i></a></div>
   <div class="qa-list reveal" id="qaList">
     <div class="qa open"><h3><button id="q1" aria-expanded="true" aria-controls="a1"><span class="qn" aria-hidden="true">01</span><span class="qt">Is Pouch a bank?</span><span class="qi" aria-hidden="true"></span></button></h3>
-      <div class="ans" id="a1" role="region" aria-labelledby="q1"><div><p>No. Pouch is non-custodial software. Your stocks and dollars sit in a wallet only your passkey controls, and Pouch can’t move them without your signature.</p></div></div></div>
+      <div class="ans" id="a1" role="region" aria-labelledby="q1"><div><p>No. Pouch is non-custodial software. Your stocks and dollars sit in an account only your key controls, and Pouch can’t move them without your signature.</p></div></div></div>
     <div class="qa"><h3><button id="q2" aria-expanded="false" aria-controls="a2"><span class="qn" aria-hidden="true">02</span><span class="qt">What is a tokenized stock?</span><span class="qi" aria-hidden="true"></span></button></h3>
-      <div class="ans" id="a2" role="region" aria-labelledby="q2"><div><p>A token on Base that tracks a US stock, issued by Coinbase. Its price follows the stock. It isn’t a share in the company, and Pouch always says “tracks AAPL”, never “Apple shares”.</p></div></div></div>
+      <div class="ans" id="a2" role="region" aria-labelledby="q2"><div><p>A token that tracks a US stock. Pouch uses xStocks on X Layer, issued by Backed Assets (JE) Limited. Its price follows the stock. It isn’t a share in the company, and Pouch always says “tracks AAPL”, never “Apple shares”.</p></div></div></div>
     <div class="qa"><h3><button id="q3" aria-expanded="false" aria-controls="a3"><span class="qn" aria-hidden="true">03</span><span class="qt">Who can use Pouch?</span><span class="qi" aria-hidden="true"></span></button></h3>
-      <div class="ans" id="a3" role="region" aria-labelledby="q3"><div><p>People outside the US. Tokenized stocks aren’t available to US persons.</p></div></div></div>
+      <div class="ans" id="a3" role="region" aria-labelledby="q3"><div><p>People in countries where xStocks are offered. They aren’t available to US persons, or in the UK, Canada, Australia or sanctioned countries.</p></div></div></div>
     <div class="qa"><h3><button id="q4" aria-expanded="false" aria-controls="a4"><span class="qn" aria-hidden="true">04</span><span class="qt">What does it cost?</span><span class="qi" aria-hidden="true"></span></button></h3>
-      <div class="ans" id="a4" role="region" aria-labelledby="q4"><div><p>0.5% of what Pouch converts, plus a network fee that’s usually under a cent. Both are in the preview before you confirm.</p></div></div></div>
+      <div class="ans" id="a4" role="region" aria-labelledby="q4"><div><p>0.5% of what you pay, send, buy, sell or swap, shown before you confirm. Pouch pays the network fee, and receiving money is free.</p></div></div></div>
     <div class="qa"><h3><button id="q5" aria-expanded="false" aria-controls="a5"><span class="qn" aria-hidden="true">05</span><span class="qt">What happens at night and at weekends?</span><span class="qi" aria-hidden="true"></span></button></h3>
       <div class="ans" id="a5" role="region" aria-labelledby="q5"><div><p>You can still pay. The price comes from the last close, kept inside a band around the live trading price. You see the gap and tick to accept it, and limits are lower until the market opens.</p></div></div></div>
     <div class="qa"><h3><button id="q6" aria-expanded="false" aria-controls="a6"><span class="qn" aria-hidden="true">06</span><span class="qt">Does the person I pay need Pouch?</span><span class="qi" aria-hidden="true"></span></button></h3>
-      <div class="ans" id="a6" role="region" aria-labelledby="q6"><div><p>No. They get dollars (USDC) in any Base wallet, or open your pay link in a browser.</p></div></div></div>
+      <div class="ans" id="a6" role="region" aria-labelledby="q6"><div><p>No. They get dollars in any X Layer wallet, or open your pay link in a browser.</p></div></div></div>
     <div class="qa"><h3><button id="q7" aria-expanded="false" aria-controls="a7"><span class="qn" aria-hidden="true">07</span><span class="qt">Is the simulator real?</span><span class="qi" aria-hidden="true"></span></button></h3>
       <div class="ans" id="a7" role="region" aria-labelledby="q7"><div><p>The screens and rules are the app’s, but the money is sample money. Nothing is signed, sent or stored.</p></div></div></div>
   </div>
@@ -151,8 +151,8 @@
   <a class="brand" href="#top" aria-label="Pouch home" style="color:var(--color-text-primary)"><svg viewBox="-1.33 2.52 100 100" aria-hidden="true"><g transform="rotate(-8 50 62)" fill="currentColor"><path d="M50 32C56 32 60 32.5 63 34C77 40 88 54 88 70.5C88 85.5 72 93 50 93C28 93 12 85.5 12 70.5C12 54 23 40 37 34C40 32.5 44 32 50 32Z"/><path d="M36 25.5C30.5 23.5 30.5 15 37 14C40 13.5 42 15 44 15.6C46 10.6 54 10.6 56 15.6C58 15 60 13.5 63 14C69.5 15 69.5 23.5 64 25.5C58 28.2 42 28.2 36 25.5Z"/></g></svg>Pouch</a>
   <nav aria-label="Footer"><a href="#how">How it works</a><a href="#try">Try it</a><a href="#shops">For shops</a><a href="#">Developers</a><a href="#">Privacy</a><a href="#">Terms</a></nav>
   <div class="theme-pick" role="group" aria-label="Appearance"><button data-t="">Match device</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
-  <span class="built-on-base"><img src="../system/assets/base/Base_square_blue.svg" alt="">Built on Base</span>
-  <p class="fine">Tokenized stocks are tokens on Base that track US stocks and are issued by Coinbase; they are not shares in the companies. Not available to US persons. Pouch is non-custodial software: it never holds your money, and nothing here is investment advice. Prices outside US market hours come from the last close and can differ from the next open.</p>
+  <span class="built-on">Built on X Layer</span>
+  <p class="fine">xStocks are tokens on X Layer that track US stocks and are issued by Backed Assets (JE) Limited; they are not shares in the companies. Not available to US persons, or in the UK, Canada, Australia or sanctioned countries. Pouch is non-custodial software: it never holds your money, and nothing here is investment advice. Prices outside US market hours come from the last close and can differ from the next open.</p>
   <p class="fine credit">Phone frame rendered from <a href="https://sketchfab.com/3d-models/iphone-17-pro-4541aa8a28324b33a2baaf81d263aaec">“iPhone 17 Pro”</a> by <a href="https://sketchfab.com/Ranguel">Ranguel</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; recoloured, screen and island removed. iPhone is a trademark of Apple Inc. Pouch is not affiliated with Apple.</p>
 </div></footer>
 

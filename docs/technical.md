@@ -1,9 +1,9 @@
 # Pouch: Technical Specification
 
-> **Version:** 0.3 · 10 December 2026
-> **Status:** Draft for the **production launch** of Pouch on Base mainnet with real users, stocks and funds (the project started at the Base "Stocksmaxxing" hackathon). Nothing in this document is implemented yet. The owner's launch decisions are in §1.4.
-> **Companion to:** [`product.md`](product.md), which says *what* Pouch does and *why*. This document says *how*: the chain, the assets, the contracts, the wallets, the services, the APIs and the rules that keep users' money safe. It is self-contained: every address, interface, number and rule needed to build Pouch is written here.
-> **Verification:** facts about Base, B20, Coinbase, Chainlink, Aerodrome, 0x, CDP and the standards were checked on 10 December 2026 against official documentation, live APIs and read-only calls to Base mainnet. Anything that could not be confirmed is marked **⚠ Unverified** and listed in §20 with how to confirm it.
+> **Version:** 1.0 · 30 December 2026
+> **Status:** specification for the **production launch** of Pouch on X Layer mainnet with real users, stocks and money. What is built so far is marked in §2.3 and tracked in [`plan.md`](plan.md). The owner's launch decisions are in §1.4.
+> **Companion to:** [`product.md`](product.md), which says *what* Pouch does and *why*. This document says *how*: the chain, the assets, the contracts, the keys, the services, the APIs and the rules that keep users' money safe. It is self-contained: every address, interface, number and rule needed to build Pouch is written here.
+> **Verification:** facts about X Layer, xStocks, Chainlink, Uniswap v3 and the post-quantum verifiers were checked on 30 December 2026 against official documentation, live APIs and read-only calls to X Layer mainnet. Anything that could not be confirmed is marked **⚠ Unverified** and listed in §20 with how to confirm it.
 
 ---
 
@@ -12,13 +12,13 @@
 1. [About this document](#1-about-this-document)
 2. [System overview](#2-system-overview)
 3. [Technology stack](#3-technology-stack)
-4. [The chain: Base](#4-the-chain-base)
-5. [The assets: c-stocks (B20) and USDC](#5-the-assets-c-stocks-b20-and-usdc)
+4. [The chain: X Layer](#4-the-chain-x-layer)
+5. [The assets: xStocks and digital dollars](#5-the-assets-xstocks-and-digital-dollars)
 6. [Hard rules](#6-hard-rules)
 7. [Prices, oracles and market state](#7-prices-oracles-and-market-state)
 8. [Liquidity and swap execution](#8-liquidity-and-swap-execution)
-9. [Smart contracts: PouchRouter](#9-smart-contracts-pouchrouter)
-10. [Wallets, addresses and signing](#10-wallets-addresses-and-signing)
+9. [Smart contracts: the quantum-safe account](#9-smart-contracts-the-quantum-safe-account)
+10. [Keys, addresses and signing](#10-keys-addresses-and-signing)
 11. [Transaction lifecycle](#11-transaction-lifecycle)
 12. [Offchain services](#12-offchain-services)
 13. [Public API, SDK and webhooks](#13-public-api-sdk-and-webhooks)
@@ -30,7 +30,7 @@
 19. [Known technical difficulties](#19-known-technical-difficulties)
 20. [Open technical questions](#20-open-technical-questions)
 21. [Appendix A: Addresses](#appendix-a-addresses)
-22. [Appendix B: Interfaces, selectors and event topics](#appendix-b-interfaces-selectors-and-event-topics)
+22. [Appendix B: Interfaces](#appendix-b-interfaces)
 23. [Appendix C: External APIs](#appendix-c-external-apis)
 24. [Appendix D: Sources](#appendix-d-sources)
 
@@ -40,19 +40,22 @@
 
 ### 1.1 Scope
 
-Pouch is two things built together:
+Pouch has four parts:
 
-1. **Pouch infrastructure and SDK:** an onchain router (`PouchRouter`) plus offchain services (price engine, quote service, spend planner, compliance, requests, indexer, market data) and a TypeScript SDK and REST API, so any app can let its users pay, send, buy, sell and swap with Coinbase tokenized stocks on Base.
-2. **Pouch Wallet:** a self-custodial, mobile-first web wallet (PWA) built on that infrastructure.
+1. **Solidity contracts:** `QuantumAccount`, the account each user owns, and `QuantumAccountFactory`, which creates it.
+2. **Pouch Wallet:** a self-custodial, mobile-first web wallet (PWA).
+3. **An API and SDK:** the relayer that delivers signed payments, plus prices, quotes, requests, the indexer and market data, and a TypeScript SDK so any app can let its users pay with tokenized stocks on X Layer.
+4. **The 0.5% fee,** signed with every payment and paid in the same transaction.
 
-Pouch never holds user funds, never signs for users and never starts a transaction. Every value movement is a transaction the user signs in their own wallet.
+Pouch never holds user funds, never signs for users and never starts a transaction. Every value movement is an instruction signed by the user's own post-quantum key and carried out by the user's own account.
 
 ### 1.2 Conventions
 
 - **MUST / MUST NOT / SHOULD / MAY** are used as in RFC 2119. Every **MUST** in §6 is a hard rule: code that breaks it does not ship.
-- Amounts in code blocks are **raw integer units** unless they say otherwise (`1e8` = one c-stock token, `1e6` = one USDC).
-- `token` means the token's contract address. Tickers (AAPLc) are labels for humans only.
-- "Base" means Base mainnet, chain ID 8453, unless Sepolia or Vibenet is named.
+- Amounts in code blocks are **raw integer units** unless they say otherwise (`1e18` = one stock token, `1e6` = one digital dollar).
+- `token` means the token's contract address. Tickers (AAPLx) are labels for humans only.
+- "Stock" means the **wrapped** xStock unless the plain one is named (§5.1).
+- "X Layer" means X Layer mainnet, chain ID 196, unless the testnet is named.
 - Times are UTC unless marked ET (US Eastern, the timezone of US equity sessions).
 - Section references like "product §4.2.2" point to `product.md`.
 
@@ -60,21 +63,22 @@ Pouch never holds user funds, never signs for users and never starts a transacti
 
 Where the product spec leaves a technical choice open, this document picks one and marks it **Decision**. Each decision can be revisited; the reasons are given so a later change is deliberate.
 
-### 1.4 Launch decisions by the owner (10 December 2026)
+### 1.4 Launch decisions by the owner
 
 These were decided by Pouch's owner and override anything older in either document.
 
 | # | Decision | What it means technically | Where |
 |---|---|---|---|
-| L1 | **Real launch**, not a demo: real users, real c-stocks, real USDC on Base mainnet | Every safety rule in §6 applies from the first user. Launch with low per-leg caps and daily limits, and raise them only after the router has been reviewed and has run cleanly (§16.4). There are no c-stocks on Sepolia, so all testing of real flows happens on mainnet forks, then on mainnet with the owner's own small amounts | §16.4, §17, §18 |
-| L2 | **One operator**: the owner is the only person running Pouch for now | Every Safe is owned by the owner alone, with keys on separate devices so that losing or compromising one device is not enough to act (§9.1, §16.3). Signers are added when the team grows | §9.1, §16.3 |
-| L3 | **Pouch fee: 0.5% on every outgoing transaction** made through Pouch: pay, send, buy, sell and swap. Receiving is free | `feeBps = 50` (hard maximum stays 1.00%). The fee is added on top for the payer, so the recipient always receives the exact amount. It is taken in USDC when USDC moves or is produced, and **in the stock itself** when a stock moves without conversion | §6.3, §9 |
-| L4 | **US users are blocked by IP**, together with the existing self-attestation at onboarding | Geo-IP check on onboarding and every quote; `REGION_NOT_SUPPORTED`. VPNs can bypass IP checks, which is why the attestation stays | §12.5 |
-| L5 | **Both wallet paths from day one**: a user either **connects the wallet that already holds their c-stocks**, or **creates a new Pouch wallet** and adds money to buy c-stocks | Connect: Coinbase smart wallet / Base App (passkey) and external wallets (MetaMask, Rabby, Coinbase Wallet, WalletConnect). Create: CDP Embedded Wallet (email / Google). **Pouch never asks for or imports a recovery phrase or private key**: "import" always means *connect* | §10.1, §10.2 |
-| L6 | **Domain `usepouch.xyz`**, registered at **Pxxl** (pxxl.app). Hosting moved to Cloudflare by L9 | App at `usepouch.xyz`, API at `api.usepouch.xyz`, pay links at `usepouch.xyz/pay/…`. Passkeys and the CDP domain allowlist are bound to this domain, so it must not change | §10.11, §18.2 |
-| L7 | The owner creates the provider accounts: Coinbase Developer Platform (required), 0x (optional) | CDP project ID, API keys and the Builder Code come from the owner's CDP account | §3.4 |
-| L9 | **No hosting budget: Pouch runs on free tiers ($0/month)**: Cloudflare Pages + Workers + D1 + Queues, CDP Node and Alchemy free. Pxxl stays the domain registrar only | No always-on processes: the backend runs on request and on a one-minute schedule. No Postgres or Redis; D1 (SQLite) and the Workers Cache API instead. Heavy work (charts, balance history) moves to the user's device. Upgrade path: Workers Paid ($5/month) when free limits are reached | §3.3, §12, §14, §15, §18.2 |
-| L8 | **Users pay their own network fees (gas).** Pouch sponsors nothing at launch | No sponsorship policy and no Pouch gas bill. A user pays gas in ETH, or in USDC where a paymaster accepts it (§10.6). The wallet must tell users clearly that they need a little ETH or USDC to move anything | §10.6, §19 |
+| L1 | **Real launch**, not a demo: real users, real xStocks, real dollars on X Layer mainnet | Every safety rule in §6 applies from the first user. Launch with low per-payment and daily limits, and raise them only after the contracts have been reviewed and have run cleanly (§16.4). The testnet has no real xStocks or pools, so real flows are tested against mainnet state without sending anything (§17), then on mainnet with the owner's own small amounts | §16.4, §17, §18 |
+| L2 | **One operator**: the owner runs Pouch alone for now | The contracts have no admin, so there is no admin key to protect. Two wallets matter: the fee wallet and the relayer wallet (§9.7) | §9.7, §16.3 |
+| L3 | **Pouch fee: 0.5% on every outgoing transaction**: pay, send, buy, sell and swap. Receiving is free | `feeBps = 50`. Added on top for the payer, so the recipient always receives the exact amount. Taken in dollars when dollars are paid out, and in the stock itself when a stock is delivered without passing through a sale | §6.2, §9.5 |
+| L4 | **Countries where xStocks aren't offered are blocked by IP** (the US first of all), together with the self-attestation at onboarding | Geo-IP check on onboarding and every quote; `REGION_NOT_SUPPORTED`. VPNs can bypass IP checks, which is why the attestation stays | §12.5 |
+| L5 | **Two ways in from day one**: create a quantum-safe account and add money, or bring stocks by sending them from the wallet they are in | No connecting of an ordinary wallet: its ordinary key would stay in control of the money. **Pouch never asks for or imports another wallet's recovery phrase or private key** | §10.1, §10.2 |
+| L6 | **Domain `usepouch.xyz`**, registered at Pxxl (pxxl.app). Hosting is on Cloudflare (L9) | App at `usepouch.xyz`, API at `api.usepouch.xyz`, pay links at `usepouch.xyz/pay/…`. **Passkeys are bound to this domain, so it must not change** | §10.11, §18.2 |
+| L7 | The owner creates the hosting account and the two wallets | The relayer's key is entered by the owner as a Worker secret; nobody else sees it | §3.4, §9.7 |
+| L8 | **Pouch pays the network fee** | A post-quantum key can't send an X Layer transaction by itself, so the relayer delivers every payment and pays OKB, out of the 0.5% | §4.4, §10.6 |
+| L9 | **No hosting budget: Pouch runs on free tiers ($0/month)**: Cloudflare Pages, Workers and D1 | No always-on processes: the backend runs on request and on a one-minute schedule. Heavy work (charts, balance history) moves to the user's device. Upgrade path: Workers Paid ($5/month) | §3.3, §12, §14, §15, §18.2 |
+| L10 | **Quantum-safe by design** | Accounts obey ML-DSA-65 and SLH-DSA signatures only, checked by X Layer's built-in verifiers. No ECDSA key has any authority | §9, §10 |
 
 ---
 
@@ -86,355 +90,301 @@ These were decided by Pouch's owner and override anything older in either docume
 flowchart LR
   subgraph Client["Client (user's device)"]
     PWA[Pouch Wallet PWA]
+    KEY[Key vault: ML-DSA-65 key, unlocked by passkey or password]
     APP[Third-party app using @pouch/sdk]
-    WAL[User's wallet: Coinbase smart wallet / CDP embedded / external]
   end
 
-  subgraph Services["Pouch services (offchain, read-only on funds)"]
-    API[API gateway]
+  subgraph Services["Pouch services (offchain, cannot move funds)"]
+    RL[Relayer: delivers signed payments, pays OKB]
     QS[Quote service + spend planner]
-    PE[Price engine: on demand]
+    PE[Price engine]
     CC[Compliance]
     RQ[Requests, names, receive preferences]
-    IX[Indexer: 1-minute cron + receipt reports + Alchemy webhooks]
+    IX[Indexer: 1-minute cron + receipt reports]
     MD[Market data]
     WH[Webhooks + push]
-    PM[Paymaster proxy: USDC gas only]
     DB[(Cloudflare D1: SQLite)]
-    KV[(Workers Cache API)]
   end
 
-  subgraph Base["Base mainnet"]
-    R[PouchRouter]
-    AD[Swap adapters: Aerodrome, 0x]
-    AERO[Aerodrome Slipstream pools]
-    ZX[0x Settler]
-    CL[Chainlink NAV feeds + sequencer feed]
-    REG[OracleRegistry]
-    B20[c-stocks (B20 precompiles) + PolicyRegistry]
-    USDC[USDC]
-    EP[ERC-4337 EntryPoint v0.6]
+  subgraph XL["X Layer mainnet"]
+    F[QuantumAccountFactory]
+    A[The user's QuantumAccount]
+    PQ[Built-in ML-DSA-65 and SLH-DSA verifiers]
+    UNI[Uniswap v3 pools]
+    CL[Chainlink feeds + sequencer feed]
+    XS[xStocks, plain and wrapped]
+    USD[USDG, USDC, USDT0]
   end
 
-  CB[(Coinbase Tokenized Stocks API)]
-  CDP[(CDP: bundler, Embedded Wallets, Node RPC)]
-  ZXAPI[(0x Swap API)]
+  BK[(xStocks API)]
 
-  PWA --> API
-  APP --> API
-  API --> QS --> PE
+  PWA --> KEY
+  APP --> PWA
+  PWA -->|signed payment| RL
+  RL -->|first payment| F --> A
+  RL --> A
+  A --> PQ
+  A --> UNI
+  A --> XS
+  A --> USD
+  PWA --> QS --> PE
   QS --> CC
-  QS --> ZXAPI
   PE --> CL
-  PE --> REG
-  PE --> AERO
-  PE --> CB
-  CC --> CB
-  PWA --> WAL
-  APP --> WAL
-  WAL -->|userOp / tx signed by user| EP --> R
-  WAL --> PM --> CDP
-  R --> AD --> AERO
-  AD --> ZX
-  R --> CL
-  R --> B20
-  R --> USDC
-  IX -->|logs| Base
+  PE --> UNI
+  PE --> BK
+  IX -->|logs| XL
   IX --> DB
   IX --> WH
-  MD --> DB
   RQ --> DB
-  QS --> KV
+  MD --> DB
 ```
 
 ### 2.2 Trust model
 
 | Layer | Trusted for | Not trusted for |
 |---|---|---|
-| **User's wallet** (passkey / embedded key / external key) | Authorising every value movement | Nothing else: Pouch never holds or sees a key |
-| **PouchRouter** (immutable contract) | Enforcing every money-protecting check: signed bounds, exact delivery, price bands, freshness, exactly-once, no-change invariant | Choosing routes (it only executes what the signed calldata says, inside the bounds) |
-| **Pouch services** | Planning, quoting, explaining, indexing, notifying | Anything that moves money. A compromised service can show a bad quote but cannot make the router exceed what the user signed |
-| **Coinbase API** | Reference data (token list, feed map, multipliers, corporate actions) | Being the only source of truth: the token list is cross-checked onchain (§12.5) |
-| **Chainlink feeds** | Reference price during sessions | Market status; prices outside sessions (frozen) |
-| **Aerodrome / 0x** | Liquidity | Price fairness: every fill is checked against the reference in the router |
+| **The user's device** | Holding the key's sealed form and showing honestly what is signed | Nothing is stored in the clear (§10.2) |
+| **The user's account** (immutable contract) | Checking every signature, the exact amounts, the most stock a sale may take, the expiry, and that a payment runs once | Knowing whether a price is fair: it enforces the maximum the user signed |
+| **The relayer** | Delivering | Anything else. It can refuse or delay a payment; it can't change one, redirect a fee or reuse a signature. Anyone else can deliver the same payment |
+| **Other Pouch services** | Planning, quoting, explaining, indexing, notifying | Anything that moves money. The wallet reads the pool's price from the chain itself and compares it with the reference before it signs |
+| **xStocks API** | Reference data: tokens, share price, multipliers, halts | Being the only source: tokens are checked onchain (§5.7), prices against the pool and Chainlink |
+| **Chainlink feeds** | The reference price for the stocks that have one | Market status |
+| **A Uniswap v3 pool** | Nothing. It is treated as hostile | Whatever it does, it can take at most the signed maximum of the stock, once, and the sale is undone unless the promised dollars arrived |
+| **X Layer** | Its built-in verifiers, its sequencer, and the chain's own upgrades | Being quantum-safe as a whole: Pouch protects who can move the money in an account, not the chain's consensus or the bridges |
 
-The design rule: **offchain plans and explains; onchain enforces.** Any check that protects money runs in the router, and also runs in simulation before the user signs so failures are caught early and explained.
+The design rule: **offchain plans and explains; the account enforces.** Every number that protects money is inside the signature.
 
 ### 2.3 Component map
 
-| Component | Runs where | Section |
-|---|---|---|
-| PouchRouter + swap adapters | Base mainnet | §9 |
-| Wallet layer (connectors, signing, batching, gas) | User's device | §10 |
-| Price engine | API Worker, computed on demand and cached ~10 s; depth refreshed by cron | §7, §12.1 |
-| Quote service + spend planner | Pouch backend (stateless API) | §12.2, §12.3 |
-| Compliance | Pouch backend | §12.5 |
-| Requests, receive preferences, Pouch names | Pouch backend + EIP-712 signatures | §12.4, §12.6, §12.7 |
-| Indexer | Cron Worker (every minute) + receipts reported by the wallet + Alchemy webhooks | §15 |
-| Market data service | Pouch backend | §12.9 |
-| Webhooks and push | Pouch backend | §12.10, §13.4 |
-| Gas (paymaster proxy for USDC gas) | Pouch backend | §10.6 |
-| SDK, REST API, React components | npm packages + API gateway | §13 |
+| Component | Runs where | Section | State on 30 December 2026 |
+|---|---|---|---|
+| `QuantumAccount`, `QuantumAccountFactory` | X Layer mainnet | §9 | Built and tested; not deployed |
+| Key vault (passkey, password, recovery code) | User's device | §10 | Built |
+| Relayer (pay, sell) | Cloudflare Worker | §12.1 | Built; not deployed |
+| Price engine | Worker, on demand | §7, §12.1 | Issuer's price passed on; the rest planned |
+| Quote service + spend planner | Worker + shared library | §12.2, §12.3 | Planner built as a library; service planned |
+| Compliance | Worker | §12.5 | Planned |
+| Requests, receive preferences, Pouch names | Worker + signed typed data | §12.4, §12.6, §12.7 | Planned |
+| Indexer | Cron Worker + receipt reports | §15 | Planned |
+| Market data | Worker | §12.9 | Planned |
+| Webhooks and push | Worker | §12.10, §13.4 | Planned |
+| SDK, REST API, React components | npm packages + Worker | §13 | Planned |
 
 ---
 
 ## 3. Technology stack
 
-Versions are the latest stable releases on 10 December 2026. Pin exact versions in lockfiles; upgrade deliberately.
+Pin exact versions in lockfiles; upgrade deliberately.
 
 ### 3.1 Onchain
 
 | Tool | Version | Use | Notes |
 |---|---|---|---|
-| Solidity | **0.8.39**, pinned exactly | PouchRouter, adapters | 0.9.0 shipped on 8 Dec 2026; too new for a money contract. `evm_version = "prague"` (Base supports Cancun, Prague and the Azul/Osaka opcodes; §4.6) |
-| Foundry | **1.10.1** (installed 11 Dec 2026) | Build, unit tests, deploy | Verified: stock `forge` 1.10.1 runs the B20 fork tests against mainnet with or without `--hardfork base:Denim`, but reports about **3× the gas** of `base-forge` for the same calls. **Gas numbers come from `base-forge` only** (T12) |
-| base-anvil (`base-forge`, `base-cast`, `base-anvil`) | **v1.5.1 "Denim"**, installed with `base-foundryup --install v1.5.1` | Fork tests and gas measurements with the real B20 precompiles | Base's Foundry fork (github.com/base/base-anvil). Installs as `base-*` wrappers that set `FOUNDRY_BASE=true`; stock `forge` is untouched. **Bare `base-foundryup` installs v1.1.0 (Beryl), not Denim**: always pass the version |
-| base-std | **v2.0.0-Denim**, git submodule in `contracts/lib/base-std` | B20 interfaces (`IB20`, `IB20Asset`, `IERC8056`, `IPolicyRegistry`, `IB20Factory`), precompile constants, mocks | Mocks: `MockB20Factory`, `MockPolicyRegistry`, `MockActivationRegistry`, `MockBaseTime`, `BaseTest` |
-| OpenZeppelin Contracts | **5.7.0** (git submodule, tag `v5.7.0`) | `SafeERC20`, `ReentrancyGuardTransient`, `TimelockController`, `AccessControl`, `Pausable` | 5.8.0 is a release candidate (requires Osaka); not used |
-| Chainlink interfaces | `AggregatorV3Interface` | NAV feeds, sequencer feed | Copied interface only, no library dependency |
-| Safe | v1.4.1 SafeL2 | Admin multisig and treasury | Canonical deployment exists on Base (Appendix A) |
+| Solidity | **0.8.39**, pinned exactly | The account and its factory | 0.9.0 shipped on 8 December 2026; too new for a money contract. `evm_version = "prague"`, `via_ir`, 200 optimizer runs |
+| Foundry | **1.10.1** | Build, unit tests, fuzzing, deploy | |
+| OpenZeppelin Contracts | pinned git submodule | `SafeERC20`, `SafeCast`, `Clones` | |
+| X Layer's post-quantum library | `vendor/xlayer-sdk` (git submodule), `pqc/js` | ML-DSA-65 and SLH-DSA keys and signatures in TypeScript | Byte layouts checked against the chain's verifiers with real signatures |
+| Uniswap v3 | Interface only | `swap`, `slot0`, `observe` | No library code is copied |
 
 ### 3.2 Client
 
 | Tool | Version | Use |
 |---|---|---|
-| TypeScript | ≥ 5.9.3 | Everything |
-| Next.js (App Router) + React, **static export** (`output: "export"`) | Next.js 16.5 (Turbopack), React 19.3 | Pouch Wallet PWA and the pay page, served as static files by Cloudflare Pages. No server rendering: all data comes from the API. `/pay/{requestId}` is resolved in the browser (Pages `_redirects` SPA fallback) |
-| viem | **2.58.x** (≥ 2.45.0 needed for `dataSuffix`) | Encoding, reads, simulation, EIP-712, ERC-6492 verification, account abstraction |
-| wagmi | **2.x (≥ 2.16)**, see Decision below | Connectors and React hooks |
-| `@base-org/account` | **2.6.0** | Coinbase Wallet SDK smart wallet (passkeys). The package was not renamed when the docs moved to CDP |
-| `@coinbase/cdp-react`, `@coinbase/cdp-hooks`, `@coinbase/cdp-core`, `@coinbase/cdp-wagmi` | **0.0.135** (pre-1.0) | CDP Embedded Wallets (email / Google login) |
-| `ox` | ≥ 1.0.5 | `ox/erc8021` Builder Code suffix |
+| TypeScript | 7 | Everything |
+| Next.js (App Router) + React, **static export** (`output: "export"`) | Next.js 16, React 19 | Pouch Wallet PWA, the website and the pay page, served as static files. No server rendering: data comes from X Layer and the API. `/pay/{requestId}` is resolved in the browser (`_redirects`) |
+| viem | 2.x | Encoding, reads, EIP-712, receipts |
+| TanStack Query | 5.x | Reads and caching in the app |
+| WebAuthn (PRF extension) and WebCrypto | Browser | Unlocking the key (§10.2) |
+| valibot | 1.x | Checking every API response and request body |
 | Service worker + Web Push (VAPID) | n/a | Installable PWA, push notifications |
 
-> **Decision: wagmi 2, not wagmi 3.** wagmi 3.7.12 is current, but `@coinbase/cdp-wagmi` 0.0.135 declares a peer dependency on `wagmi ^2.16.0`. Pouch pins wagmi 2 (≥ 2.16, which includes the `baseAccount` connector) and moves to wagmi 3 when CDP supports it. **⚠ Unverified:** confirm the pinned wagmi 2 release exports `baseAccount` before locking.
+There is no wallet-connection library: the wallet **is** the account.
 
 ### 3.3 Backend (free tier, L9)
 
 | Tool | Use | Notes |
 |---|---|---|
-| **Cloudflare Workers** (V8 isolates, `nodejs_compat` flag) | API, quote service, paymaster proxy, webhook receiver, cron jobs | Not Node.js: no long-running process, no filesystem, no raw TCP. Free: 100,000 requests/day, **10 ms CPU** per invocation (network waiting doesn't count), **50 outbound requests** per invocation |
-| **Hono** | HTTP routing inside the Worker | Built for Workers |
+| **Cloudflare Workers** (V8 isolates, `nodejs_compat` flag) | Relayer, API, cron jobs | No long-running process, no filesystem. Free: 100,000 requests/day, **10 ms CPU** per invocation (network waiting doesn't count), **50 outbound requests** per invocation |
 | **Wrangler** | Local dev (`wrangler dev`), deploys, secrets, D1 migrations | Cloudflare's CLI |
-| **Cloudflare D1** (SQLite) | System of record (§14) | Free: 5 GB, 5M row reads and 100k row writes per day, 10 databases |
-| **Plain SQL migrations** (`wrangler d1 migrations`) with small typed query helpers | D1 schema and queries | **Decision (plan 4.2.1):** no ORM. The schema is short, every amount column must stay TEXT (R1) and a schema lint test reads the SQL directly |
-| **Workers Cache API** | Short-lived price snapshots, Coinbase token list, FX | Free, per data centre, not shared globally; never the only copy of anything |
-| **Cloudflare Queues** | Webhook deliveries with retries, push sends | Free: 10,000 operations/day, 24 h retention |
-| **Cron Triggers** | One-minute indexer, five-minute depth/FX, daily jobs (§12.11) | Free: 5 schedules per account |
-| viem (HTTP transport, `batch: true`) | RPC: JSON-RPC batching sends many calls in **one** outbound request, which keeps each invocation under 50 | §12.1 |
-| WebCrypto-based Web Push (VAPID) | Push notifications from a Worker | The Node `web-push` package needs Node crypto. **Decision (plan 7.6.1):** a small implementation in the repository (`apps/api/src/notify/webpush.ts`: RFC 8291 aes128gcm, RFC 8292 VAPID ES256), tested against RFC 8291 Appendix A |
-| Sentry (`@sentry/cloudflare`, free developer plan) | Errors | §18.4 |
+| **Rate-limiting binding** | At most 10 payments a minute from one address | Set in `wrangler.toml` |
+| **Cloudflare D1** (SQLite) | System of record for offchain data (§14) | Free: 5 GB, 5M row reads and 100k row writes per day |
+| **Plain SQL migrations** (`wrangler d1 migrations`) with small typed query helpers | D1 schema and queries | **Decision:** no ORM. Every amount column must stay TEXT (R1) and a schema lint test reads the SQL directly |
+| **Workers Cache API** | Short-lived prices, the stock list, FX | Per data centre; never the only copy of anything |
+| **Cloudflare Queues** | Webhook deliveries with retries, push sends | Free: 10,000 operations/day |
+| **Cron Triggers** | One-minute indexer, five-minute depth and FX, daily jobs (§12.11) | Free: 5 schedules per account |
+| viem (HTTP transport, batching) | RPC: many reads in one outbound request | |
 
-**Rule:** heavy computation runs on the user's device, not in a Worker. Workers fetch, verify and store; the wallet builds charts and balance timelines from the data the API returns (§12.9).
+**Rule:** heavy computation runs on the user's device, not in a Worker. Workers fetch, verify and store; the wallet builds charts and balance timelines from the data the API returns (§12.9). Post-quantum signatures are checked by calling X Layer's verifiers, not in JavaScript, so they cost no Worker CPU.
 
 ### 3.4 External providers
 
 | Provider | Use | Cost model |
 |---|---|---|
-| **CDP Node (Base RPC)** | Primary RPC: reads, simulation, logs (max 1,000 blocks per `eth_getLogs`) | Free tier, paid above |
-| **Alchemy (free)** | Secondary RPC; transfer history (`alchemy_getAssetTransfers`); Address Activity webhooks for money arriving from outside Pouch (§15.2) | Free: 30M compute units/month, 15 requests/s, 5 webhooks. Address Activity: up to 100,000 addresses per webhook, 500 per update; Base is listed as supported. ⚠ The Base network name in payloads is unconfirmed, so the Worker doesn't rely on it (T16b) |
-| **CDP bundler (+ Paymaster)** | Bundler for smart-account userOps (EntryPoint v0.6). **No sponsorship at launch (L8)**; the Paymaster is used only if its USDC-gas mode is confirmed (§10.6) | Bundling free with CDP Node; sponsored gas would be gas × 1.07, billed monthly |
-| **Circle Paymaster** (conditional) | Users pay gas in USDC; works only for EntryPoint v0.7/v0.8 accounts and EIP-7702 EOAs, **not** the Coinbase smart wallet (v0.6) | Paid by the user: gas + 10%. No account or API key |
-| **Cloudflare (free plan)** | Pages (PWA, pay page), Workers (API, cron), D1, Queues, DNS for `usepouch.xyz` (L9) | $0. First upgrade: Workers Paid $5/month (§18.2) |
+| **X Layer public RPC** (`rpc.xlayer.tech`, `xlayerrpc.okx.com`) | Reads, simulation, sending | Free, best effort. `eth_getLogs` covers at most 100 blocks a call; `eth_simulateV1` isn't offered |
+| **A keyed RPC provider for X Layer** | Second RPC for launch | ⚠ To be chosen by the owner (T8) |
+| **Cloudflare (free plan)** | Pages, Workers, D1, Queues, DNS for `usepouch.xyz` (L9) | $0. First upgrade: Workers Paid $5/month (§18.2) |
 | **Pxxl** (pxxl.app) | Domain registrar for `usepouch.xyz` only (L6) | Domain renewal only |
-| **CDP Embedded Wallets** | Email / Google wallets | $0.005 per wallet operation; first 5,000 per month free |
-| **Coinbase Tokenized Stocks API** | Token list, feed map, multipliers, corporate actions | Free, no key, **no CORS** (server-side only) |
-| **0x Swap API v2** | Aggregated routes | API key; server-side only |
-| **Coinbase exchange-rates API** | FX rates (NGN, INR, PHP, ARS, KES, GHS, AED, EUR…) | Free, no key |
-| **Chainalysis Sanctions Oracle + the Chainalysis free sanctions API** | Address screening. **Decision (plan 5.5.1):** the oracle on every check; the API too once the owner sets `SANCTIONS_API_KEY` | Free tiers |
-| **Mainnet (L1) Ethereum RPC** | Basename / ENS resolution (CCIP-Read) | Any provider |
-| **Etherscan v2 API** (optional) | Transfer-history backfill | **Base is paid tier only** |
-| **DexPaprika / GeckoTerminal** (optional) | Faster first backfill of DEX price history | Free tiers |
+| **xStocks API** | Tokens, share price, multipliers, halts, trading hours | Free, no key, **no CORS** (server-side only) |
+| **Chainlink** | Price feeds and the sequencer feed on X Layer | Free to read |
+| **GeckoTerminal** | Pool price candles for X Layer | Free tier |
+| **open.er-api.com** | FX rates (NGN, INR, PHP, ARS, KES, GHS, AED, EUR…) | Free, no key, updated daily |
+| **Address screening** | Sanctions checks beyond the issuer's own list | ⚠ To be chosen (T9) |
 
 ---
 
-## 4. The chain: Base
+## 4. The chain: X Layer
 
 ### 4.1 Networks
 
-| Network | Chain ID | Public RPC | Transaction submission | Explorer | Use in Pouch |
-|---|---|---|---|---|---|
-| **Base mainnet** | `8453` (`0x2105`) | `https://mainnet.base.org` | `https://mainnet-sequencer.base.org` | basescan.org | Production |
-| Base Sepolia | `84532` | `https://sepolia.base.org` | `https://sepolia-sequencer.base.org` | sepolia.basescan.org | Contract smoke tests only: **no Coinbase c-stocks exist on Sepolia** |
-| Vibenet | `84538453` | `rpc.vibes.base.org`, `wss://rpc.vibes.base.org/ws` | n/a | chain.base.org/vibenet/explorer | Preview devnet; may be reset without notice; not used for Pouch |
-| Local snapshot devnet | `8453` | `127.0.0.1:8545` | n/a | none | Optional: a private copy of mainnet state (~1.5 TB of disk) |
+| Network | Chain ID | Public RPC | Explorer | Use in Pouch |
+|---|---|---|---|---|
+| **X Layer mainnet** | `196` (`0xc4`) | `https://rpc.xlayer.tech`, `https://xlayerrpc.okx.com` | oklink.com/xlayer | Production |
+| X Layer testnet | `1952` | `https://testrpc.xlayer.tech/terigon` | OKLink | Contract smoke tests only: **no real xStocks, pools or feeds** |
 
-The public endpoints are rate limited, best effort and not for production (they returned `-32011 request limit reached` on `eth_getLogs` during research). Base has **no free public WebSocket** for mainnet. Pouch MUST use a paid RPC provider (§3.4).
+X Layer is OKX's Ethereum layer 2, built on the OP Stack. The gas token is **OKB**. The public endpoints are rate limited and best effort, so Pouch MUST have a second RPC before launch.
 
-### 4.2 Blocks, time and ordering (after the Denim upgrade)
+### 4.2 Blocks, time and ordering
 
-Denim went live on Base mainnet on **5 November 2026 at 18:00 UTC**.
+Measured on 30 December 2026:
 
-- **Block time: 200 ms.** Five full canonical blocks per second, each with its own hash, state root and receipts. Flashblocks no longer exist; their WebSocket endpoints shut down on 19 November 2026.
-- **`block.number` advances 10× faster than before Denim.** Never use block counts as a clock. The `BLOCKHASH` window (256 blocks) is now about 51 seconds.
-- **`block.timestamp` is still whole seconds,** so about five consecutive blocks share one timestamp. Millisecond time is `1000 × block.timestamp + timestampMillisPart` (0, 200, 400, 600 or 800), available:
-  - onchain from the BaseTime predeploy `0x4200000000000000000000000000000000000030` (`timestampMs()`, `timestampMillisPart()`);
-  - over RPC as `timestampMs` on blocks and `newHeads`, and `blockTimestampMs` on transactions and logs. These fields are omitted for pruned or pre-Denim data; never estimate them.
-- **Ordering:** transactions in a block are ordered by priority fee. The sequencer and RPC providers see transactions in plaintext; there is no public mempool, but **front-running is possible**. The router's signed bounds and price bands are what protect users (§9).
-- **One active sequencer** (a high-availability cluster with failover; status at status.base.org).
+- **Block time: 1 second.** `block.timestamp` is in whole seconds and moves with every block. Delays are still measured in seconds, never in blocks (R14).
+- **One sequencer**, run by the operator. It sees transactions before they are ordered and could order them to its advantage. The signed maximum on every sale is what protects users (§9.4).
+- Block gas limit 210,000,000.
 
 ### 4.3 Finality
 
 | Stage | Time | Meaning | Pouch uses it for |
 |---|---|---|---|
-| L2 inclusion ("unsafe" head) | ~200 ms | In a canonical Base block. Reorg probability "near 0%" (fewer than 0.00000002% of transactions ever reorged) | Showing **Paid / Received**; webhooks for payments under the shop's threshold |
-| L1 batch inclusion ("safe" head) | ~2 minutes (observed lag ~43 s at research time) | Batch posted to Ethereum. No batched block has ever reorged | Indexer checkpoints |
-| L1 finality ("finalized" head) | ~20 minutes (64 L1 blocks; observed ~17 min) | Ethereum has finalised the batch | `payment.settled` above the shop's threshold (default $1,000); accounting and reports |
+| Included | ~1–2 seconds | In an X Layer block | Showing **Paid / Received**; webhooks below the shop's threshold |
+| "Safe" head | ~5 minutes behind | Posted to Ethereum | Indexer checkpoints |
+| "Finalized" head | ~30 minutes behind | Ethereum has finalised it | `payment.settled` above the shop's threshold (default $1,000); accounting |
 
-Censorship resistance: a user can force a transaction in through `OptimismPortal` on Ethereum; deposits must be included within the sequencing window (3,600 L1 blocks, about 12 hours). Pouch does not build a forced-inclusion path at launch.
+⚠ The two delays were measured once; they are measured again over a week before launch (T5).
 
 ### 4.4 Fees
 
-`totalFee = gasUsed × (baseFee + priorityFee) + l1DataFee + operatorFee`
+`totalFee = gasUsed × gasPrice + l1DataFee`
 
-| Parameter | Mainnet value |
+| Item | Value on 30 December 2026 |
 |---|---|
-| Block gas limit / target | 40,000,000 / 8,000,000 |
-| EIP-1559 elasticity / denominator | 5 / 1000 (base fee moves at most +0.4% / −0.1% per block) |
-| Minimum base fee | 5,000,000 wei (0.005 gwei) |
-| L1 data fee | From the FastLZ-compressed transaction size, L1 base fee, blob base fee and scalars; read with `GasPriceOracle.getL1Fee(bytes)` at `0x420000000000000000000000000000000000000F` |
-| Operator fee | 0 |
-| Per-transaction gas cap | 2^24 (16,777,216), EIP-7825 since Azul |
+| Gas price | ~0.02 gwei (base fee 20,000,000 wei) |
+| L1 data fee | 0 for a 5.8 KB payment, read from the chain's gas-price oracle |
+| OKB | ~$86 |
 
-Measured: a B20 `transfer` costs about **59,800 gas** and `transferWithMemo` about **61,400 gas** (to a fresh recipient). Users pay their own gas (L8, §10.6).
+A Pouch payment carries a 1,952-byte public key and a 3,309-byte signature, so its calldata (about 5.7 KB) is most of the cost. Even a first payment that creates the account and sells stock stays under 700,000 gas: **about $0.001**. The relayer pays it (L8). It refuses to deliver anything above 1,500,000 gas.
 
 ### 4.5 RPC methods Pouch relies on
 
 | Method | Use |
 |---|---|
-| `eth_call`, `eth_estimateGas` | Reads; simulation of single calls |
-| `eth_simulateV1` | Multi-call simulation with state overrides (e.g. simulating `approve` + `pay` from an undeployed smart wallet). Supported on Base; `pending` resolves to `latest` |
-| `eth_getLogs` | Backfills. Keep ranges ≤ 1,000 blocks on CDP Node (≈ 200 s of chain time), ≤ 2,000 per Base guidance, ≤ 10,000 on paid Alchemy/QuickNode |
-| `eth_subscribe("newHeads")`, `eth_subscribe("logs")` | Live indexing (replaces Flashblocks `newFlashblocks` / `pendingLogs`) |
-| `eth_getTransactionReceipt` | Confirmation of external-wallet transactions |
+| `eth_call` (with state overrides) | Reads; the full simulation of a payment before it is sent, including the signature check; the live tests (§17.1) |
+| `eth_estimateGas`, `eth_sendRawTransaction` | Delivery by the relayer |
+| `eth_getTransactionReceipt` | Confirming a payment |
+| `eth_getLogs` | The indexer. **At most 100 blocks a call** on the public RPC, which is about 100 seconds |
 | `eth_getBlockByNumber("safe" / "finalized")` | Confirmation depth for webhooks and reports |
-| `wallet_*` (EIP-5792), `pm_*` (ERC-7677), `eth_sendUserOperation` | Wallet and paymaster (§10) |
 
-`base_transactionStatus` and Flashblocks-era methods MUST NOT be used.
+`eth_simulateV1` is not available on the public RPC and MUST NOT be relied on.
 
-### 4.6 EVM features available on Base
+### 4.6 What the chain provides
 
-- **Cancun:** `PUSH0`, `MCOPY`, `TSTORE`/`TLOAD` (transient storage, used by `ReentrancyGuardTransient`). `BLOBBASEFEE` always returns 1.
-- **Prague (Isthmus):** EIP-7702 delegation, BLS12-381 precompiles, EIP-2935 block hashes.
-- **Azul:** `CLZ`, the per-transaction gas cap, and **P-256 verification at `0x…0100`** (6,900 gas; RIP-7212 / EIP-7951), which makes passkey signatures cheap.
-- **Base predeploys used by Pouch** (Appendix A): Multicall3, Permit2, CreateX (deterministic deployment), Safe singletons, ERC-4337 EntryPoints v0.6 and v0.7.
+- **Built-in post-quantum verifiers** (§5.8): ML-DSA-65 at `0x786c…0100` and SLH-DSA-SHA2-128s at `0x786c…0101`.
+- **Cancun and Prague features**, including transient storage, which the account uses to pin the pool during a sale. Confirmed by running the real contracts against mainnet state.
+- **Existing contracts used by Pouch:** Multicall3 (batched reads) and the standard CREATE2 deployer (the factory's fixed address).
 
-### 4.7 Upgrade timeline
+### 4.7 Upgrades
 
-| Upgrade | Mainnet | What changed that matters to Pouch |
-|---|---|---|
-| Beryl | 25 Jun 2026 | B20 introduced: factory, ERC-20 core, memo transfers, pause, PolicyRegistry (blocklist/allowlist), EIP-2612 permit, Asset and Stablecoin variants |
-| Cobalt | 30 Sep 2026 | ERC-8056 scheduled multipliers, seize, union/intersect policies |
-| Denim | 5 Nov 2026 | 200 ms blocks; BaseTime; transfers to a token's own address revert; **executor policy enforced on every transfer path**; inverted (NOT) policies |
-| Everest | Planning, no date | "Base Transactions" (EIP-8430): native batching, sponsorship, gas in tokens, nonce-free transactions. Could later replace parts of the 4337 stack; nothing in Pouch depends on it |
-
-Pouch MUST watch Base's upgrade announcements: B20 behaviour changes only at hardforks, and every hardfork needs a fork-test run against the new rules before activation.
+X Layer's operator can upgrade the chain, including the verifiers. Pouch MUST follow X Layer's upgrade announcements and run the live tests (§17.1) against each new version as soon as it is on a public network. A verifier that is missing or answers differently fails closed: payments stop and no money moves (§9.3).
 
 ---
 
-## 5. The assets: c-stocks (B20) and USDC
+## 5. The assets: xStocks and digital dollars
 
-### 5.1 What a c-stock is, technically
+### 5.1 What an xStock is, technically
 
-- A **c-stock** (e.g. AAPLc) is a Coinbase tokenized stock: a **B20 Asset token** on Base. B20 is Base's native token standard, an ERC-20 superset implemented as **Rust precompiles in the node**, not as per-token Solidity. Token logic changes only through hardforks.
-- **Decimals: 8.** Every c-stock in the Coinbase API reports `decimals: 8`, and onchain `decimals()` returns 8. (B20 Assets allow 6–18; Stablecoins are fixed at 6.) Pouch MUST still read `decimals()` and reject any allowlisted token whose decimals differ from the API.
-- **Address shape:** `0xB2` + 9 zero bytes (prefix) + 1 variant byte (`0x00` = Asset) + 9 bytes derived from `keccak256(deployer, salt)`. All c-stocks therefore start with `0xb2000000000000000000`. The shape proves only that an address is *a* B20 Asset, not that it is a Coinbase stock: **creating B20 tokens is permissionless**.
-- **`eth_getCode` on a B20 token returns `0xef`** (a one-byte stub). Code that treats "has code" as "is a contract" will classify c-stocks as contracts; Pouch's recipient check (§12.5) MUST special-case B20 addresses using the factory.
-- There is **no verified source** per token on Basescan. Interfaces come from base-std.
-- Ticker convention: the underlying symbol plus a lowercase `c` (`TSLAc`, `BRK.Bc`). **Names and symbols are mutable onchain**: identify tokens only by address.
+Each stock exists on X Layer as two ERC-20 tokens, both with **18 decimals**:
 
-### 5.2 B20 functions Pouch uses
+| | Plain xStock (AAPLx) | Wrapped xStock (wAAPLx) |
+|---|---|---|
+| Standard | ERC-20, **rebasing** | ERC-20 and **ERC-4626** vault over the plain token |
+| `balanceOf` | Already in shares; changes by itself when the multiplier changes | Never changes by itself |
+| Dividends and splits | The balance grows | The rate grows: `convertToAssets(1e18)` = shares per wrapped token |
+| Trades in pools | No | **Yes** |
+| Pouch | Accepts and shows it; can send it as it is | The form Pouch pays, sells and quotes in |
 
-Full signatures, selectors and topics are in Appendix B.
+- Issued by Backed Assets (JE) Limited. Each contract is a proxy the issuer can upgrade.
+- **Names and symbols can change onchain.** Tokens are identified only by address (R9).
+- Because the wrapped token's balance never moves, a signed amount means the same thing whenever it is delivered. That is why amounts are signed in wrapped tokens.
+
+### 5.2 Functions Pouch uses
 
 | Group | Functions | Pouch usage |
 |---|---|---|
-| ERC-20 | `balanceOf`, `transfer`, `transferFrom`, `approve`, `allowance`, `decimals`, `totalSupply` | All settlement, in raw units |
-| Memo | `transferWithMemo(to, amount, bytes32 memo)`, `transferFromWithMemo(from, to, amount, memo)` | Stock deliveries carry the payment memo. A zero memo is allowed |
-| Pause | `isPaused(uint8 feature)`, `pausedFeatures()` | Pre-checks. `PausableFeature`: `TRANSFER = 0`, `MINT = 1`, `BURN = 2`, `SEIZE = 3` |
-| Policy | `policyId(bytes32 scope)` on the token; `isAuthorized(uint64, address)`, `policyExists(uint64)` on the PolicyRegistry | Pre-checks for sender, receiver and **executor** |
-| Multiplier (ERC-8056) | `uiMultiplier()`, `newUIMultiplier()`, `effectiveAt()`, `balanceOfUI(address)`, `toUIAmount(raw)`, `fromUIAmount(ui)` | Display and corporate-action detection |
-| Detection | `IB20Factory.isB20(address)`, `isB20Initialized(address)` | Token list integrity, recipient check |
-| Permit | `permit(...)` EIP-2612, `nonces`, `DOMAIN_SEPARATOR`, `eip712Domain` | **Not used** (see §5.4) |
+| ERC-20 | `balanceOf`, `transfer`, `decimals` | All settlement, in raw units. The account uses `approve` only inside a wrap, for the exact amount |
+| Wrapper | `asset()`, `convertToAssets(uint256)`, `deposit(uint256,address)`, `redeem(uint256,address,address)` | Rate for display; checking what a wrapper wraps; wrapping and unwrapping (§9.6) |
+| Multiplier (plain) | `multiplier()`, `getCurrentMultiplier()`, `newMultiplier()` | Corporate-action detection |
+| Pause | `isPaused()` on both forms | Pre-checks |
+| Sanctions | `sanctionsList()` → `isSanctioned(address)` | Pre-checks for sender and recipient |
 
-### 5.3 Transfer checks and revert order
+### 5.3 What can stop a transfer
 
-After Denim, B20 checks every transfer in this order. Each failure reverts with the named error.
+A wrapped xStock checks, on every transfer:
 
-| Step | `transfer` / `transferWithMemo` | `transferFrom` / `transferFromWithMemo` |
-|---|---|---|
-| 1 | `ContractPaused(TRANSFER)` | `ContractPaused(TRANSFER)` |
-| 2 | `InvalidReceiver(to)`: `to` is zero **or the token itself** | `InvalidReceiver(to)` |
-| 3 | `InvalidSender`: `msg.sender` is zero | `InvalidSender`: `from` is zero |
-| 4 | `PolicyForbids(EXECUTOR, …)` on `msg.sender` | `InsufficientAllowance` |
-| 5 | `PolicyForbids(SENDER, …)` on `msg.sender` | `PolicyForbids(EXECUTOR, …)` on `msg.sender` (even if it equals `from`) |
-| 6 | `PolicyForbids(RECEIVER, …)` on `to` | `PolicyForbids(SENDER, …)` on `from` |
-| 7 | `InsufficientBalance` | `PolicyForbids(RECEIVER, …)` on `to` |
-| 8 | n/a | `InsufficientBalance` |
+1. its own pause;
+2. whether the **sender** is on the issuer's sanctions list;
+3. whether the **recipient** is on the list;
+4. the balance.
 
-Consequences:
+Any failure reverts the whole payment, so nothing is lost. The receiving address is never consulted. Pouch checks the same things before the user signs, to explain the problem in words. The issuer can also pause, block or change a token at any time; Pouch can't prevent that and says so (product §10.4).
 
-- **The router is checked as an executor.** Every time PouchRouter calls `transferFrom` (pulling the payer's stock) or `transfer`/`transferWithMemo` (delivering or returning stock), the token checks `TRANSFER_EXECUTOR_POLICY` against the router's address, and the sender and receiver policies against the router when it is sender or receiver. If Coinbase's policy ever blocks the router, every conversion of that stock fails. Pre-check this per stock (§12.5) and fork-test it (§17).
-- **`approve()` is neither pause- nor policy-gated.** An allowance never proves a transfer will succeed.
-- The receiving wallet is never consulted. Only the issuer's policy, the pause state and balances can stop a transfer.
-- Observed policy: policy ID **5** on all three transfer scopes for RKTc and for **all 13 Tier 1 stocks** (checked 11 Dec 2026), behaving as a blocklist (`isAuthorized` true for arbitrary addresses, fresh contracts and Permit2). Policy IDs can differ per token and change at any time (`PolicyUpdated` event).
+### 5.4 No approvals
 
-PolicyRegistry details: `isAuthorized` **never reverts**, even for a policy that does not exist, so call `policyExists` first. Policy types are `BLOCKLIST`, `ALLOWLIST`, `UNION`, `INTERSECT` (2–4 children); since Denim a policy ID with bit 63 set is the inverse (NOT) of the base policy. Policy `0` is `ALWAYS_ALLOW`.
+Pouch never asks for a token approval. When stock is sold, the pool calls the account back and the account pays it directly, up to the signed maximum (§9.4). Wrapping is the one thing that needs an approval: the account gives the wrapper one for exactly the signed amount and sets it back to zero in the same step, whether or not the wrapper used all of it. No approval outlives a transaction.
 
-### 5.4 Approvals: permit and Permit2
+### 5.5 Multipliers and corporate actions
 
-- **B20 `permit` accepts EOA signatures only; ERC-1271 contract signatures are not supported.** Pouch's main wallets are smart accounts, so permit is useless for them; they batch `approve` + router call in one atomic userOp instead.
-- B20 does **not** support ERC-3009 `transferWithAuthorization`.
-- **Permit2** (`0x000000000022D473030F116dDEE9F6B43aC78BA3`) works in practice with c-stocks (approvals to it exist onchain and policy 5 authorises it), subject to the executor policy. Pouch does not use Permit2 at launch: exact `approve` per payment is simpler to reason about and to show to the user.
-- **Decision:** smart wallets: `approve(router, exactAmount)` + router call in one atomic batch. External EOAs without batching: two transactions, and if the second fails the wallet offers a reset-to-zero approval (product §10.1).
+- The issuer changes a multiplier for dividends (reinvested after tax), splits and similar events. Each change has an **activation time**, published by the API (`/multiplier?network=XLayer`) and readable onchain.
+- **Shares** = plain balance, or wrapped balance × rate ÷ 1e18, rounded down.
+- The issuer advises stopping conversions from about **15 minutes before to 15 minutes after** an activation. Pouch does (state PAUSED, §7.4).
+- The Chainlink feeds price the **wrapped** token, so the rate is already inside the price (R5).
+- Observed on AAPLx: six quarterly dividends have moved the multiplier from 1.0000 to 1.0038.
 
-### 5.5 Multipliers (ERC-8056) and corporate actions
+### 5.6 Digital dollars
 
-- Balances **never rebase**. `balanceOf`, transfer amounts, allowances, `totalSupply` and `Transfer` events are always **raw**.
-- `uiMultiplier()` is an absolute WAD value (1e18 = 1.0); a stored 0 reads as 1e18; maximum `type(uint128).max`.
-- **Shares (UI amount)** = `raw × uiMultiplier / 1e18`, rounded down. `toUIAmount` → `fromUIAmount` can lose 1 unit in the last place, so Pouch never round-trips amounts that matter.
-- **Scheduled updates:** the issuer calls `updateUIMultiplier(newMultiplier, effectiveAt)` (usually wrapped in `announce(...)`). `effectiveAt` must be strictly in the future; only one pending update can exist. The new value applies **lazily** once `block.timestamp >= effectiveAt`: no event and no storage write at that moment.
-  - A pending update exists iff `effectiveAt() > block.timestamp`. **Never test `effectiveAt() == 0`.**
-  - `newUIMultiplier()` is the pending value.
-  - `UIMultiplierUpdateCancelled(cancelledMultiplier, cancelledEffectiveAt)` revokes it.
-  - `updateMultiplier(uint256)` is a deprecated instant path that also clears a pending update.
-- **Events to index:** `UIMultiplierUpdated(uint256 oldMultiplier, uint256 newMultiplier, uint256 effectiveAtTimestamp)` (no indexed fields), `UIMultiplierUpdateCancelled`, `Announcement(address indexed caller, string id, string description, string uri)`, `EndAnnouncement(string id)`. Ignore the deprecated `MultiplierUpdated`. (Base docs disagree on whether `Announcement` has the `caller` field; take it from the base-std ABI.)
-- **Lifecycle of a corporate action:**
-  1. Coinbase announces (the API shows `CORPORATE_ACTION_STATUS_ANNOUNCED`; splits often get a `:pre` announcement weeks ahead).
-  2. Mint and redeem pause offchain and the **OracleRegistry sets `paused = true`** for the token, freezing its NAV feed.
-  3. **Transfers are not paused.** The token keeps trading on DEXs.
-  4. At `effectiveAt` the new multiplier applies (for dividends this is often immediate: `announced_at == applied_at`).
-  5. The registry is unpaused once price × new multiplier lines up with the frozen value, so the token price stays continuous.
-- Dividends are not paid in cash: net proceeds (after a 5% distribution fee on the gross and 30% US withholding, unless a treaty reduces it) are reinvested by raising the multiplier.
-- Example observed: SNDKc 8-for-1 split, announced 30 Oct 2026, scheduled 19 Nov, applied 20 Nov 2026 05:00 UTC, multiplier 1 → 8.
-
-### 5.6 USDC on Base
-
-| Property | Value |
-|---|---|
-| Address | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
-| Decimals | **6** |
-| Issuer | Circle (native USDC, FiatToken v2.x proxy) |
-| Issuer powers | Blacklist addresses, pause, upgrade the implementation |
-| Extras | EIP-2612 `permit`, EIP-3009 `transferWithAuthorization` (not used by Pouch) |
-| Memo | None. Cash deliveries are identified by the router's `PaymentExecuted` event |
-
-USDC is shown as **Cash (USD)** at a fixed $1.00. Pouch does not model a depeg; if Circle blacklists an address, its transfers revert like a B20 policy failure.
-
-### 5.7 The token allowlist
-
-The allowlist decides what Pouch shows and what the router accepts.
-
-| List | Source | Checks before a token is added | Where it is enforced |
+| | USDG | USDC | USDT0 |
 |---|---|---|---|
-| **Supported c-stocks** | `GET /v1/tokenized-stocks` (all pages, `page_size=500`) | `IB20Factory.isB20` and `isB20Initialized` true; `decimals() == 8` and equals the API; symbol and name match the API; the address appears in the Coinbase TokenFactory's creation history (⚠ how to read this is unverified; see §20) | Router `tokenAllowed` (timelocked) and the wallet |
-| **Convertible c-stocks** | Supported c-stocks that have a NAV feed in `/nav-feeds` **and** a USDC pool above the depth threshold | Feed checks in §7.1 | Router `feedOf(token)` (timelocked) |
-| **USDC** | Constant | n/a | Router constant |
-| **Other assets** (ETH, major stablecoins) | Curated by Pouch | Manual review | Wallet only (Send out); never accepted by the router |
+| Address | `0x4ae46a509f6b1d9056937ba4500cb143933d2dc8` | `0xb6ceceab302e2e4948951ee7843fc24e92933061` | `0x779ded0c9e1022225f8e0630b35a9b54be713736` |
+| Decimals | **6** | **6** | **6** |
+| In Pouch | Cash; pays the META, MSFT, NVDA, SPCX and SPY pools | Cash; pays the AAPL, QQQ and TSLA pools | Cash |
 
-Everything else is **unrecognised**: hidden in the wallet, never priced, never approved, never sent (product §10.5).
+All three are shown together as **Cash (USD)** at $1.00. Their issuers can block addresses and pause; a blocked transfer reverts. Pouch watches their Chainlink feeds and stops converting into one that is more than 1% from $1.00 (product §10.6).
 
-Facts about the API to respect: it returns **488** tokens (236 with a circulating supply) on 10 Dec 2026, sorted with positive-supply tokens first; `nav_price` is present on only 13; `/nav-feeds` lists **14** feeds, one of which (`0xb200000000000000000000c85a31389D71F3ecfb`, Chainlink "Coinbase COIN") is **not** in the token list and MUST be ignored. Always join feeds to tokens **by address**.
+Which dollar a stock sells for depends on its pool. A shop therefore gets USDC or USDG, and requests state which dollars they accept (§12.4).
+
+### 5.7 The token list
+
+The list decides what Pouch shows and what the relayer will deliver. It is part of the reviewed code (`packages/shared/src/addresses.ts`).
+
+| List | Source | Checks before a token is added |
+|---|---|---|
+| **Supported stocks** | The issuer's list, `api.xstocks.fi` | Plain and wrapped addresses match the issuer's list; the wrapper's `asset()` is the plain token; both have 18 decimals; symbol and name match |
+| **Convertible stocks** | Supported stocks with a real pool | `getPool` on the Uniswap v3 factory returns the pool; it pairs the wrapped token with USDG, USDC or USDT0; at least $50,000 on its dollar side; its price is within 1% of the reference |
+| **Chainlink feed** | Chainlink's feed list for X Layer | The feed's description names the wrapped token; 8 decimals; its answer is within 1% of the pool's price |
+| **Cash** | Constant | n/a |
+| **Other assets** (OKB, other stablecoins) | Curated by Pouch | Manual review. Send out only |
+
+Everything else is **unrecognised**: hidden in the wallet, never priced and never sent (product §10.5). The issuer lists 1,555 stocks on X Layer; Pouch adds them as they pass these checks.
+
+### 5.8 The post-quantum verifiers
+
+| | ML-DSA-65 (FIPS 204) | SLH-DSA-SHA2-128s (FIPS 205) |
+|---|---|---|
+| Address | `0x786c617965720000000000000000000000000100` | `0x786c617965720000000000000000000000000101` |
+| Input | public key ‖ signature ‖ message | public key ‖ message ‖ signature |
+| Public key / signature | 1,952 / 3,309 bytes | 32 / 7,856 bytes |
+| Output | 32 bytes equal to 1 when valid | the same |
+| Used for | The everyday key | The recovery key |
+
+The two inputs are ordered differently. On a chain without these verifiers a call to the same address succeeds and returns nothing, so **only an answer of exactly 32 bytes equal to 1 counts**. Two different schemes are used on purpose: ML-DSA rests on lattices, SLH-DSA only on hashing, so a break of one doesn't open the account through the other.
 
 ---
 
@@ -446,168 +396,146 @@ These rules protect users' money. Each is a **MUST**. Every pull request that to
 
 | Quantity | Unit in code | Decimals | Example: one whole unit |
 |---|---|---|---|
-| c-stock amount | raw token units | **8** | `100_000_000` |
-| USDC amount | raw units | **6** | `1_000_000` = $1.00 |
-| Chainlink NAV price | USD per **whole token** (not per share) | **8** | `250_00000000` = $250.00 |
+| Stock amount (plain or wrapped) | raw token units | **18** | `1_000000000000000000` |
+| Digital dollar amount | raw units | **6** | `1_000_000` = $1.00 |
+| Chainlink price | USD per **wrapped token** (not per share) | **8** | `250_00000000` = $250.00 |
+| Issuer's price | USD per **share** | 8 after parsing | `250_00000000` |
 | Sequencer feed answer | 0 = up, 1 = down | 0 | n/a |
-| Multiplier (`uiMultiplier`) | shares per token, WAD | **18** | `1e18` = 1.0 |
-| Shares (UI amount) | raw × multiplier ÷ 1e18 | **8** (same as the token) | `100_000_000` = 1 share |
-| ETH (gas, "Other assets") | wei | 18 | `1e18` |
+| Rate (`convertToAssets(1e18)`) | shares per wrapped token, WAD | **18** | `1e18` = 1.0 |
+| Shares (display amount) | raw × rate ÷ 1e18 | **18** | `1e18` = 1 share |
+| OKB | wei | 18 | `1e18` |
 | Basis points | integer | n/a | `150` = 1.50% |
-| Aero pool fee | pips (millionths) | n/a | `500` = 0.05% |
+| Pool fee | millionths | n/a | `500` = 0.05% |
 | `sqrtPriceX96` | Q64.96 fixed point | n/a | see §8.4 |
-| USD amounts offchain | integer **micro-dollars** (same scale as USDC) | 6 | `1_000_000` = $1.00 |
+| USD amounts offchain | integer **micro-dollars** (same scale as the dollars) | 6 | `1_000_000` = $1.00 |
 | Timestamps in contracts | unix **seconds** (`block.timestamp`) | n/a | |
 | Timestamps offchain | unix **milliseconds** or ISO-8601 UTC | n/a | |
 
-**R1. Integers only.** Every amount, price and multiplier is an integer (`uint256` in Solidity, `bigint` in TypeScript, and in the database a **decimal string in a TEXT column**, because SQLite/D1 integers are only 64-bit and its REAL type is floating point). JavaScript `number` and floating point MUST NOT touch an amount. JSON carries amounts as **decimal strings** of raw units.
+**R1. Integers only.** Every amount, price and multiplier is an integer (`uint256` in Solidity, `bigint` in TypeScript, and in the database a **decimal string in a TEXT column**, because SQLite/D1 integers are only 64-bit and its REAL type is floating point). JavaScript `number` and floating point MUST NOT touch an amount. JSON carries amounts as **decimal strings** of raw units. The issuer's price arrives as a JSON number and MUST be read from the text of the response, not through `JSON.parse`.
 
-**R2. Every field names its unit.** API fields, variables and database columns end with their unit: `rawAmount`, `sharesAmount`, `usdcRaw`, `usdMicros`, `priceE8`, `multiplierWad`, `bandBps`. A field called just `amount` is a bug.
+**R2. Every field names its unit.** API fields, variables and database columns end with their unit: `rawAmount`, `sharesAmount`, `usdcRaw`, `usdMicros`, `priceE8`, `multiplierWad`, `bandBps`. A field called just `amount` is a bug, except inside the signed structs, where the token next to it gives the unit. (`usdcRaw` means raw units of any of the three dollars.)
 
-**R3. Read decimals, never assume them.** At startup and whenever the allowlist changes, read `decimals()` for every token and refuse to run if a c-stock is not 8 or USDC is not 6.
+**R3. Read decimals, never assume them.** Whenever the token list changes, read `decimals()` for every token and refuse it if a stock is not 18 or a dollar is not 6.
 
 **R4. Shares are for display only.** Settle, sign, store and compare in **raw** units. Convert to shares only at the edge (UI, receipts). Never round-trip shares → raw → shares for an amount that will be signed. A request written in shares is converted to raw **once**, when the request is created, and stored raw (product §4.2.6).
 
-**R5. The multiplier is already inside the NAV price.** `value = raw × priceE8`. Never multiply a token-level price by the multiplier again. Per-share price is `priceE8 × 1e18 / multiplierWad` and is for display only.
+**R5. The rate is already inside the Chainlink price.** `value = raw × priceE8`. Never multiply a wrapped-token price by the rate again. The issuer's price is per **share**, so it MUST be multiplied by the rate once to compare it with a pool or a feed.
 
 ### 6.2 Arithmetic
 
-With `b` = raw c-stock (1e8), `p` = NAV price (1e8 USD per token), `m` = multiplier (1e18), `u` = USDC (1e6):
+With `b` = raw stock (1e18), `p` = price per wrapped token (1e8), `m` = rate (1e18), `u` = dollars (1e6):
 
 | Quantity | Formula (integer) | Rounding |
 |---|---|---|
-| Value of a holding in USDC units | `u = b × p / 1e10` | down |
-| Raw tokens needed to raise `u` USDC at price `p` | `b = ceil(u × 1e10 / p)` | **up** |
+| Value of a holding in dollar units | `u = b × p / 1e20` | down |
+| Raw tokens needed to raise `u` at price `p` | `b = ceil(u × 1e20 / p)` | **up** |
 | Shares (display) | `s = b × m / 1e18` | down |
 | Raw from shares (request creation only) | `b = ceil(s × 1e18 / m)` | up |
-| Execution price of a fill (USD per token, 1e8) | `px = usdcOut × 1e10 / rawIn` (sell) or `usdcIn × 1e10 / rawOut` (buy) | down for sells, up for buys |
-| Pouch fee (L3) | `fee = ceil(base × feeBps / 10_000)`, `feeBps = 50`; `base` = raw amount of the fee token that the transaction moves (§9.5a) | **up** (in Pouch's favour by at most 1 unit of the fee token) |
-| Band check (sell) | `px × 10_000 >= ref × (10_000 − bandBps)` | n/a |
-| Band check (buy) | `px × 10_000 <= ref × (10_000 + bandBps)` | n/a |
-| Signed maximum for a sell leg | `maxIn = ceil(neededRaw × (10_000 + toleranceBps) / 10_000)` | up |
+| Wrapped-token price from a share price | `p = shareE8 × m / 1e18` | down |
+| Execution price of a fill (USD per token, 1e8) | `px = dollarsOut × 1e20 / rawIn` (sell) or `dollarsIn × 1e20 / rawOut` (buy) | down for sells, up for buys |
+| Pouch fee (L3) | `fee = ceil(base × feeBps / 10_000)`, `feeBps = 50` (§9.5) | **up** (by at most 1 unit of the fee token) |
+| Price gap | `abs(pool − ref) × 10_000 <= ref × gapBps` | n/a |
+| Signed maximum for a sale | `maxSold = ceil(neededRaw × (10_000 + toleranceBps) / 10_000)`, from the **reference** price, never the pool's | up, and never above the balance |
 
-Worked check: 1 AAPLc (`b = 1e8`) at $250 (`p = 250e8`): `u = 1e8 × 250e8 / 1e10 = 250e6` = $250.00. ✔
+Worked check: 1 AAPLx (`b = 1e18`) at $250 (`p = 250e8`): `u = 1e18 × 250e8 / 1e20 = 250e6` = $250.00. ✔
 
 **R6. Round against the user only by the smallest unit, and never against the recipient.** Amounts taken from the payer round up; amounts delivered to the recipient are exact; amounts shown as "you receive at least" round down.
 
-**R7. Multiply before dividing; check overflow.** Solidity 0.8 checks overflow; use `Math.mulDiv` (OpenZeppelin) for `a × b / c` with full 512-bit precision. In TypeScript, `bigint` cannot overflow but MUST be range-checked against `2^256 − 1` before encoding.
+**R7. Multiply before dividing; check overflow.** Solidity 0.8 checks overflow. In TypeScript, `bigint` cannot overflow but MUST be range-checked against `2^256 − 1` before encoding.
 
-**R8. Per-transaction value caps are a backstop against unit errors.** The router rejects any leg whose USDC value exceeds a hard cap (launch: $10,000), so a 100× decimal bug cannot drain a wallet.
+**R8. Per-payment value limits are a backstop against unit errors.** The wallet and the relayer refuse any payment above the user's limit (launch: product §10.3), so a wrong amount by a factor of a hundred is stopped before it is signed or delivered.
 
 ### 6.3 Addresses and tokens
 
-**R9. Identify tokens only by address.** Never resolve a ticker to an address from user input or from onchain `symbol()`. The allowlist (§5.7) is the only map.
+**R9. Identify tokens only by address.** Never resolve a ticker to an address from user input or from onchain `symbol()`. The token list (§5.7) is the only map.
 
 **R10. Store addresses lowercase, display them EIP-55 checksummed.** Validate every user-entered address with a checksum check when mixed-case; reject anything that is not exactly 20 bytes.
 
-**R11. Never send to an address Pouch knows is a token, a pool, the router, the zero address or a known contract that can't hold funds.** B20 tokens revert sends to themselves since Denim; Pouch blocks the rest before signing (§12.5).
+**R11. Never send to an address Pouch knows is a token, a pool, the factory, the zero address, the account itself or a known contract that can't hold funds.** The account refuses the zero address, itself and the token; the wallet blocks the rest before signing (§12.5).
 
-**R12. Chain ID 8453 is checked everywhere.** EIP-712 domains, wallet connections, QR codes (`@8453`) and quotes carry the chain ID; anything else is refused with "This is for another network."
+**R12. Chain ID 196 is checked everywhere.** It is part of every signature. QR codes (`@196`) and quotes carry it; anything else is refused with "This is for another network."
 
 ### 6.4 Prices and time
 
-**R13. Never settle a conversion against a frozen, stale, paused or non-positive price.** The router checks `answer > 0`, `updatedAt` freshness, the sequencer feed and (offchain) the OracleRegistry pause before every conversion leg (§7).
+**R13. Never settle a conversion against a frozen, stale, paused or non-positive price.** Before signing, the wallet MUST have a positive reference price that is recent enough for the market state, a working sequencer, a pool price read from the chain, and a gap between the two inside the band (§7).
 
-**R14. Contracts measure time with `block.timestamp` (seconds), never block numbers.** Blocks are 200 ms; any block-count delay is 10× shorter than it was before Denim.
+**R14. Contracts measure time with `block.timestamp` (seconds), never block numbers.** Block times change with upgrades.
 
-**R15. Never decide the market is open from feed freshness alone.** Use the session calendar **and** freshness (§7.4).
+**R15. Never decide the market is open from feed freshness alone.** Use the session calendar, the issuer's own open/closed flag **and** freshness (§7.4).
 
-**R16. Every quote expires.** Quotes carry a `deadline` (default 30 s) that the router enforces.
+**R16. Every signed instruction expires.** The account enforces its `deadline`. The wallet signs at most 10 minutes ahead, and refreshes a price older than 30 seconds before it asks for a signature.
 
 ### 6.5 Signing and transactions
 
-**R17. Only the user's signature moves funds.** No Pouch key can move user funds. The router has no function that moves tokens from anyone but `msg.sender`.
+**R17. Only the user's post-quantum signature moves funds.** No Pouch key can move user funds, and no ECDSA key has any authority over an account.
 
-**R18. What you see is what you sign.** The wallet builds every preview by decoding the calldata it is about to sign (§10.8). A preview built from server-supplied text is a bug.
+**R18. What you see is what you sign.** The wallet builds every preview from the exact instruction it is about to sign (§10.8). A preview built from server-supplied text is a bug.
 
-**R19. Exact approvals only.** Approve exactly the amount a payment can pull, to the router only, in the same atomic batch when the wallet supports it. Never `type(uint256).max`. Never approve 0x Settler.
+**R19. No approvals.** The account never leaves an allowance behind. If an instruction needs one (wrapping), it is exact and used up in the same transaction.
 
-**R20. Exactly once.** Every value-moving call carries a `paymentId`. The router accepts a payment once: its exactly-once key is `paymentKey(paymentId, recipient, deliveredToken, deliveredAmount)` (for `swap`: the caller, the bought token and 0), so nobody can use up someone else's `paymentId` without making that exact payment (security review, 11 Dec 2026). A retry reuses the same `paymentId` and terms; the client checks `paymentExecuted(paymentKey(...))` before allowing one (§11.5). Offchain, a payment or request counts as paid only when the event's `paymentId`, recipient, delivered token and amount all match (§15.4).
+**R20. Exactly once.** Every payment carries a `paymentId`, which an account accepts once, whichever way it is paid, and a nonce. A retry reuses the same `paymentId`; the client checks `paid(paymentId)` before allowing one (§11.5). Offchain, a request counts as paid only when the event's `paymentId`, recipient, token and amount all match (§15.4).
 
-**R21. Simulate before signing, enforce after.** Every transaction is simulated against the latest block before the user is asked to sign, and the same checks run in the router.
+**R21. Simulate before sending, enforce always.** The relayer runs every payment against the latest block, signature check included, before it spends any OKB. The account makes the same checks again when it runs.
 
-**R22. Simulation is not proof.** A successful simulation never marks anything paid. Only an indexed onchain event does.
+**R22. Simulation is not proof.** A successful simulation or a transaction hash never marks anything paid. Only the account's own `Paid` event in a confirmed receipt does.
 
 ### 6.6 Keys, secrets and data
 
-**R23. No hot key can touch user funds or change the router.** Admin actions go through a Safe multisig and a 48-hour timelock (§9.7). With one operator (L2), the Safe's signer keys live on separate devices, never on a server or in a browser profile used for everyday browsing. Server keys exist only for webhooks, push and API signing.
+**R23. No hot key can touch user funds.** The relayer's key holds a little OKB and can only deliver what users signed. The fee wallet's key is never on a server.
 
-**R24. API keys stay server-side.** 0x, CDP bundler/Paymaster (its key is in the URL), RPC and Coinbase calls go through Pouch's backend. The browser never sees a provider key.
+**R24. API keys stay server-side.** The browser never sees a provider key. The public RPC and public contract reads need none.
 
-**R25. No personal data in external requests.** Wallet addresses are sent to third parties only where needed (sanctions screening, RPC); names, emails and IPs never are.
+**R25. No personal data in external requests.** Wallet addresses are sent to third parties only where needed (address screening, RPC); names, emails and IPs never are.
 
 ---
 
 ## 7. Prices, oracles and market state
 
-### 7.1 Chainlink NAV feeds
+### 7.1 Reference prices
 
-| Property | Value |
-|---|---|
-| Interface | `AggregatorV3Interface` proxy: `latestRoundData()`, `getRoundData(uint80)`, `decimals()` (= 8), `description()` (e.g. "Coinbase NVDA", "Coinbase ANT / USD"), `version()` (= 6) |
-| What the answer is | **Token price** = underlying equity price × current multiplier, in USD per whole token, 8 decimals. A total-return reference value, not an execution price. Comes from Chainlink's 24/5 equity data streams, never from DEX trading of the token |
-| Update triggers | 0.5% deviation or a 24-hour heartbeat, **only while US equity sessions are running** |
-| Sessions covered | `us_equities_24/5`: pre-market 04:00–09:30 ET, regular 09:30–16:00, post-market 16:00–20:00, overnight 20:00–04:00 (overnight price is an EMA). Not updated at weekends or on US market holidays. (Chainlink's pages disagree on the weekend boundary, "Fri 20:00–Sun 20:00 ET" vs "17:00 Fri to 18:00 Sun ET"; ⚠ observe live, §20) |
-| When closed | Holds the last value; `updatedAt` stops advancing |
-| Corporate actions | Frozen while the OracleRegistry `paused` flag is set (§7.3) |
-| Market status signal | **None.** Holidays, halts and circuit breakers are not flagged |
-| Risk category | ANTc and GOOGLc feeds "low"; the other twelve "custom". Product type `primaryTokenizedPrice` |
-| Issuer risk | Not reflected: insolvency, custody failure or a halt in redemptions do not move the feed |
+Pouch uses two independent sources, plus the pool itself.
 
-Feed addresses are in Appendix A.3. The feed map is pinned in the router (`feedOf[token]`) and changes only through the timelock (§9.7).
+| | Chainlink feed | Issuer's price |
+|---|---|---|
+| What it is | USD per whole **wrapped** token, 8 decimals (`wAAPLx-USD (Calculated)`), so the rate is already included | USD per **share**, from the xStocks API |
+| Covers | AAPL, CRCL, GOOGL, INTC, MSTR, NVDA, QQQ, SPCX, SPY, TSLA | Every xStock |
+| Updates | On a 0.05% move, or every 24 hours. Seen moving about every 100 seconds during US trading | On request |
+| Read from | The chain, by the wallet and the API | The API only (no CORS), so the wallet gets it through Pouch |
+| Outside US sessions | ⚠ Not yet known (T1) | ⚠ Not yet known (T1) |
 
-**Before a feed is mapped** (offchain, then reviewed): `decimals() == 8`; `description()` names the stock's ticker; the Coinbase `/nav-feeds` entry matches the token address; the feed answer is within 5% of the DEX price; the token exists in the token list (the COIN feed fails this).
+**META and MSFT have no Chainlink feed**, so the issuer's price is their only reference and they stay Tier 2.
 
-**Reading a feed (onchain and offchain):**
+Interface: `AggregatorV3Interface`: `latestRoundData()`, `getRoundData(uint80)`, `decimals()`, `description()`. Addresses are in Appendix A.3.
 
-```solidity
-(uint80 roundId, int256 answer, , uint256 updatedAt, ) = feed.latestRoundData();
-require(answer > 0, BadPrice());
-require(block.timestamp - updatedAt <= maxAge, StalePrice());   // maxAge = allowClosed ? closedMaxAge : liveMaxAge, stored in the router (§7.4)
-```
+**Reading a feed:** `answer > 0`; `updatedAt` no older than 26 hours when LIVE and 4 days when CLOSED; and **continuity**: a new answer more than 10% from both the previous round and the pool's 30-minute average marks the stock PAUSED until a person looks at it.
 
-Chainlink notes that overnight sessions can occasionally produce zero or nonsensical values with fresh timestamps. The price engine therefore also checks **continuity**: a new answer more than 10% away from the previous round and from the DEX TWAP marks the stock PAUSED until a human reviews it.
+**History.** `roundId = (phaseId << 64) | aggregatorRoundId`. Round IDs are not contiguous across phases. To backfill, walk `getRoundData` backwards in the current phase until it reverts, then step to the previous phase.
 
-**History.** `roundId = (phaseId << 64) | aggregatorRoundId`. Round IDs are not contiguous across phases. To backfill, walk `getRoundData` backwards in the current phase until it reverts, then step to the previous phase. At research time ANTc was in phase 1 and the other feeds in phase 2.
+### 7.2 Sequencer uptime feed
 
-Chainlink asks integrators to contact them (chainlink_data_feeds@smartcontract.com) before integrating these feeds in production.
+Address `0x45c2b8C204568A03Dc7A2E32B71D67Fe97F908A9`, 0 decimals. `answer == 0` means the sequencer is up, `1` means down; `startedAt` is when the status last changed. Conversions wait until it has been up for an hour. Transfers with no conversion skip the check.
 
-### 7.2 L2 sequencer uptime feed
+### 7.3 Issuer signals
 
-Address `0xBCF85224fc0756B9Fa45aA7892530B47e10b6433`, 0 decimals. `answer == 0` means the sequencer is up, `1` means down; `startedAt` is when the status last changed.
-
-```solidity
-(, int256 status, uint256 startedAt, , ) = sequencerFeed.latestRoundData();
-require(status == 0, SequencerDown());
-require(block.timestamp - startedAt > GRACE_PERIOD, GracePeriodNotOver()); // GRACE_PERIOD = 3600 s
-```
-
-The router runs this check before any conversion leg. Transfers with no conversion skip it.
-
-### 7.3 OracleRegistry (corporate-action pause)
-
-Address `0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD` (verified source on Sourcify; Solidity 0.8.30; OpenZeppelin AccessControl; not a proxy).
-
-| Member | Meaning |
-|---|---|
-| `getOracleParams(address token) view returns (uint256 multiplier, bool paused)` | `multiplier` is read live from the token (WAD); `paused` is set by Coinbase while a corporate action is in progress |
-| `event OraclePausedSet(address indexed token, bool paused)` | Index this to detect freezes as they happen |
-| `setOraclePaused(address, bool)` | `PAUSER_ROLE` only |
-
-This pause freezes the **feed** only. The token's own pause (`isPaused(TRANSFER)`) is separate and stops transfers. The router reads `getOracleParams(token).paused` before every conversion and reverts `OraclePaused` if set.
+| Signal | Where | Meaning for Pouch |
+|---|---|---|
+| `isPaused()` on the wrapped or plain token | Chain | Transfers are stopped: PAUSED, nothing moves |
+| `trading.isTradingHalted` | xStocks API | The issuer has halted the stock: PAUSED for conversions |
+| `trading.currentPeriod`, `nextChangeAt`, `tradingHoursMode` | xStocks API | Whether the issuer's market is open (24 hours a day, 5 days a week) and when that changes |
+| Next multiplier and its activation time | API and chain | PAUSED for conversions from 15 minutes before to 15 minutes after |
 
 ### 7.4 Market state algorithm
 
-The price engine computes a state per stock every block batch (at most once per second) and on every relevant event. The router repeats the safety-relevant parts.
+The state is computed per stock on demand (`packages/shared/src/market.ts`), and cached for at most 10 seconds.
 
 ```text
 state(token):
-  if token not allowlisted                               -> HIDDEN
-  if isPaused(TRANSFER)                                  -> PAUSED (no transfers, no conversions)
-  if no feed or maxSafeSizeUsd(token) < $50              -> UNPRICED (transfers only)
-  if registry.paused(token)                              -> PAUSED (conversions)
-  if pending multiplier: effectiveAt() > now and
-       effectiveAt() - now < 2 h                         -> PAUSED (conversions)
+  if token not on the list                               -> HIDDEN
+  if isPaused (wrapped or plain)                         -> PAUSED (no transfers, no conversions)
+  if no reference price or maxSafeSizeUsd(token) < $50   -> UNPRICED (transfers only)
+  if the issuer halted trading                           -> PAUSED (conversions)
+  if a multiplier activates within 15 min, or did so
+       in the last 15 min                                -> PAUSED (conversions)
   if sequencer down or within grace period               -> PAUSED (conversions, all stocks)
   if continuity check failed                             -> PAUSED (conversions)
   if calendar says session open and
@@ -615,36 +543,36 @@ state(token):
   else                                                   -> CLOSED
 ```
 
-- **Session calendar:** NYSE holiday and early-close calendar (maintained in config, reviewed yearly), plus the 24/5 session boundaries above.
-- **Why freshness alone isn't enough:** the heartbeat is 24 hours, so a feed can be legitimately unchanged for hours while sessions are open (observed: AAPLc 10.8 h old in pre-market). Conversely, a fresh timestamp does not prove the market is open.
-- **Router-side freshness:** the router stores the maximum ages itself and checks every feed read against them: `liveMaxAge` (26 h) for LIVE pricing and `closedMaxAge` (4 days) for CLOSED pricing. Both change only through the 48-hour timelock, never above 7 days (§9.7). No age is passed in a call, so a buggy or compromised quote can't loosen it. For CLOSED pricing the feed is expected to be old (up to ~3.5 days over a long weekend), so the router also requires the **DEX TWAP check** (§8.5) and the closed band. Older than 4 days, conversions are refused.
+- **Session calendar:** NYSE holiday and early-close calendar (maintained in code, reviewed yearly), plus the 24/5 session boundaries (Sunday 20:00 ET to Friday 20:00 ET).
+- **Why freshness alone isn't enough:** the heartbeat is 24 hours, so a feed can be legitimately unchanged for hours while sessions are open. Conversely, a fresh timestamp does not prove the market is open.
+- **Where it is enforced:** the wallet refuses to sign, and the API refuses to quote. The account itself doesn't know the market state; it enforces the maximum that was signed.
 
-### 7.5 DEX price, TWAP and depth
+### 7.5 Pool price, average and depth
 
-- **Spot:** `slot0().sqrtPriceX96` of the stock's Aero pool (§8.4 for the maths).
-- **TWAP:** `pool.observe([1800, 0])` → arithmetic mean tick over 30 minutes = `(tickCumulative[1] − tickCumulative[0]) / 1800`, then price from the tick. Observations are written at most once per block **timestamp** (whole seconds), so the 5,401-slot buffer seen on the NVDAc and AAPLc pools covers at least 90 minutes. The engine checks `observationCardinality` per pool; below 2,000 it calls `increaseObservationCardinalityNext` (a one-off gas cost Pouch pays) or marks the pool unusable after hours.
-- **Depth model:** for each pool, the largest USD trade with price impact ≤ 1% (`maxSafeSizeUsd`), computed by quoting exact-input sells and buys at increasing sizes through the Metaquoter (binary search, 8 steps), refreshed every 10 seconds and on every `Swap` event that moves the price more than 0.25%.
-- **Gap:** `gapBps = |dexSpot − ref| × 10_000 / ref`, shown in previews and used for the closed band.
+- **Spot:** `slot0().sqrtPriceX96` of the stock's pool (§8.4 for the maths).
+- **30-minute average:** `pool.observe([1800, 0])` → mean tick = `(tickCumulative[1] − tickCumulative[0]) / 1800`, then the price from the tick. The pool must have stored enough observations (`observationCardinality`). All eight pools store at least 1,800 and answer a 30-minute `observe` (checked 30 December 2026). At one block a second and one observation per traded block, 1,800 covers 30 minutes even if every block trades.
+- **Depth:** for each pool, the largest USD trade with price impact ≤ 1% (`maxSafeSizeUsd`), worked out from the pool's liquidity and refreshed every five minutes.
+- **Gap:** `gapBps = |spot − ref| × 10_000 / ref`, shown in previews and compared with the band.
 
 ### 7.6 Price engine output
 
-Per stock, computed on demand, cached in the Workers Cache API for up to 10 seconds, and served to the quote service and UI:
+Per stock, computed on demand, cached for up to 10 seconds, and served to the quote service and the wallet:
 
 ```json
 {
-  "token": "0xb200000000000000000000c2e324d24d7eecd1fb",
+  "token": "0x943bf64d566c32a2bcd41ac92fb63c111cc9de8f",
   "state": "LIVE",
   "refPriceE8": "25012000000",
-  "refUpdatedAt": 1765372800,
-  "refRoundId": "36893488147419103232",
-  "dexSpotE8": "24998000000",
-  "dexTwapE8": "25003000000",
+  "refSource": "chainlink",
+  "refUpdatedAt": 1798645200,
+  "spotE8": "24998000000",
+  "twapE8": "25003000000",
   "gapBps": 6,
-  "maxSafeSizeUsdMicros": "3200000000",
-  "multiplierWad": "1000000000000000000",
+  "maxSafeSizeUsdMicros": "1000000000",
+  "multiplierWad": "1003802300000000000",
   "pendingMultiplier": null,
   "tier": 1,
-  "computedAt": 1765372801234
+  "computedAt": 1798645201234
 }
 ```
 
@@ -654,576 +582,406 @@ Per stock, computed on demand, cached in the Workers Cache API for up to 10 seco
 
 ### 8.1 Where the liquidity is
 
-The liquid c-stock pools are on **Aero Slipstream**, the concentrated-liquidity deployment launched by Dromos Labs (the Aerodrome team) around 21–22 October 2026. It has its **own factory, router and quoter**, separate from the older Aerodrome Slipstream contracts. **Pouch targets the Aero contracts.**
+The xStocks pools with real depth on X Layer are **Uniswap v3 pools with a 0.05% fee**, each pairing a **wrapped** xStock with USDC or USDG. There are no stock-to-stock pools. Checked onchain on 30 December 2026:
 
-| Pool (checked onchain 10 Dec 2026) | Address | Factory | Tick spacing | token0 / token1 | Approx. TVL | Approx. 24h volume |
-|---|---|---|---|---|---|---|
-| NVDAc / USDC | `0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC` | Aero `0x9CB2…7a76` | 10 | USDC / NVDAc | $4.3M | $38–41M |
-| AAPLc / USDC | `0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6` | Aero `0x9CB2…7a76` | 10 | USDC / AAPLc | $280k | $4.5M |
+| Pool | Address | Dollars in the pool |
+|---|---|---|
+| SPY / USDG | `0x07c40850d14064d20eb0afdef9574675392f2c11` | $1.19M |
+| QQQ / USDC | `0x2bd90724ffc80ba22ec7af8cfd2b4b51ff395b04` | $860K |
+| TSLA / USDC | `0x6a58944eed3d2074e137eb4e94b302fe4af247a6` | $738K |
+| SPCX / USDG | `0x535aabfaf9a6fbc1a04317b98885706dc6bf1650` | $634K |
+| NVDA / USDG | `0x2a2b11730c2b6d99a58034a869dd810d7300a7b2` | $389K |
+| MSFT / USDG | `0x66187278490a70a8ac26a6e159eb045f82dbfb57` | $170K |
+| META / USDG | `0xfad9e3c7550768fd4f34bc9cefd365cc193c0fb0` | $127K |
+| AAPL / USDC | `0xfdd9f2a36645ab7a65e04b32cc23a4184728b47c` | $92K |
 
-- **USDC is token0** in every c-stock/USDC pool, because `0x8335…` sorts below `0xb200…`. Selling stock for USDC is therefore `zeroForOne = false`; buying stock is `zeroForOne = true`.
-- Smaller pools exist on the legacy Aerodrome Slipstream factories (e.g. NVDAc/USDC `0x853F5f1B92b16714Fe6CDA67CAad0856B83C7ab9`, ~$250k), Uniswap v3/v4 (all under ~$75k) and minor venues. Pouch ignores them at launch; 0x may route through them.
-- **Pool discovery:** for each convertible stock, call `getPool(USDC, token, tickSpacing)` on the Aero factory for every enabled tick spacing (1, 10, 50, 100, 150, 200, 250) and pick the pool with the most in-range liquidity. Confirm with `factory.isPool(pool)`. The chosen pool per stock is part of the timelocked config, so a newly created thin pool can't be swapped in silently.
-- ⚠ The Aero factory has two `getPool` overloads, `(address,address,int24)` and `(address,address,uint24)`; call the `int24` one by explicit selector.
+- Either side can be `token0`, depending on the addresses, so every calculation checks the order.
+- **Between the dollars:** USDG/USDC `0xbb9a35f790ea6ea9763b99e885f33bcf95860d40` and USDC/USDT0 `0xeeeb3c1f61dc3070c675c2670a3f2188a060012d`, both with a 0.01% fee and over $1M.
+- CRCL, GOOGL, INTC and MSTR have feeds but no pool worth using.
+- The pool per stock is part of the reviewed token list. A new thin pool can't be swapped in silently.
 
-### 8.2 Aero contracts
+### 8.2 Contracts
 
 | Contract | Address | Use |
 |---|---|---|
-| CL factory | `0x9CB220581b91b0C83223012FE69688b92aD07a76` | `getPool`, `isPool` |
-| SwapRouter | `0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418` | Swaps (bound to this factory; checked onchain) |
-| Metaquoter | `0x1dDfeC5058180C207F55BB77D95AcDd0d8227868` | Quotes (offchain `eth_call`) |
-| Dynamic swap fee hook | `0xC0ed888AfE87ed1AcF01D9f19bB850159e3ce434` | Explains the fee |
-| MEV tax module | `0x29F12cE5Be3D88b56D245B7f4E969C518F799a4a` | Explains extra cost at high priority fees |
-| Pool implementation | `0x1642634C8CB1C9f1B84c9a1a08534F8c3F4E89f8` | Pools are ERC-1167 clones of it |
+| Uniswap v3 factory | `0x4B2ab38DBF28D31D467aA8993f6c2585981D6804` | `getPool` when a stock is added |
+| Pools | §8.1 | Called directly by the account |
 
-The Aero code is under the "Dromos Restricted Use License"; Pouch calls these contracts and never copies their code.
+Pouch uses no swap router and no aggregator, so no third contract ever has a claim on the user's tokens.
 
-### 8.3 Router interface (SwapRouter)
+### 8.3 How the account swaps
 
-Same as Uniswap v3 except `int24 tickSpacing` replaces `uint24 fee`:
+The account calls the pool's `swap` with a **negative amount**, which means "exact output": give me exactly this many dollars and take what stock you need. The pool sends the dollars, then calls the account's `uniswapV3SwapCallback` to be paid. The account pays only the pool it is dealing with, only once, and never more than `maxSold` (§9.4).
 
-```solidity
-struct ExactInputSingleParams {
-    address tokenIn; address tokenOut; int24 tickSpacing; address recipient;
-    uint256 deadline; uint256 amountIn; uint256 amountOutMinimum; uint160 sqrtPriceLimitX96;
-}
-struct ExactOutputSingleParams {
-    address tokenIn; address tokenOut; int24 tickSpacing; address recipient;
-    uint256 deadline; uint256 amountOut; uint256 amountInMaximum; uint160 sqrtPriceLimitX96;
-}
-function exactInputSingle(ExactInputSingleParams calldata) external payable returns (uint256 amountOut);
-function exactOutputSingle(ExactOutputSingleParams calldata) external payable returns (uint256 amountIn);
-// Multi-hop: exactInput / exactOutput with path = token(20) | int24 tickSpacing(3) | token(20) ...
-// (exactOutput paths are written in reverse: tokenOut first)
-```
-
-**Exact-output is supported**, which is what makes "sell exactly enough stock to deliver $200" possible (product §2.2).
+A conversion (§9.6) can also use a **positive amount**, "exact input": sell exactly this much, for at least that. It is how a whole holding is sold or swapped without leaving dust.
 
 ### 8.4 Pool interface and price maths
 
-- `slot0()` returns **six** fields: `(uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, bool unlocked)`. (Uniswap v3 returns seven; decoding with a Uniswap ABI is wrong.)
-- `observe(uint32[] secondsAgos) returns (int56[] tickCumulatives, uint160[] secondsPerLiquidityCumulativeX128s)`, Uniswap v3 semantics.
-- `fee()` in pips, `liquidity()`, `tickSpacing()`, `token0()`, `token1()`, `factory()`.
-- Swap callback (direct pool calls): `uniswapV3SwapCallback(int256 amount0Delta, int256 amount1Delta, bytes data)`; validate `msg.sender` with `factory.isPool(msg.sender)`.
+- `slot0()` returns seven fields; the first two are `sqrtPriceX96` and `tick`.
+- `observe(uint32[] secondsAgos) returns (int56[] tickCumulatives, uint160[] …)`.
+- `swap(address recipient, bool zeroForOne, int256 amountSpecified, uint160 sqrtPriceLimitX96, bytes data)`.
 
-Price of the stock in USDC with USDC as token0:
+USD price of one wrapped token, with 8 decimals, from an 18-decimal stock and a 6-decimal dollar:
 
 ```text
-P_raw     = (sqrtPriceX96 / 2^96)^2          // token1 raw units per token0 raw unit
-          = stock raw per USDC raw
-priceE8   = 10^(8 + 8 - 6) / P_raw           // USD per whole token, 8 decimals
-          = 1e10 × 2^192 / sqrtPriceX96^2    // compute with mulDiv, no floats
+P = (sqrtPriceX96 / 2^96)^2                          // token1 raw units per token0 raw unit
+dollar is token0:  priceE8 = 1e20 × 2^192 / sqrtPriceX96^2
+stock is token0:   priceE8 = 1e20 × sqrtPriceX96^2 / 2^192
 ```
 
-From a tick: `P_raw = 1.0001^tick` (offchain, using a tick-math library, not floats). Example: the NVDAc pool's tick at research time was about −2,409, i.e. `P_raw ≈ 0.786`, so `priceE8 ≈ 1e10 / 0.786 ≈ 12.7e9` → **≈ $127.2 per token**.
+Both are done with `bigint`, never with floating point (`apps/web/src/lib/chain.ts`).
 
-### 8.5 Fees and why quotes can differ from execution
+### 8.5 Why quotes can differ from execution
 
-The Aero pools use a **dynamic swap fee**:
+A quote and its delivery are a few seconds apart, and other trades happen in between. Three things keep that from costing the user:
 
-- `fee = min(baseFee + |currentTick − TWAPtick(600 s)| × K / 1e6, feeCap)`, charged on the **input** amount. Base fee ≤ 3%, cap ≤ 5%.
-- The fee is computed on the **first swap of each block** and reused for the rest of that block.
-- An **MEV tax** is added when a transaction's priority fee is above an adaptive "retail" threshold.
-- Observed fee readings: NVDAc pool ~0.03–0.11%; AAPLc pool ~0.04–0.47%. They move all the time.
+1. **The payout is exact.** The recipient gets the signed amount or the whole transaction is undone.
+2. **The most that can be sold is signed**, and it is worked out from the **reference** price plus 1%, not from the pool's quote. Pushing the pool's price can't raise it.
+3. **The wallet doesn't sign at all** when the pool is too far from the reference: 2% while LIVE. In normal trading the two are within 0.1%.
 
-Consequences for Pouch:
-
-1. A quote from `eth_call` can differ from execution (a different block, other swaps first, a different fee). Every leg carries a signed bound (`amountInMaximum` / `amountOutMinimum`) and the router checks the band against the reference, so a worse fill reverts rather than costing the user.
-2. Pouch submits with a **modest priority fee** (the wallet/bundler default), never an aggressive one, to stay under the MEV-tax threshold.
-3. A price manipulation raises the fee for the rest of that block, which makes manipulation more expensive.
-4. The 0.5% tolerance between the needed amount and the signed maximum (product §7.3) covers normal fee movement.
+The 1% covers the pool's 0.05% fee, its depth and movement while the user confirms. The band and tolerance for CLOSED markets are in §11.6.
 
 ### 8.6 Quoting
 
-Off-chain, with `eth_call` against the latest block:
+Reads only, against the latest block: the reference price, the rate, `slot0`, and the pool's liquidity for the price impact. The expected amount shown to the user is calculated from the pool's price; the relayer's simulation then runs the real swap before anything is sent.
 
-```solidity
-// Metaquoter (non-view, revert-based; call with eth_call)
-quoteExactOutputSingleV3(address pool, address tokenIn, uint256 amountOut, uint160 sqrtPriceLimitX96)
-    returns (uint256 amountIn, uint160 sqrtPriceX96After, uint32 initializedTicksCrossed);
-quoteExactInputSingleV3(address pool, address tokenIn, uint256 amountIn, uint160 sqrtPriceLimitX96)
-    returns (uint256 amountOut, uint160 sqrtPriceX96After, uint32 initializedTicksCrossed);
-quoteExactInput(address[] pools, address tokenIn, uint256 amountIn);
-quoteExactOutput(address[] pools, address tokenIn, uint256 amountOut);
-```
+### 8.7 Other routes
 
-With a price limit set, an exact-output quote can return a **partial fill**. Pouch quotes with no price limit and enforces bounds itself.
-
-### 8.7 0x Swap API (optional aggregator)
-
-| Item | Detail |
-|---|---|
-| Endpoints | `GET https://api.0x.org/swap/allowance-holder/price` and `/quote` (Permit2 variants exist; not used) |
-| Headers | `0x-api-key`, `0x-version: v2` |
-| Params | `chainId=8453`, `sellToken`, `buyToken`, `sellAmount` **or** `buyAmount` (exact-out, since May 2026), `taker` (= PouchRouter), `txOrigin` (the user's address), `recipient` (= PouchRouter), `slippageBps`, `swapFeeRecipient`, `swapFeeBps`, `swapFeeToken` (= USDC) |
-| Response | `transaction{to, data, gas, value}`, `buyAmount`, `minBuyAmount` (exact-in) or `maxSellAmount` (exact-out), `fees{integratorFee, zeroExFee, gasFee}`, `issues{allowance, balance, simulationIncomplete}`, `route`, `zid` |
-| Contracts | AllowanceHolder `0x0000000000001fF3684f28c67538d4D072C22734` (`exec(operator, token, amount, target, data)`). Settler changes over time: look up the current one with `ownerOf(2)` on the registry `0x00000000000004533Fe15556B1E086BB1A72cEae`. **Never approve Settler** |
-| Aero support | 0x-settler includes the Aero factory (fork ID 50) and the legacy Slipstream factories |
-| Plan | Standard: ~5 requests/s; a 0.15% 0x fee on select tokens (`zeroExFee`); 0x keeps positive surplus |
-| **RWA gating** | 0x blocks real-world-asset tokens by default. The team must accept 0x's RWA terms in the dashboard, and must geo-block US and sanctioned users. Errors: `XSTOCKS_NOT_AUTHORIZED` (403), `BUY_TOKEN_NOT_AUTHORIZED_FOR_TRADE` / `SELL_TOKEN_NOT_AUTHORIZED_FOR_TRADE` (422), `TAKER_NOT_AUTHORIZED_FOR_TRADE`. ⚠ Whether c-stocks are gated is unverified |
-
-**Decision (plan 1.7.4, 11 Dec 2026): router v1 has no 0x route.** Aero direct is the only route, for every conversion. The router is immutable, so a 0x code path would have to ship untested against a real RWA-gated quote (T10 open) or never; Aero already carries about 97.5% of c-stock volume, and nothing in Pouch depends on 0x. A later router version can add it; the text below describes how, for that version.
-
-How a later router could use a 0x quote: a 0x code path approves AllowanceHolder for exactly `sellAmount`, calls `transaction.to` with `transaction.data`, then resets the allowance to zero. Before signing, the quote service decodes `transaction.data` and checks that the `target` inside `exec(...)` is the current or previous Settler from the registry.
+**Decision: no aggregator.** An aggregator's route is code written by someone else that the account would have to call blindly. The account's rule "one known pool, one signed maximum" is what limits a hostile pool to that maximum. If liquidity moves to another venue, the token list changes; if it moves to another kind of pool, it needs a new account version (§9.6).
 
 ### 8.8 Routing rules
 
-| Action | Legs | Mode | Route |
+| Action | Steps | Instruction | State |
 |---|---|---|---|
-| Send / Pay, recipient wants cash | stock → USDC (one leg per stock) | exact-output | Aero direct |
-| Send / Pay, recipient wants a stock | stock → USDC → stock, or USDC → stock | exact-output on the buy leg, exact-output sell for exactly what the buy needs + fee | Aero direct |
-| Send / Pay, same asset | none | transfer | `send()` |
-| Buy | USDC → stock | exact-input + `minOut` | Aero direct or 0x |
-| Sell | stock → USDC | exact-input + `minOut` | Aero direct or 0x |
-| Swap | stock → USDC → stock | exact-input + `minOut` | Aero direct (two legs) or 0x |
-
-The USDC in the middle of a two-leg route never leaves the router during the transaction.
+| Send / Pay, same asset | none | `pay` | Built |
+| Send / Pay, recipient wants cash | stock → dollar | `sellAndPay` | Built |
+| Sell | stock → dollar, kept | `sellAndPay` to the account itself | Built |
+| Buy | dollar → stock, kept | `sellAndPay` with the two sides swapped | Works in the contract (tested against the real pools); not in the app yet |
+| Pay a stock by spending cash | dollar → stock | `sellAndPay` with the two sides swapped | Same |
+| Swap; pay a stock by spending another | stock → dollar (→ other dollar) → stock | `convertAndPay` | In the contract, tested against the real pools; not in the app yet |
+| Pay from several sources | several of the above | `convertAndPay` | Same |
+| Spend a plain xStock | wrap → dollar | `convertAndPay` | Same |
 
 ---
 
-## 9. Smart contracts: PouchRouter
+## 9. Smart contracts: the quantum-safe account
 
 ### 9.1 Contracts Pouch deploys
 
 | Contract | Purpose | Upgradeable |
 |---|---|---|
-| `PouchRouter` | The single entry point for every value movement: `pay`, `swap`, `send` | **No.** Immutable code; a new version is a new address that the wallet switches to |
-| `TimelockController` (OpenZeppelin) | Owner of the router's configuration; 48-hour minimum delay | No |
-| Admin Safe (2-of-3) | Proposes and executes timelocked changes; calls `rescue` | n/a |
-| Guardian Safe (1-of-1 at launch) | Can **pause** new payments instantly; cannot unpause, change config or move tokens | n/a |
-| Treasury Safe (2-of-3, same signers as admin) | Receives Pouch fees (USDC and c-stocks) and rescued tokens | n/a |
+| `QuantumAccountFactory` | Creates accounts at addresses fixed by their keys; creates and pays in one transaction | **No.** No owner |
+| `QuantumAccount` | The code every account runs | **No.** No owner, admin, pause or upgrade path |
+| Each user's account | A small clone (ERC-1167) that runs `QuantumAccount`'s code with its own storage | **No** |
 
-**Signers with one operator (L2).** The owner holds all keys, on three separate devices: (1) a phone wallet, (2) a laptop wallet in a browser profile used only for Pouch admin, (3) a key whose recovery phrase is written down and kept offline, used only to replace a lost device. Any two can act; one lost or compromised device can't. The guardian key (pause only) lives on the phone so a pause takes seconds. A hardware wallet should replace (2) when affordable. When people join, they replace device keys one by one through the Safe's owner management.
-
-There are **no separate adapter contracts.** The Aero route is an internal code path in the router (no `delegatecall`, no arbitrary external call): the router calls the pool pinned for each stock directly. What is allowlisted and timelocked is that *data*: the pool and the feed per stock. Router v1 has no 0x route (§8.7).
+The factory is deployed once, with CREATE2 and a zero salt, so its address depends only on its code: it is known before deployment and doesn't depend on who deploys it. **Any change to the contract code changes the factory's address and every account address**, so the code must be final before the first real user.
 
 ### 9.2 Design principles
 
-1. **Holds nothing between transactions.** Every token the router touches ends the transaction at the balance it started with (the no-change invariant). It never relies on a zero balance, so a stray deposit can't block payments (product §10.6).
-2. **`msg.sender` is the payer.** Funds are pulled only from `msg.sender`, so nobody can spend another user's approval.
-3. **Every bound is signed by the payer** (inside the calldata the wallet decodes and shows): `maxIn` per leg, exact delivery or `minOut`, bands, after-hours consent, deadline.
-4. **Bounds that are not signed are constants or timelocked config:** fee rate, maximum band widths, per-leg value cap, feed map, pool map, token allowlist. A compromised quote service can't raise them.
-5. **Checks, effects, interactions**, plus `ReentrancyGuardTransient` on every external entry point.
-6. **Every external call goes to a known address:** allowlisted tokens, the pinned pool per token, the pinned feed per token, the sequencer feed, the OracleRegistry, the Aero factory (`isPool`) and Base's B20 factory and PolicyRegistry precompiles (configuration checks).
+1. **One account per user.** Pouch has no shared contract holding or routing money, so there is no pooled balance to attack and no approval to steal.
+2. **The signature covers everything:** the tokens, the recipient, the exact amount, the fee and who gets it, the most stock that may be sold, the pool, the payment ID, the nonce and the expiry. Whoever delivers it can change nothing.
+3. **Nothing outside the account is trusted**, the pool included. Results are checked by balance, not by what another contract reports.
+4. **Fail closed.** If a verifier is missing, wrong or silent, nothing moves.
+5. **One instruction at a time.** While one runs, no other can start (a lock in transient storage). Without it, a dishonest pool could keep the stock it was paid, run the owner's next signed sale, and pass that sale's cash off as its own payment.
+6. **Two key types on different mathematics** (§5.8), and a delay that gives the owner time to stop a stolen recovery key.
+7. **Only hashes of public keys are stored.** A public key is revealed when it is first used.
 
-### 9.3 Storage
+### 9.3 Storage and signatures
 
 ```solidity
-mapping(bytes32 => bool) public paymentExecuted;            // exactly-once, by paymentKey (R20)
-
-struct TokenConfig {
-    bool    allowed;        // c-stock on the Coinbase allowlist
-    bool    convertible;    // has a feed and a pool
-    address feed;           // Chainlink NAV proxy
-    address pool;           // Aero c-stock/USDC pool (USDC is token0)
-    uint64  maxLegUsdc;     // per-leg value cap, USDC raw (R8)
-}
-mapping(address => TokenConfig) public tokenConfig;   // getter: tokenConfig(token)
-mapping(address => bool) public isConfiguredPool;     // pinned pools; payments can't be sent to them
-address[] allowedTokens;                              // getter: allowedTokens(); used to re-check the fee recipient
-
-address public immutable USDC;              // 0x8335...2913
-address public immutable SEQUENCER_FEED;    // 0xBCF8...6433
-address public immutable ORACLE_REGISTRY;   // 0x3f3E...CaD
-address public immutable AERO_FACTORY;      // 0x9CB2...7a76
-address public feeRecipient;                // treasury Safe (timelocked)
-uint16  public feeBps;                      // 50 = 0.50% (timelocked, hard max 100)
-uint16  public maxLiveBandBps;              // 300 (timelocked)
-uint16  public maxClosedBandBps;            // 1000 (timelocked)
-uint16  public maxTwapBandBps;              // 200 (timelocked)
-uint32  public liveMaxAge;                  // 26 h
-uint32  public closedMaxAge;                // 4 days
-uint32  public twapWindow;                  // 1800 s (timelocked, 300–3,600 s)
-uint64  public maxCashUsdc;                 // per-leg cap on cash, USDC raw (R8 for cash legs, cash sends, Buy)
-bool    public paused;                      // set by the guardian or admin; cleared only by the timelock
+bytes32 public signerHash;          // keccak256 of the ML-DSA-65 public key that can spend
+bytes32 public recoveryHash;        // keccak256 of the SLH-DSA public key; zero means no recovery
+uint256 public nonce;
+uint256 public recoveryNonce;
+bytes32 public pendingSignerHash;
+uint256 public recoveryReadyAt;     // zero means none is pending
+mapping(bytes32 paymentId => bool) public paid;
 ```
 
-Roles (OpenZeppelin `AccessControl`): `DEFAULT_ADMIN_ROLE` = the TimelockController (every setter, `unpause`, role changes); `GUARDIAN_ROLE` = the Guardian Safe (`pause` only); `OPERATOR_ROLE` = the Admin Safe (`pause` and `rescue`). The deployer holds no role.
+Every instruction is EIP-712 typed data with the domain `{ name: "QuantumAccount", version: "1", chainId: 196, verifyingContract: <the account> }`, so a signature works for one account on one chain. The 32-byte digest is the message the verifier checks. For each instruction the account checks, in this order: the deadline, the nonce, that the public key's hash is the stored one, and the signature. It then raises the nonce before doing anything else.
 
 ### 9.4 Interface
 
-This refines the sketch in product §4.2.2. Changes: a stock leg states the exact USDC it must raise (`usdcOut`), so the payer signs how a multi-stock payment is split; price freshness uses the router's stored maximum ages (§7.4), not a signed value; and every function returns its amounts.
-
 ```solidity
-enum DeliveryKind { USDC, STOCK }
-
-struct SpendLeg {
-    address token;      // USDC (cash) or a c-stock to sell
-    uint256 maxIn;      // max raw amount pulled from the payer; unused is returned
-    uint256 usdcOut;    // stock legs: exact USDC this leg must raise; cash legs: 0 (maxIn is used)
+struct Payment {
+    address token;      // the ERC-20 to send, or zero for OKB
+    address to;
+    uint256 amount;     // exactly what `to` is sent
+    uint256 fee;        // on top, in the same token
+    address feeTo;
+    bytes32 paymentId;  // used once per account
+    uint256 nonce;
+    uint256 deadline;
 }
 
-struct Delivery {
-    DeliveryKind kind;
-    address token;      // USDC or the c-stock to deliver
-    uint256 exactOut;   // exact raw amount the recipient receives
-    address recipient;
-    bytes32 memo;       // first 32 bytes of keccak256(paymentId || invoiceRef)
+struct Sale {
+    address stock;      // the token to sell
+    uint256 maxSold;    // the most of it that may leave: the price protection
+    address pool;       // signed, not trusted
+    address cash;       // what the pool pays, and what `to` and `feeTo` receive
+    address to;         // the account itself means "keep it"
+    uint256 amount;     // exactly what `to` gets
+    uint256 fee;        // also raised by the sale, in `cash`
+    address feeTo;
+    bytes32 paymentId;
+    uint256 nonce;
+    uint256 deadline;
 }
 
-struct PriceGuard {
-    uint16 bandBps;       // max execution gap vs reference per leg; <= maxLive/ClosedBandBps
-    bool   allowClosed;   // payer accepted after-hours pricing (enables closed rules)
-    uint16 twapBandBps;   // closed only: max spot-vs-TWAP gap
-    uint16 rateBandBps;   // stock-to-stock: max effective-rate gap vs reference rate
-    uint64 deadline;      // unix seconds; quote expiry
+enum Action { Sell, Buy, Wrap, Unwrap }
+
+struct Step {
+    Action action;
+    address pool;       // for Sell and Buy; signed, not trusted
+    address tokenIn;    // what the account gives
+    address tokenOut;   // what the account gets
+    uint256 amountIn;   // Sell, Wrap, Unwrap: exactly this. Buy: at most this. Zero: all this instruction has raised
+    uint256 amountOut;  // Buy: exactly this. The others: at least this
 }
 
-interface IPouchRouter {
-    function pay(bytes32 paymentId, SpendLeg[] calldata legs, Delivery calldata d,
-                 PriceGuard calldata g)
-        external returns (uint256[] memory spent, address feeToken, uint256 fee);
-
-    function swap(bytes32 paymentId, address fromToken, uint256 amountIn, address toToken,
-                  uint256 minOut, PriceGuard calldata g)
-        external returns (uint256 amountOut, uint256 feeUsdc);   // always USDC: a swap goes through USDC
-
-    function send(bytes32 paymentId, address token, uint256 rawAmount,
-                  address recipient, bytes32 memo) external returns (uint256 fee); // fee in `token`; payer pays rawAmount + fee
-
-    function paymentExecuted(bytes32 key) external view returns (bool);
-    function paymentKey(bytes32 paymentId, address recipient, address token, uint256 amount)
-        external pure returns (bytes32);   // keccak256(abi.encode(paymentId, recipient, token, amount))
-
-    // admin
-    function pause() external;                                  // guardian or admin
-    function unpause() external;                                // admin (timelock)
-    function rescue(address token, uint256 amount) external;    // admin Safe; to feeRecipient only
-    function setTokenConfig(address token, TokenConfig calldata c) external; // timelock
-    // ... setters for every timelocked parameter, each bounded by a hard-coded maximum
-
-    event PaymentExecuted(
-        bytes32 indexed paymentId, address indexed payer, address indexed recipient,
-        address[] spentTokens, uint256[] spentAmounts,
-        address deliveredToken, uint256 deliveredAmount,
-        address feeToken, uint256 fee, uint8 marketState, int256[] refPrices, bytes32 memo
-    );
+struct Conversion {
+    Step[] steps;       // carried out in order
+    address token;      // what `to` receives
+    address to;         // the account itself means "keep it"
+    uint256 amount;     // exactly what `to` gets; if kept, the least the account must gain
+    address feeToken;   // `token`, or for a swap the dollar in the middle
+    uint256 fee;        // once for the whole instruction
+    address feeTo;
+    bytes32 paymentId;
+    uint256 nonce;
+    uint256 deadline;
 }
+
+// QuantumAccount
+function pay(Payment p, bytes publicKey, bytes signature) external;
+function sellAndPay(Sale s, bytes publicKey, bytes signature) external;
+function convertAndPay(Conversion c, bytes publicKey, bytes signature) external;
+function setKeys(bytes32 newSignerHash, bytes32 newRecoveryHash, uint256 nonce, uint256 deadline, bytes publicKey, bytes signature) external;
+function cancelRecovery(uint256 nonce, uint256 deadline, bytes publicKey, bytes signature) external;
+function startRecovery(bytes32 newSignerHash, uint256 recoveryNonce, uint256 deadline, bytes publicKey, bytes signature) external;
+function finishRecovery() external;
+
+// QuantumAccountFactory
+function createAccount(bytes32 signerHash, bytes32 recoveryHash) returns (address);
+function createAndPay(bytes32 signerHash, bytes32 recoveryHash, Payment p, bytes publicKey, bytes signature) returns (address);
+function createAndSell(bytes32 signerHash, bytes32 recoveryHash, Sale s, bytes publicKey, bytes signature) returns (address);
+function createAndConvert(bytes32 signerHash, bytes32 recoveryHash, Conversion c, bytes publicKey, bytes signature) returns (address);
+function accountAddress(bytes32 signerHash, bytes32 recoveryHash) view returns (address);
 ```
 
-There is no `swapData` argument: router v1 builds every pool call itself (§8.7). The deployed interface is `contracts/src/interfaces/IPouchRouter.sol`; the ABI exported from it is `packages/shared/src/abi/pouchRouter.ts`. Rules the code adds to this section: at most 8 legs, no token twice; a cash leg has `usdcOut = 0`; a stock leg with `usdcOut = 0` (spent as is) is allowed only as the single leg of a payment delivering that same stock; a stock leg can't be the delivered stock and also be converted. `PaymentExecuted.marketState` is 0 (nothing converted), 1 (LIVE pricing) or 2 (CLOSED pricing); `refPrices` lists the reference read for each converted stock, in leg order, then the delivered stock.
+Events: `Paid(paymentId, token, to, amount, fee, feeTo, nonce)`, once per instruction; `Sold(paymentId, stock, pool, sold)` for `sellAndPay`; `Converted(paymentId, tokenIn, via, tokenOut, amountIn, amountOut)` for each step of `convertAndPay`, where `via` is the pool or wrapper; `FeePaid(paymentId, token, to, amount)` when the fee is in another token than the payment, in which case `Paid` shows a fee of zero; `KeysSet`, `RecoveryStarted`, `RecoveryCancelled`, `AccountCreated`. Anyone may call these functions; only the signature gives them effect.
 
-### 9.5 `pay()` step by step
+**`sellAndPay` step by step**
 
 ```text
- 1. nonReentrant, whenNotPaused
- 2. key = paymentKey(paymentId, d.recipient, d.token, d.exactOut)
-    require(!paymentExecuted[key])                  -> PaymentAlreadyExecuted(paymentId)
-    paymentExecuted[key] = true                     (effect before any interaction)
- 3. require(block.timestamp <= g.deadline)          -> QuoteExpired
- 4. validate recipient: not zero, not this router, not an allowlisted token, not USDC,
-    not a configured pool                           -> InvalidRecipient
-    validate d.token is USDC or allowed             -> TokenNotAllowed
-    validate g.bandBps and g.rateBandBps <= (g.allowClosed ? maxClosedBandBps : maxLiveBandBps)
-                                                    -> BandTooWide
- 5. snapshot router balances of every token in legs and d.token
- 6. pull legs: IERC20(leg.token).transferFrom(msg.sender, router, leg.maxIn)
- 7. if any stock leg or a stock delivery: checkSequencer()
- 8. for each stock leg:
-      checkOracle(token, g)  -> answer>0, age <= (g.allowClosed ? closedMaxAge : liveMaxAge), registry not paused
-      if g.allowClosed: checkTwap(pool, g.twapBandBps)
-      rawIn = aeroExactOutput(pool, sell token -> USDC, leg.usdcOut, maxIn = leg.maxIn)
-      require(execPrice(leg.usdcOut, rawIn) within g.bandBps of ref)   -> PriceOutOfBand
-      require(leg.usdcOut <= maxLegUsdc)                                -> LegTooLarge
- 9. usdcAvailable = sum(cash legs maxIn) + sum(stock legs usdcOut)
-10. fee (L3, §9.5a): if USDC is delivered or any leg converts:
-      feeToken = USDC; fee = ceil(usdcBase * feeBps / 10_000)
-    else (a stock delivered from the same stock, nothing converted):
-      feeToken = d.token; fee = ceil(d.exactOut * feeBps / 10_000)
-11. if d.kind == STOCK and d.token not among spent tokens:
-      checkOracle(d.token, g); [checkTwap]
-      usdcIn = aeroExactOutput(pool(d.token), USDC -> d.token, d.exactOut,
-                               maxIn = floor(usdcAvailable * 10_000 / (10_000 + feeBps)))
-      fee = ceil(usdcIn * feeBps / 10_000)            (the step-10 fee base for this case is usdcIn)
-      require(execPrice within band); if stock->stock: require(effective rate within g.rateBandBps)
-12. require(what is left covers d.exactOut + fee in feeToken) -> InsufficientInput
-13. IERC20(feeToken).transfer(feeRecipient, fee)   (stocks: transferWithMemo, memo = paymentId)
-14. deliver: USDC.transfer(recipient, exactOut) or IB20(d.token).transferWithMemo(recipient, exactOut, memo)
-15. refund: for each token, transfer (balance - snapshot) back to msg.sender
-16. assert balances == snapshot for every touched token        -> InvariantBroken
-17. emit PaymentExecuted(...)
+ 1. check deadline, nonce, key and signature; raise the nonce
+ 2. amount and maxSold above zero; stock != cash; `to` and `feeTo` are usable addresses
+ 3. mark paymentId as paid                               -> AlreadyPaid
+ 4. note the account's stock and cash balances
+ 5. remember pool, stock and maxSold for this transaction (transient storage)
+ 6. pool.swap(exact output = amount + fee)
+      callback: only that pool, only once                -> UnexpectedCallback
+                asks for more than maxSold               -> TooMuchStock
+                pay the pool in stock
+ 7. cash balance grew by at least amount + fee           -> TooLittleCash
+ 8. emit Sold and Paid; send `amount` to `to` and `fee` to `feeTo`
 ```
 
-**Aero exact-output, done by the router directly on the pool:**
+Whatever the pool does, it can take at most `maxSold`, once, and the whole transaction is undone unless the promised cash arrived. Cash the account already held never pays for a sale.
 
-```solidity
-// selling stock for USDC: USDC is token0, so zeroForOne = false; negative amount = exact output
-(int256 a0, int256 a1) = IAeroPool(pool).swap(
-    address(this), false, -int256(usdcOut), MAX_SQRT_RATIO - 1, ""   // the Uniswap v3 constant, no library
-);
-// callback: uniswapV3SwapCallback(a0, a1, data)
-//   require(msg.sender == expectedPool && IAeroFactory(AERO_FACTORY).isPool(msg.sender)), set in transient storage
-//   and cleared after the swap; a second callback in one swap reverts
-//   require(uint256(a1) <= maxIn)              -> MaxInExceeded
-//   IERC20(stock).transfer(msg.sender, uint256(a1))
-// after: the USDC the router actually received (balance delta) must be >= usdcOut   // partial fill reverts
-```
+**What the balance check can't tell.** It sees that the cash arrived, not who sent it. A dishonest pool that also held someone else's signed, undelivered payment to this account could deliver that payment in the middle of the trade and count it as its own. The loss is still capped at the signed maximum, and Uniswap's own pools can't do this. So the wallet offers only the pools on the reviewed list (§8.1) and never takes a pool address from a server or a link.
 
-Calling the pool directly (instead of the Aero SwapRouter) means: no allowance to a third-party router; the only B20 executor that moves stock is PouchRouter itself; and the callback check pins exactly which pool can pull funds.
+**Buying** is the same instruction with the sides swapped: `stock` is the dollar being spent, `cash` is the wrapped stock being bought, `to` is the account itself, and the fee is taken in the stock bought.
 
-`swap()` follows the same pattern with exact-input legs and `minOut`. `send()` pulls `rawAmount + fee` and delivers `rawAmount` (`transferWithMemo` for stocks, `transfer` for USDC) with no oracle or band checks, because nothing is converted; the fee goes to `feeRecipient` in the same token.
+### 9.5 The Pouch fee (L3)
 
-### 9.5a The Pouch fee (L3)
+The fee is 0.5% (`feeBps = 50`) on every outgoing transaction. Receiving is free. For sends and payments it is **added on top**, so a request for $200 delivers exactly $200 and costs the payer $201.
 
-The fee is 0.5% (`feeBps = 50`) on every outgoing transaction made through Pouch. Receiving is free. It is always **added on top** for the payer, so a request for $200 delivers exactly $200 and costs the payer $201.
-
-| Action | Fee token | `base` (raw amount the fee is computed on) |
+| Action | Fee token | What the fee is computed on |
 |---|---|---|
-| Send / pay in cash (USDC → USDC) | USDC | USDC delivered |
-| Send / pay a stock as is (no conversion) | That stock | Stock delivered |
-| Pay cash by selling stock | USDC | USDC delivered |
-| Pay a stock by spending cash or another stock | USDC | USDC used to buy the delivered stock |
-| Buy (USDC → stock) | USDC | USDC spent on the stock (`amountIn`); the fee is pulled on top, so the approval is `amountIn + fee` |
-| Sell (stock → USDC) | USDC | USDC received; the fee is taken out of the proceeds, and the preview shows the net |
-| Swap (stock → stock) | USDC | The intermediate USDC, charged once |
-| Pay, with stock legs raising more cash than the payment uses | USDC | On top of the payment's own fee: the cash raised from stock and returned to the payer (beyond unused cash-leg cash) pays the fee too, like a Sell. Unused cash from cash legs comes back fee-free. Quotes size stock legs to what is needed, so this is normally a few cents of slack (security review, 11 Dec 2026) |
+| Send / pay in cash | The dollar sent | Dollars delivered |
+| Send / pay a stock as is | That stock | Stock delivered |
+| Pay cash by selling stock | The dollar the pool pays | Dollars delivered |
+| Sell (keep the cash) | The dollar the pool pays | Dollars kept |
+| Buy, or pay a stock by spending cash | The stock bought | Stock delivered |
+| Swap (stock → stock) | The dollar in the middle | That dollar amount, charged once |
+| Pay from several sources | The token delivered | What is delivered, charged once |
+| Wrap or unwrap, nothing else | None | Nothing leaves the account |
 
-Rules:
-- `fee = ceil(base × feeBps / 10_000)`. Rounded up, so a nonzero transaction always pays at least 1 raw unit. On a 1-raw-unit stock send the fee is 1 raw unit (an effective 100%). Pouch therefore sets a **minimum send** of $0.01 equivalent and blocks smaller sends in the UI.
-- The fee rate is read from the router (`feeBps`) and shown before signing (§10.8). It can only change through the 48-hour timelock, and never above 1.00%.
-- Fees in c-stocks accumulate in the treasury Safe. They follow the same rules as any holding: multipliers, issuer policy and pauses. The treasury address must pass each stock's receiver policy; this is checked when the treasury is configured.
-- A user who sends tokens from their own wallet app, outside Pouch, pays no Pouch fee. Pouch can only charge transactions that go through the router.
+- `fee = ceil(base × 50 / 10_000)`: rounded up, by at most one raw unit.
+- **The contract doesn't set the fee; the user signs it.** The relayer refuses to deliver a payment whose fee is below 0.5% or goes to another address. Someone who delivers their own payment another way pays no fee, which is their right.
+- **Minimum send:** $0.01 equivalent; minimum conversion: $1.00.
 
-### 9.6 Errors
+### 9.6 Wrapping, swaps and several sources: `convertAndPay`
 
-| Error | When |
+**Decided 30 December 2026 (plan 1.6.1).** One signed instruction holds a short list of **typed** steps and ends in one payment. There is no open-ended "call anything" step: a user could not be shown honestly what such a step does.
+
+| Step | What it does | What bounds it |
+|---|---|---|
+| **Sell** | Sells exactly `amountIn` in a pool, for at least `amountOut` | The pool's callback can collect `amountIn`, once |
+| **Buy** | Buys exactly `amountOut` in a pool, for at most `amountIn` | The same |
+| **Wrap** | Turns a plain xStock into its wrapped form | An approval for exactly `amountIn`, set back to zero in the same step |
+| **Unwrap** | Turns a wrapped xStock into its plain form | It only burns the wrapper's own token |
+
+The payment at the end is the transfer. There is exactly one, with one fee, one payment ID, one nonce and one deadline.
+
+```text
+ 1. check deadline, nonce, key and signature; raise the nonce; take the lock
+ 2. amount above zero; `to` and `feeTo` are usable addresses; mark paymentId as paid
+ 3. note what the account holds of each token a step will spend "all raised" of
+ 4. for each step: amountOut above zero; run it
+      the account's tokenOut grew by at least amountOut  -> TooLittleCash
+      emit Converted
+ 5. if the account keeps the result: `token` grew by at least `amount`, after the fee -> TooLittleCash
+ 6. emit Paid; send `amount` to `to` and `fee` to `feeTo`
+```
+
+**"All raised so far"** (`amountIn = 0`) is what lets steps follow each other without leaving money in between: the second step of a swap sells whatever the first one brought in, less the fee if the fee is in that token. It never includes what the account held before the instruction, so a swap can't sweep up someone's cash.
+
+**How the wallet uses it**
+
+| Action | Steps |
 |---|---|
-| `PaymentAlreadyExecuted(bytes32)` | `paymentId` reused |
-| `QuoteExpired()` | Past `deadline` |
-| `InvalidRecipient(address)` | Zero, router, token, pool |
-| `TokenNotAllowed(address)` / `NotConvertible(address)` | Not on the allowlist / no feed or pool |
-| `SequencerDown()` / `GracePeriodNotOver()` | Sequencer feed check |
-| `StalePrice(address)` / `BadPrice(address)` / `OraclePaused(address)` | Feed checks |
-| `TwapDeviation(address)` | Closed rules: spot too far from TWAP |
-| `PriceOutOfBand(address, uint256 execE8, uint256 refE8)` | Fill outside the band |
-| `RateOutOfBand()` | Stock-to-stock effective rate outside `rateBandBps` |
-| `MaxInExceeded(address)` | Exact-output needed more than the signed `maxIn` |
-| `MinOutNotMet()` | Exact-input produced less than `minOut` |
-| `LegTooLarge(address)` | Above the per-leg value cap |
-| `BandTooWide()` | Signed band above the configured maximum |
-| `InsufficientInput()` | Legs don't cover delivery + fee |
-| `InvariantBroken(address)` | Router balance changed (should be unreachable) |
-| `Paused()` | Guardian pause |
-| `InvalidLeg()` | Empty or more than 8 legs, a token twice, a cash leg with `usdcOut`, an inconsistent as-is leg |
-| `InvalidAmount()` | Zero amount, or a value too large to sign |
-| `PartialFill(address pool)` | A pool filled less than asked, or never called back |
-| `UnexpectedCallback()` | A swap callback from anything but the pool the router is swapping on, or twice |
-| `InvalidConfig()` / `AboveCeiling()` | Admin: inconsistent token config / a value above a hard ceiling |
-| `PolicyRejects(address token, address account)` | Admin: the router or fee recipient fails a stock's transfer policy |
+| Swap a whole holding | Sell stock → dollar; sell all of it → the other stock; keep |
+| Pay someone an exact amount of another stock | Buy the dollars from the stock; buy the exact amount of the other stock; pay |
+| The two stocks use different dollars | One more step in the USDG/USDC pool |
+| $30 of cash, the rest from two stocks | Buy the missing dollars from each stock; pay the total |
+| Spend a plain xStock | Wrap; then any of the above |
 
-B20 and USDC errors (`PolicyForbids`, `ContractPaused`, `InvalidReceiver`, `InsufficientBalance`, Circle's blacklist revert) bubble up unchanged; the wallet maps them to plain-language messages (product §5.5).
+**Rules for the wallet.** Every step's `amountOut` is a real minimum worked out from a reference price, also in the middle of a route: a payment to someone else may be covered by cash the account already holds, so the contract can't tell that a step in the middle sold too cheaply. In an exact payment, dollars bought for a later step and not needed stay in the account as cash, so the margin on them is kept small.
 
-### 9.7 Administration
+**Several sources and gas.** The contract sets no limit on the number of steps; each extra step adds roughly 75,000 to 160,000 gas and 192 bytes. The relayer's cap of 1,500,000 gas is the practical limit, and leaves plenty of room (§9.8).
 
-| Change | Who | Delay | Bounded by |
-|---|---|---|---|
-| Pause new payments | Guardian Safe or admin | Immediate | Nothing to withdraw: the router holds no funds |
-| Unpause | Admin via timelock | 48 h. **Decision (plan 1.2.7):** no faster unpause path at launch; a false-alarm pause costs 48 hours of conversions, while sends from users' own wallets keep working | n/a |
-| Add/remove token, feed, pool, per-leg cap | Admin via timelock | 48 h | Removal can also be done by pause + timelock |
-| Fee rate | Admin via timelock | 48 h | Hard-coded max 1.00% |
-| Band maxima, max ages, TWAP window | Admin via timelock | 48 h | Hard-coded ceilings: live band ≤ 5%, closed band ≤ 15%, TWAP band ≤ 5% (decision, plan 1.2.3), max age ≤ 7 days, TWAP window 300–3,600 s |
-| Cash leg cap (`maxCashUsdc`), per-stock leg cap (`maxLegUsdc`) | Admin via timelock | 48 h | Above zero; hard ceiling $1,000,000 per leg (`LEG_CAP_CEILING_USDC`). The cash cap counts everything a call pulls, fee included |
-| `rescue(token, amount)` | Admin Safe | Immediate | Sends only to `feeRecipient`; Pouch then returns funds to the sender offchain |
+**Left before launch:** the review in plan Phase 1.8, then the code is frozen.
 
-Every scheduled change emits `CallScheduled` from the timelock. The indexer watches it, and the wallet shows a banner ("Pouch will change its NVDA price source on 12 Dec") during the delay.
+Left out on purpose: `isValidSignature` (ERC-1271). It would let an account sign for other apps, and with that sign approvals that drain it.
+
+**If a later version is ever needed:** a new factory is deployed, the wallet creates the user's new address from the same keys, and the user signs one payment per asset to move. Old accounts keep working for as long as X Layer does.
+
+### 9.7 The owner's two wallets
+
+There is no admin key. The owner holds two ordinary wallets:
+
+| Wallet | Holds | If it is stolen |
+|---|---|---|
+| **Fee wallet** (`FEE_TO`) | Pouch's fee income, in dollars and stocks. Its address is public; its key stays off every server | The fees in it are lost. Users are not affected. The address is changed in the Worker's settings |
+| **Relayer wallet** (`RELAYER_PRIVATE_KEY`) | A little OKB, topped up as needed | The OKB in it is lost and payments pause until it is replaced. Users' money can't be touched |
+
+Moving the fee wallet itself to a Pouch account, so that it is quantum-safe too, is possible and recommended once the contracts are live.
 
 ### 9.8 Gas
 
-Measured with `base-forge` on a Base mainnet fork on 11 Dec 2026 (T12, `contracts/test/fork/RouterFlows.fork.t.sol`, `contracts/snapshots/`). Figures include cold storage and account access, as a first transaction would. They were taken at 10,000 optimizer runs; the router now compiles at 200 runs (§17.2, contract size), which adds about 0.15–0.25% to each:
+Measured on 30 December 2026 by running the compiled contracts with real signatures against X Layer mainnet's state (`npm run test:live`). These figures are the work inside the call; the transaction adds 21,000 gas and its calldata: 5.7 KB for a payment, 6.8 KB for the five-step one.
 
-| Action | Gas (inside the userOp) |
+| Action | Gas inside the call |
 |---|---|
-| `send()` with a stock (`transferFrom` + `transferWithMemo`, fee in the stock) | 171k |
-| `pay()` one stock leg → USDC delivery | 525k (pull, sequencer + feed + registry reads, pool swap, fee, delivery, refund, invariant) |
-| `pay()` stock → stock | 724k |
-| `swap()` Buy / Sell / stock → stock | 384k / 497k / 387k (the last measured warm, after a sell in the same test) |
-| ERC-4337 overhead (smart wallet validation with a passkey, P-256 precompile) | ~100–150k |
+| Pay from an existing account | 59,000 |
+| Create the account and pay | 237,000 |
+| Create the account, sell stock and pay | 300,000–311,000 |
+| Create the account and buy stock | 336,000–339,000 |
+| Wrap a plain xStock, from an existing account | 150,000 |
+| Create the account, wrap a plain xStock, sell it and pay | 413,000 |
+| Create the account and swap, two pools | 420,000 |
+| Create the account and swap across two dollars, three pools | 576,000 |
+| Create the account and pay from cash and three stocks, five steps | 601,000 |
+| Start recovery (SLH-DSA) | 106,000 |
 
-At Base's 0.005 gwei minimum base fee, 600k gas costs about 3 × 10⁻⁶ ETH (well under one cent) plus a small L1 data fee. The user pays this (L8, §10.6).
+### 9.9 Errors and deployment
 
-### 9.9 Deployment
+| Error | When |
+|---|---|
+| `Expired`, `WrongNonce(expected)`, `WrongKey`, `BadSignature` | The instruction can't be accepted |
+| `AlreadyPaid(paymentId)` | This payment has been made |
+| `InvalidRecipient`, `InvalidAmount`, `SameToken` | The instruction makes no sense |
+| `TooMuchStock(asked, max)`, `TooLittleCash(received, needed)`, `UnexpectedCallback` | A pool or wrapper didn't keep to the signed terms. The names say stock and cash, but in a conversion they cover any token |
+| `ReentrancyGuardReentrantCall` | Something tried to run a second instruction inside the first |
+| `OkbTransferFailed` | An OKB recipient refused it |
+| `NoRecoveryKey`, `NoPendingRecovery`, `RecoveryNotReady(readyAt)`, `InvalidKeyHash`, `AlreadyInitialized` | Keys and recovery |
 
-- Deterministic address with **CreateX** (`0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed`), so the address is known before deployment and is the same on Sepolia for testing.
-- Verified on Basescan and Sourcify at deployment, with the exact compiler settings committed.
-- Deploy script steps: deploy timelock → deploy router with the timelock as owner → schedule initial token config (or set it in the constructor for the first deployment, then hand over) → transfer guardian role → verify → record addresses in the SDK.
-- **Launch configuration (L1):** the production code with a smaller allowlist (the Tier 1 stocks), low per-leg caps and low daily limits. Caps are raised through the timelock as the router builds a clean record.
+Token errors (paused, blocked, not enough balance) come through unchanged; the wallet turns all of them into plain words (product §5.5).
+
+**Deployment** is one transaction from any wallet (`contracts/script/Deploy.s.sol`), followed by verifying the source on OKLink. `npm run abi:export` writes the ABI and the expected addresses into `packages/shared`; the deployed address must equal the exported one.
 
 ---
 
-## 10. Wallets, addresses and signing
+## 10. Keys, addresses and signing
 
-### 10.1 Wallet types
+### 10.1 One kind of account
 
-| | Coinbase smart wallet (passkey) | CDP Embedded Wallet (email / Google) | External wallet |
+Every Pouch user has a `QuantumAccount`. Pouch doesn't connect other wallets: an ordinary wallet's key could still move the money, which would defeat the purpose. People bring what they hold in another wallet by **sending** it to their Pouch address.
+
+| Key | Scheme | Where it lives | What it can do |
 |---|---|---|---|
-| Package | `@base-org/account` 2.6.0 (docs now under "Coinbase Wallet SDK" on CDP) | `@coinbase/cdp-react` / `cdp-hooks` / `cdp-core` / `cdp-wagmi` 0.0.135 | wagmi connectors (Coinbase Wallet app, MetaMask, Rabby, WalletConnect) |
-| Account type | ERC-4337 smart account (Coinbase Smart Wallet), EntryPoint **v0.6** | **Decision:** `createOnLogin: "smart"`: an ERC-4337 smart account owned by an embedded EOA | Usually an EOA; sometimes a smart account |
-| Key | Passkey (P-256, WebAuthn) created on **keys.coinbase.com** | Key generated and used inside a TEE (AWS Nitro Enclaves); the device holds a P-256 "Temporary Wallet Secret" that authorises requests | User's own |
-| Signing UI | Coinbase popup (keys.coinbase.com), with Coinbase's own transaction preview | Pouch's own UI (no built-in preview) | The wallet's own UI |
-| Batching (EIP-5792) | Yes, atomic | Yes (`useSendUserOperation` with several calls; they revert together) | Depends; fallback to sequential |
-| Who pays gas (L8) | The user: ETH in the smart wallet, or USDC if a paymaster that accepts USDC is confirmed for EntryPoint v0.6 (§10.6) | The user: same as the Coinbase smart wallet (§10.6, T9) | The user, in ETH, through their own wallet |
-| Who can restrict what it signs | Nobody but the user | Pouch, through the CDP Policy Engine (project level) | Nobody but the user |
-| Recovery | Synced passkeys; extra passkey owners; a user-generated recovery phrase added as an onchain owner | Re-authenticate with the linked login; MFA; private-key export | The wallet's own |
+| **Everyday key** | ML-DSA-65 | On the device, sealed; rebuilt for one signature at a time | Pay, sell, replace the keys, cancel a recovery |
+| **Recovery key** | SLH-DSA-SHA2-128s | Nowhere but the recovery code the user keeps | Start replacing the everyday key, with a 3-day delay |
 
-### 10.2 How a user gets an address
+### 10.2 How a user gets an account
 
-Pouch never creates or stores keys; it gets the address from the wallet provider.
+1. The app makes 48 random bytes for the recovery key and works out its hash.
+2. The everyday key comes from 32 secret bytes, in one of two ways:
+   - **Passkey:** the WebAuthn **PRF** extension gives the same 32 bytes every time the passkey is used on this domain. They go through HKDF-SHA-256 with a fixed label before use. Nothing secret is stored. The recovery key's hash travels in the passkey's user ID, so a synced passkey alone finds the account on a new device.
+   - **Password:** 32 random bytes, encrypted with AES-256-GCM under a key made from the password (PBKDF2-SHA-256, 600,000 rounds). The sealed form is kept in the browser.
+3. The address is computed from the two hashes and the factory's address. It can receive money straight away; the first payment creates the contract.
+4. The recovery code (24 groups of four characters) is shown once, with the address, to download or write down.
 
-**Coinbase smart wallet**
-1. The user taps "Create wallet with a passkey". The SDK opens the keys.coinbase.com popup, which creates a passkey there.
-2. The address is **counterfactual**: `factory.getAddress(initialOwners, nonce)`. Factory v1.1 `0xBA5ED110eFDBa3D005bfC882d75358ACBbB85842` (v1 `0x0BA5ED0c6AA8c49038F819E587E2633c4A9F428a`).
-3. The address can receive funds immediately. The contract is **deployed on the first userOp** (its `initCode` calls `createAccount`). Pouch shows the address before deployment; nothing needs to happen for receiving.
-4. The address depends on the **initial owners and the factory version**. Adding or removing owners later does not change it.
-5. The factory and implementation exist at the same addresses on many chains, so the same wallet *can* in principle be deployed on another chain with the same initial owners, which is how a wrong-network deposit could be recovered (product §15 item 13). ⚠ Not tested.
+The key exists in memory only while it signs, and its seed is overwritten afterwards. **A password account's sealed key exists only in that browser**: clearing the browser's data without the recovery code loses the account, so the app MUST say so and offer the recovery file again.
 
-**CDP Embedded Wallet**
-1. The user signs in by email OTP (6 digits, 10-minute expiry) or Google OAuth. **SMS OTP is disabled** (SIM-swap risk).
-2. CDP creates an EOA in its TEE and, because of `createOnLogin: "smart"`, a smart account owned by that EOA. **The smart account address is the user's Pouch address.** The EOA address is never shown or used to receive.
-3. The same login on another device (up to 5 devices) reaches the same wallet.
-4. The smart account is deployed on its first userOp.
+An address MUST NOT be shown as somewhere to send money before the factory is live on mainnet, and an address made for an earlier contract version is never shown.
 
-**External wallet**: the connected account's address. Pouch detects whether it is a smart account (has code and matches a known implementation) to choose batching and gas behaviour.
+### 10.3 Where the code is
 
-**Onboarding choice (L5).** The first screen offers two paths: **"I already have a wallet"** (connect a Coinbase smart wallet / Base App, or an external wallet that already holds c-stocks) and **"Create a new wallet"** (CDP Embedded Wallet, then add money and buy). Both end with the same Pouch home screen. **Pouch MUST NOT offer to import a recovery phrase or private key, and MUST NOT have any field that accepts one.** Connecting gives the same result without Pouch ever touching a key. Users who hold c-stocks in the Coinbase app (custodial) can't connect it; they withdraw the stocks to their Pouch address instead.
-
-**Pitfall:** a smart account and its owner EOA are different addresses. Pouch MUST show and register only the smart account address, and warn if the user pastes the owner address as a recipient for themselves.
-
-### 10.3 Integration code
-
-```ts
-// Coinbase smart wallet via wagmi
-import { baseAccount } from "wagmi/connectors";
-baseAccount({ appName: "Pouch", appLogoUrl: "https://usepouch.xyz/icon.png" });
-
-// or directly
-import { createBaseAccountSDK } from "@base-org/account";
-const sdk = createBaseAccountSDK({ appName: "Pouch", appChainIds: [8453] });
-const provider = sdk.getProvider(); // EIP-1193
-
-// CDP Embedded Wallet
-<CDPReactProvider config={{
-  projectId: CDP_PROJECT_ID,
-  ethereum: { createOnLogin: "smart" },
-  appName: "Pouch",
-}} />
-```
-
-Constraints:
-- The Coinbase popup needs `Cross-Origin-Opener-Policy: same-origin-allow-popups` (or `unsafe-none`); `same-origin` breaks it. The popup must open **directly from a user tap**: no `await` between the tap and the wallet request, so the quote must already be fetched when the Confirm button is shown.
-- ⚠ The popup flow inside an **installed iOS PWA** (standalone display mode) is unverified and must be tested on a device early (§19).
-- CDP requires every Pouch domain to be on the project's allowlist (max 50 domains).
+`apps/web/src/lib/vault.ts` (keys), `packages/shared/src/quantum.ts` (typed data, addresses and signing), `apps/web/src/lib/relay.ts` (preparing, sending and confirming).
 
 ### 10.4 Signing in to Pouch (session)
 
-Pouch's backend needs to know which address a user controls (for settings, requests, names, push), separately from transaction signing.
+Most of the wallet needs no session: balances and payments come straight from X Layer. Settings that sync, requests, names and push do.
 
-- **Sign-In with Ethereum (EIP-4361)** via `wallet_connect` with the `signInWithEthereum` capability `{ nonce, chainId: "0x2105" }`, falling back to `personal_sign` of a SIWE message.
-- The server issues a single-use nonce (5-minute TTL), verifies the signature with viem's `verifyMessage` on a Base public client (this handles **ERC-6492** for smart wallets that are not deployed yet and **ERC-1271** for deployed ones), then issues an HTTP-only, `SameSite=Strict` session cookie (7-day rolling, revocable).
-- A session lets the user read their own data and create requests; **it can never move funds**.
+- The server issues a single-use nonce (5 minutes). The account signs `SignIn(address account, bytes32 nonce, uint64 issuedAt)` with the everyday key.
+- The server checks that the public key's hash and the recovery hash give the account's address (or, once the account exists, that the hash equals `signerHash()`), then checks the signature with a read-only call to X Layer's ML-DSA verifier.
+- It issues an HTTP-only, `SameSite=Strict` session cookie (7-day rolling, revocable). A session **can never move funds**.
 
-### 10.5 Batching (EIP-5792)
+### 10.5 One confirmation
 
-Every user action is one `wallet_sendCalls`:
+Every action is one signed instruction and one transaction, however many steps it has. There is nothing to approve first and no second transaction that could fail.
 
-```ts
-const { id } = await sendCalls(walletClient, {
-  account,
-  chain: base,
-  forceAtomic: true,
-  calls: [
-    { to: AAPLc, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [ROUTER, maxIn] }) },
-    { to: ROUTER, data: payCalldata },
-  ],
-  capabilities: {
-    // paymasterService only when the user pays gas in USDC (§10.6); omitted when paying in ETH
-    dataSuffix: { value: BUILDER_CODE_SUFFIX, optional: true },        // ERC-8021 (§10.7)
-  },
-});
-const status = await waitForCallsStatus(walletClient, { id });     // 200 = confirmed
-```
+### 10.6 Network fees: Pouch pays (L8)
 
-- `wallet_getCapabilities` first: `atomic` must be `"supported"` or `"ready"`; otherwise use the sequential fallback (`experimental_fallback`) and the approval-reset rule (§5.4).
-- Status codes from `wallet_getCallsStatus`: 100 pending, 200 confirmed, 400 offchain failure (not retried), 500 reverted, 600 partially reverted (must never happen with `atomicRequired`; treat as an incident).
-- Error codes: 4001 user rejected, 4100 unauthorised, 5700 unsupported capability, 5710 unsupported chain, 5720 duplicate ID, 5730 unknown bundle, 5740 bundle too large, 5750 upgrade rejected, 5760 atomicity not supported.
+1. The wallet sends the signed instruction to `POST /v1/relay/pay` or `/v1/relay/sell`.
+2. The relayer checks the token list, the fee and its recipient, then simulates the exact call, signature check included.
+3. It sends the transaction from its own wallet and returns the hash. The first payment goes through the factory, which creates the account.
 
-### 10.6 Gas: users pay (L8)
+The relayer refuses what would fail, what costs more than 1,500,000 gas, and more than 10 payments a minute from one address. **If it is down or refuses, the money is safe and the signed instruction simply expires.** Anyone with a little OKB can deliver the same instruction; a self-serve way to do that is planned (plan Stage 13).
 
-Pouch sponsors no gas at launch. Every user pays the network fee for their own transactions. On Base this is usually well under one cent (§9.8), but **a wallet with no ETH and no usable USDC can't move anything**, including its stocks. The wallet design has to deal with this.
+### 10.7 Attribution
 
-**How each wallet pays**
+The relayer can add a tag to a transaction's calldata for analytics if X Layer or the hackathon asks for one. The contracts ignore trailing calldata. Nothing depends on it.
 
-| Wallet | Pays in | How |
-|---|---|---|
-| External EOA (MetaMask, Rabby, Coinbase Wallet extension…) | ETH | The wallet itself; Pouch only sends the transaction request |
-| Coinbase smart wallet / Base App (EntryPoint v0.6) | ETH held by the smart wallet; USDC only if the Coinbase wallet offers it itself, or a v0.6 USDC paymaster is confirmed | The userOp's prefund comes from the account's ETH. ⚠ Whether the Coinbase popup offers paying gas in USDC itself is unverified (T15) |
-| CDP Embedded Wallet smart account | ETH held by the smart account; USDC as below | Sent through the CDP bundler with no paymaster, so the account pays its own prefund. The account's EntryPoint version decides which USDC paymaster can work (T9) |
+### 10.8 What you see is what you sign
 
-**Paying gas in USDC (preferred for new users).** Most new users hold USDC, not ETH, so USDC gas matters most:
-
-| Option | Works with | Cost to the user | Cost to Pouch | Status |
-|---|---|---|---|---|
-| **CDP Paymaster, ERC-20 mode** | EntryPoint v0.6 smart accounts (Coinbase smart wallet, likely CDP embedded) | Gas in USDC | ⚠ Unknown whether the developer is billed | ⚠ Earlier research found an ERC-20 paymaster contract `0x2FAEB0760D4230Ef2aC21496Bb4F0b47D634FD4c`, context `{ erc20: USDC }`, `pm_getAcceptedPaymentTokens`. A second check of the CDP docs on 10 Dec 2026 did not find it documented. **Must be confirmed before use (T15)** |
-| **Circle Paymaster** | EntryPoint **v0.7 / v0.8** smart accounts and **EIP-7702** EOAs. **Not** the Coinbase smart wallet (v0.6) | Gas + **10%**, in USDC | Nothing; no account or API key | Confirmed in Circle's docs. Base addresses: v0.7 `0x6C973eBe80dCD8660841D4356bf15c32460271C9`, v0.8 `0x0578cFB241215b77442a541325d6A4E6dFE700Ec`. Needs a USDC allowance to the paymaster (Circle's quickstart uses an EIP-2612 permit) |
-
-**Decision.** The wallet picks the gas method per transaction:
-1. If the account holds enough ETH for the estimated gas plus 50% headroom → pay in ETH (no paymaster).
-2. Else, if the account holds enough USDC and a confirmed USDC paymaster supports its EntryPoint → pay in USDC. The approval to the paymaster is a **capped** `approve` (enough for the next few transactions, never unlimited), batched into the same userOp, and shown on the confirm screen.
-3. Else → block before signing with "You need a little ETH or USDC on Base to pay the network fee (usually less than $0.01)", and offer Add money (§12, product §5.3).
-
-**What the wallet MUST show.** The estimated network fee in the user's currency, separately from the Pouch fee, on every confirm screen. After "Add money", it recommends keeping about $1 of ETH or USDC for fees.
-
-**Stocks-only wallets.** A user who has received only c-stocks, with no ETH or USDC, can't sell or send them until they add a small amount of ETH or USDC. The wallet detects this on the home screen and says so plainly.
-
-**Paymaster proxy.** When a USDC paymaster is used, the client still never sees a provider key (R24). Pouch's backend proxies paymaster calls and forwards only `pm_getPaymasterStubData` / `pm_getPaymasterData` for userOps whose calls target the router, USDC, allowlisted c-stocks or the paymaster approval.
-
-**Later option: sponsor and recover through the fee.** CDP sponsorship costs gas × 1.07, billed monthly to the owner's CDP account (credits of up to $15,000 can be applied for). At 0.5%, the Pouch fee on any transaction above about $1 is larger than the gas it would sponsor. Sponsorship would therefore pay for itself, but it needs a payment method on the CDP account and a cap. It is not used at launch (L8).
-
-### 10.7 Builder Code (ERC-8021)
-
-- Pouch registers a Builder Code at dashboard.base.org (Settings → Project Settings → Builder Code), e.g. `bc_xxxxxxxx`. Codes can't be transferred or reclaimed.
-- Suffix format (schema 0): `codes(ASCII, comma-separated) ‖ codesLength(1 byte) ‖ 0x00 ‖ 0x80218021802180218021802180218021`. Example for code "baseapp": `0x62617365617070070080218021802180218021802180218021` ("baseapp" ‖ 0x07 ‖ 0x00 ‖ marker; checked against `ox/erc8021` on 11 Dec 2026). Several codes share one suffix, comma-separated, Pouch's first.
-- Built with `Attribution.toDataSuffix({ codes: [BUILDER_CODE] })` from `ox/erc8021`.
-- Attached via the EIP-5792 `dataSuffix` capability (`optional: true`); for smart wallets the suffix goes at the end of `userOp.callData`. For external EOAs, pass `dataSuffix` on each wagmi `writeContract`/`sendTransaction` call (wagmi ignores a config-level suffix for connected wallets).
-- Contracts ignore the suffix; it costs 16 gas per non-zero byte.
-- Verify: the last 16 bytes of the transaction's calldata (or `userOp.callData`) are `0x8021…8021`. The indexer checks this on every `PaymentExecuted` and reports the attribution rate.
-- Builder Codes are for attribution and analytics only; Base warns not to build payouts on the onchain registry.
-
-### 10.8 What you see is what you sign: the transaction decoder
-
-The wallet's confirm screen is generated **only** from the calls it is about to send:
-
-1. Decode every call with the known ABIs (router, ERC-20/B20). An unknown target or selector → refuse.
-2. For `approve`: spender MUST be the router and the amount MUST equal the router call's `maxIn` for that token.
-3. For `pay`/`swap`/`send`: render recipient (checksummed start and end, plus Pouch name if the name service resolves the same address), delivery token and exact amount, every leg's `maxIn` in shares and USD, band and after-hours flag, deadline.
-4. If the action came from a request, compare the decoded recipient, amount, token and memo with the **signed request** (§12.4). Any mismatch → refuse.
-5. Show the fee from the router's `feeBps` read onchain, not from the quote.
+1. The instruction is fixed **before** the confirm sheet opens. The sheet shows its fields: recipient (checksummed start and end, and the Pouch name if it resolves to the same address), the exact amount and token, the fee, what will be sold, the most that can be sold, and the expiry.
+2. The same object is hashed and signed when the user confirms. Nothing from a server is added in between.
+3. If the action came from a request, the recipient, amount, token and payment ID must equal the **signed request** (§12.4). Any mismatch → refuse.
 
 ### 10.9 Signature firewall
 
-| Signature request | Pouch app | CDP Embedded Wallet (Policy Engine) | Coinbase smart wallet / external |
-|---|---|---|---|
-| Calls to PouchRouter, exact approvals to it, plain transfers | Allowed | Allowed by policy (`evmAddress` allowlist) | Allowed |
-| Pouch typed data (requests, receive preference, Pouch name) | Allowed, rendered in plain words | Allowed (domain `verifyingContract` = router) | Allowed |
-| Anything else (permits, Permit2 signatures, unlimited approvals, `setApprovalForAll`, EIP-7702 authorisations, arbitrary `personal_sign`) | Never requested by Pouch code | **Rejected by policy** (reject rules override accept rules). ⚠ Which typed-data criteria the Policy Engine supports for end-user wallets is unverified | Pouch can't block it: shown as a warning when connecting such a wallet |
+The everyday key signs only these typed messages: `Payment`, `Sale`, `SetKeys`, `CancelRecovery`, `SignIn`, and Pouch's own `PaymentRequest`, `ReceivePreference` and `PouchName`. The wallet has no function that signs arbitrary data, and the account accepts nothing but its own instructions.
 
-Pouch's own code never asks for a signature outside the first two rows.
+### 10.10 Recovery
 
-### 10.10 Recovery (required above $100)
-
-| Wallet | What counts as recovery set up | How Pouch checks |
+| Step | Who | What happens |
 |---|---|---|
-| Coinbase smart wallet | A second owner: another passkey on a second device, or a recovery phrase (an extra onchain owner) | Read the wallet's owners onchain (`MultiOwnable`: `ownerCount()` / `ownerAtIndex(i)`; ⚠ confirm exact getters in the deployed version); require ≥ 2 |
-| CDP Embedded Wallet | A second linked login method or MFA (TOTP or passkey) | CDP user API (linked methods, MFA status) |
-| External | Out of Pouch's control | User confirmation only |
+| Start | Anyone holding the recovery code, from any device | The SLH-DSA key signs the hash of a new everyday key. The account records it and starts a **3-day** wait |
+| Warn | Pouch | Notifies the owner and shows a banner, because it may be a thief |
+| Cancel | The everyday key | Stops the recovery; `setKeys` replaces both keys at once if the code was stolen |
+| Finish | Anyone, after 3 days | The new key takes over, and anything the old key signed but nobody delivered is void |
 
-Until recovery is set up, the wallet refuses incoming **Buy** and **Swap** that would take the balance above $100 and shows a banner; it cannot stop transfers in. A note in the security docs: **every Coinbase smart wallet owner has full control** (no threshold), so a recovery phrase is as powerful as the passkey.
+SLH-DSA signing is slow in a browser (about 8 seconds on a laptop), so the screen shows progress. If both the everyday key and the recovery code are lost, **nobody can open the account**; Pouch says so when the code is shown.
 
 ### 10.11 Passkeys and domains
 
-- Coinbase smart wallet passkeys are bound to Coinbase's domain (created in the keys.coinbase.com popup), so a change of Pouch's domain does not lock users out.
-- CDP passkey MFA (and any passkey Pouch might create itself) is bound to **Pouch's exact host**. Choose the production domain before launch and keep it. WebAuthn Related Origin Requests (`/.well-known/webauthn`, Chrome 128+, Safari 18+) can extend a passkey to up to ~5 related origins if a move is ever needed.
-- Synced passkeys: iCloud Keychain (iOS 16+), Google Password Manager (Android 9+), 1Password and others (iOS 17+, Android 14+). Embedded WebViews (in-app browsers) have limited passkey support: open Pouch in the real browser.
+- A passkey, and the secret it gives, is bound to **Pouch's exact host**. Changing the domain would lock out every passkey user, so `usepouch.xyz` must stay. Accounts made on `localhost` or a preview address belong to that address only.
+- PRF needs a recent platform. ⚠ Support on current iPhones, Android phones and desktop browsers is tested on devices before launch (T4); where it is missing, the app offers a password.
+- Embedded browsers inside other apps have limited passkey support: open Pouch in the real browser.
 
 ---
 
@@ -1234,111 +992,111 @@ Until recovery is set up, the wallet refuses incoming **Buy** and **Swap** that 
 ```mermaid
 sequenceDiagram
   participant U as User (PWA)
-  participant API as Pouch API
-  participant QS as Quote service
-  participant PE as Price engine
-  participant W as Wallet
-  participant PM as Paymaster proxy
-  participant B as Base (EntryPoint, PouchRouter)
+  participant API as Pouch API and relayer
+  participant X as X Layer
   participant IX as Indexer
 
-  U->>API: POST /v1/quotes {action, amount, recipient, sources}
-  API->>QS: build quote
-  QS->>PE: state, ref prices, depth
-  QS->>QS: resolve delivery, plan legs, route, fee, bounds
-  QS->>B: simulate approve + pay (eth_simulateV1 / eth_call)
-  QS-->>U: quote {id, paymentId, calls, preview, deadline}
-  U->>U: decode calls, render preview, user confirms
-  U->>W: wallet_sendCalls(calls, dataSuffix [, paymasterService if paying gas in USDC])
-  W->>PM: pm_getPaymasterStubData / pm_getPaymasterData (USDC gas only)
-  PM-->>W: paymaster data (user pays in USDC)
-  W->>B: userOp via bundler
-  B-->>W: included (~200 ms block)
-  W-->>U: callsStatus 200 + receipt
-  B-->>IX: PaymentExecuted log
-  IX->>API: payment settled, request paid, webhooks, push
+  U->>X: read balances, rate, pool price, nonce
+  U->>API: reference price, fee address
+  U->>U: build the instruction, show it
+  U->>U: user confirms with passkey or password; ML-DSA-65 signs
+  U->>API: POST /v1/relay/pay or /sell {instruction, public key, signature}
+  API->>X: simulate the exact call (eth_call)
+  API->>X: send the transaction, paying OKB
+  X->>X: check signature, sell if needed, pay, take fee
+  API-->>U: transaction hash
+  U->>X: wait for the receipt with its own Paid event
+  X-->>IX: Paid log
+  IX->>API: request paid, webhooks, push
 ```
 
 ### 11.2 Quote
 
-- Input: action, amount (USD micros or raw), recipient or request ID, the user's source choices.
-- Output: `quoteId`, `paymentId`, the exact `calls[]`, a structured preview, `deadline` (now + 30 s), and the price snapshot used (round IDs, `updatedAt`, spot, TWAP).
-- Stored in D1 (`quote` table, expires after 30 s, deleted by the daily cleanup) for the refresh comparison (product §5.3: if a refreshed quote moves by more than 0.5%, the changed lines are highlighted and must be confirmed again).
+- **Today** the wallet prepares the instruction itself, from the reference price (through the API) and the chain. Nothing is stored on a server.
+- **With the quote service** (§12.2) the API returns the plan: sources, amounts, bounds and explanations. The wallet still builds and shows the instruction itself (R18).
+- If a refreshed price moves a line by more than 0.5%, the line is highlighted and must be confirmed again (product §5.3).
 
 ### 11.3 Simulation
 
-- `eth_simulateV1` with the payer as `from` and state overrides where needed (an undeployed smart wallet has no code; simulate the inner calls from the wallet address).
-- Checks: every call succeeds; the delivered amount equals `exactOut`; the payer's debit ≤ `maxIn` per leg; the router's balances are unchanged; B20 `Transfer` and `Memo` logs are as expected.
-- Pre-checks that give better error messages than a revert: `isPaused(TRANSFER)` for every stock, `policyId` + `policyExists` + `isAuthorized` for sender, receiver **and executor (the router)**, balances, OracleRegistry pause, sequencer.
-- A failed simulation returns a quote error code (product §6.3) and never a signable quote.
+- The relayer calls the exact function with the exact arguments against the latest block. The account's own checks run, including the signature, so an invalid payment costs nothing.
+- The reason for a refusal is decoded from the contract's error and turned into a code and a sentence (product §6.3).
+- Before asking for a signature, the wallet also checks pauses, the sanctions list, balances and the sequencer, to explain problems early.
 
 ### 11.4 Submission and confirmation
 
-- Smart wallets: `wallet_sendCalls` → bundle ID → `wallet_getCallsStatus` until 200 or a failure code.
-- External EOAs: `eth_sendTransaction` per call → `eth_getTransactionReceipt`.
-- The app shows **Paid** only on a confirmed receipt containing `PaymentExecuted(paymentId)`. Inclusion takes ~200 ms plus bundler latency (typically 1–3 s).
-- If no result within 30 s: show **Pending**, keep polling, and block any new payment with the same intent (§11.5).
+- The app shows **Paid** only when a confirmed receipt contains the account's own `Paid` event with this `paymentId`. That takes one to three seconds.
+- If there is no result within 60 seconds: show **Pending**, keep checking, and block any new payment with the same intent (§11.5).
 
 ### 11.5 Retries and exactly-once
 
-- `paymentId` = 32 random bytes from a CSPRNG for ad-hoc payments; for a single-use request, `keccak256("pouch.request", requestId)`; for a reusable request, `keccak256("pouch.request", requestId, payer, nonce)`.
-- The `paymentId` is fixed when the user confirms. If the app loses track (crash, timeout, closed tab), on return it calls `paymentExecuted(paymentKey(paymentId, recipient, token, amount))` with the terms it signed and checks the indexer before offering anything. A retry **reuses the same `paymentId`**, so a duplicate can only revert.
-- The `Payment` row in the database moves `quoted → submitted → settled | failed | expired` and is updated only by the indexer for `settled`.
+- `paymentId` = 32 random bytes for ad-hoc payments; for a single-use request, `keccak256(abi.encode("pouch.request", requestId))`; for a reusable request, `keccak256(abi.encode("pouch.request", requestId, payer, nonce))`.
+- It is fixed before the user confirms. If the app loses track (crash, timeout, closed tab), on return it checks `paid(paymentId)` on the account before offering anything. A retry **reuses the same `paymentId`**, so a duplicate can only be refused.
+- The nonce makes two pending payments impossible: the second fails with `WrongNonce` and is signed again after the first.
 
 ### 11.6 After-hours flow differences
 
-Identical, except: the quote sets `allowClosed = true`, a closed `bandBps` (default 300) and `twapBandBps` (default 100); the preview shows the gap and needs the explicit consent tick; caps are halved; only Tier 1 stocks qualify (product §8). When a leg's gap to the reference is between 3% and 10% and the user accepts the explicit warning (product §8.3), the quote signs `bandBps = min(1,000, max(300, gap + 50))`: the accepted gap plus a 0.5% cushion, never above `maxClosedBandBps`; with a fixed 300 the warned trade would revert with `PriceOutOfBand`. CLOSED swaps: `rateBandBps` 400 by default, widened the same way with consent, at most 1,000 (product §9.7). If the recipient accepts it (`acceptStockWhenClosed`, §12.4, §12.6), the quote also offers the payer's stock sent as is with `send()` under the request's `paymentId`: the stock amount worth the requested dollars at the last reference price, rounded up, with the fee in that stock. The router needs nothing for this; the decoder (§10.8) and the indexer (§15) check it against the signed request.
+Identical, except: the reference price is the last one before the close, so the band is wider and the user must agree to it; the preview shows the gap; amounts are halved; the pool's price must also be close to its own 30-minute average; and only Tier 1 stocks qualify (product §8).
+
+| | LIVE | CLOSED |
+|---|---|---|
+| Largest gap between pool and reference | 2% | 3%, or up to 10% after an explicit warning (product §8.3) |
+| Signed maximum | Reference + 1% | Reference + the accepted gap + 0.5% |
+| Pool against its 30-minute average | Not needed | 1% |
+
+If the recipient accepts it, the quote also offers to send the stock itself (`pay`), worth the requested dollars at the last reference price, rounded up. **After-hours selling stays off until the feeds have been watched over a weekend (T1).**
 
 ---
 
 ## 12. Offchain services
 
-All services are TypeScript running in **one Cloudflare Worker** (routes for the API, a `scheduled` handler for cron, a `queue` handler for deliveries), sharing one D1 database. Nothing runs between requests: there are no WebSocket subscriptions and no long-running workers (L9).
+All services are TypeScript running in **one Cloudflare Worker** (routes for the API and relayer, a `scheduled` handler for cron, a `queue` handler for deliveries), sharing one D1 database. Nothing runs between requests (L9). §2.3 says which exist today.
 
-### 12.1 Price engine (on demand)
+### 12.1 Relayer and price engine
 
-- **When it runs:** inside a quote or price request, only for the stocks involved. The result is cached in the Workers Cache API for up to 10 seconds per stock.
-- **Inputs (one JSON-RPC batch, so one outbound request):** NAV feed `latestRoundData`, sequencer feed, `OracleRegistry.getOracleParams`, token `paused()` and multiplier state (`multiplier`, `effectiveAt`), pool `slot0` and `observe([1800, 0])`, the session calendar.
-- **Depth:** `maxSafeSizeUsd` is computed by the five-minute cron (§12.11) for every Tier 1 and Tier 2 pool (Metaquoter binary search, sent as JSON-RPC batches) and stored in D1 (`pool_depth`). A quote uses the stored depth plus the live spot; a depth older than 15 minutes counts as missing.
-- **Output:** the per-stock record in §7.6. The one-minute cron writes a `price_point` row whenever a feed's round ID changes, so the chart history is built without a long-running process.
-- **Liquidity tier:** Tier 1 if `convertible` and `maxSafeSizeUsd ≥ $1,000`; Tier 2 if convertible below that; Tier 3 if no feed.
-- **Failure mode:** if the reads fail or time out (3 s), the stock is served as PAUSED for conversions. Stale data is never served as LIVE.
+**Relayer (built):** §10.6. Its settings are `FEE_TO`, `RPC_URL` and `APP_ORIGIN`; its key is a Worker secret. Its wallet's OKB balance is watched (§18.4).
+
+⚠ **Two payments sent at the same moment can pick the same relayer nonce**, and one would fail. Before launch the relayer needs one place that hands out nonces (a Durable Object or a queue), and a retry for a transaction that was never included (T6).
+
+**Price engine:** today it passes on the issuer's share price (`GET /v1/relay/price/{ticker}`). The full version, run inside a price or quote request:
+
+- **Inputs, in one batch:** the Chainlink feed, the sequencer feed, the wrapper's rate, pause state, the pool's `slot0` and `observe`, the issuer's price and halt flag, the session calendar.
+- **Depth:** `maxSafeSizeUsd` is computed by the five-minute cron (§12.11) and stored (`pool_depth`). A depth older than 15 minutes counts as missing.
+- **Output:** the per-stock record in §7.6. The one-minute cron writes a `price_point` row when a feed's round changes, so chart history builds up.
+- **Liquidity tier:** Tier 1 if there is a Chainlink feed and `maxSafeSizeUsd ≥ $1,000`; Tier 2 if convertible below that or with the issuer's price only; Tier 3 otherwise.
+- **Failure mode:** if the reads fail or time out, the stock is PAUSED for conversions. Stale data is never served as LIVE.
 
 ### 12.2 Quote service
 
-1. **Resolve the delivery** (product §2.4): request → recipient's receive preference (`receive_preference` table, signed) → cash. If the chosen stock fails pre-checks for the recipient (policy, pause, Tier 3, pool too thin) → cash, with a flag in the preview.
-2. **Plan legs** with the spend planner (§12.3).
-3. **Route** each leg (§8.8): Aero direct always; 0x quote in parallel for exact-input actions (2 s timeout).
-4. **Compute bounds:** `usdcOut` per stock leg; `maxIn = ceil(neededRaw × (1 + 0.5%))`; `minOut` for exact-input = quoted output × (1 − slippage), slippage default 0.5% LIVE, 1% CLOSED; fee from the router's `feeBps`.
-5. **Build calls:** approvals (exact) + router call, encoded with viem.
-6. **Simulate** (§11.3).
-7. **Preview:** a structured object (amounts in raw and display units) that the wallet re-derives from the calldata anyway (§10.8).
+1. **Resolve the delivery** (product §2.4): request → recipient's receive preference (signed) → cash. If the chosen stock fails pre-checks for the recipient (blocked, paused, Tier 3, pool too thin) → cash, with a flag in the preview.
+2. **Plan sources** with the spend planner (§12.3).
+3. **Compute bounds:** the exact amounts each step must raise and the signed maximum for each (§6.2, §11.6).
+4. **Check** compliance (§12.5) and market state (§7.4).
+5. **Return** a structured plan. The wallet builds the instruction from it, shows it and signs it.
 
 ### 12.3 Spend planner
 
 ```text
-plan(amountUsdc, user, delivery):
-  remaining = amountUsdc
-  legs = []
+plan(amountUsd, user, delivery):
+  remaining = amountUsd + fee
+  sources = []
   if user.cashFirst and cash > 0 and delivery != same stock:
-      use = min(cash, remaining); legs.push(cash leg use); remaining -= use
+      use = min(cash, remaining); add cash source; remaining -= use
   candidates = stocks held, minus neverSpend, where state allows (LIVE, or CLOSED + Tier 1 + consent)
   order candidates by user.spendingOrder, else by maxSafeSizeUsd descending
   for s in candidates while remaining > 0:
-      cap = min(s.maxSafeSizeUsd × (closed ? 0.5 : 1), tierLimit, perLegCap, value(s.balance))
-      take = min(cap, remaining + feeOn(remaining))      // fee is raised by the stock legs
-      legs.push(stock leg s, usdcOut = take); remaining -= netOfFee(take)
-  if remaining > 0: return INSUFFICIENT_SPENDABLE with max possible
+      cap = min(s.maxSafeSizeUsd × (closed ? 0.5 : 1), tierLimit, value(s.balance))
+      take = min(cap, remaining); add stock source; remaining -= take
+  if remaining > 0: return INSUFFICIENT_SPENDABLE with the most that is possible
 ```
 
-"Spendable now" on Home is the same function with an unlimited amount, so it never shows more than the planner can raise.
+"Spendable now" on Home is the same function with an unlimited amount, so it never shows more than the planner can raise. The planner is built (`packages/shared/src/planner.ts`). Until the account supports several sources (§9.6), a payment uses one.
 
 ### 12.4 Requests
 
-Requests are EIP-712 typed data signed by the **recipient's** wallet, so neither a link editor nor Pouch's server can change who is paid or how much.
+Requests are typed data signed by the **recipient's** account, so neither a link editor nor Pouch's server can change who is paid or how much.
 
 ```ts
-const domain = { name: "Pouch", version: "1", chainId: 8453, verifyingContract: POUCH_ROUTER };
+const domain = { name: "Pouch", version: "1", chainId: 196, verifyingContract: recipientAccount };
 
 const types = {
   PaymentRequest: [
@@ -1347,8 +1105,8 @@ const types = {
     { name: "amountType",  type: "uint8"   },  // 0 fixed USD, 1 fixed raw stock, 2 open
     { name: "usdMicros",   type: "uint256" },  // when amountType = 0
     { name: "rawAmount",   type: "uint256" },  // when amountType = 1
-    { name: "receiveToken",type: "address" },  // USDC = cash; a c-stock; zero = "any"
-    { name: "memo",        type: "bytes32" },
+    { name: "receiveTokens", type: "address[]" }, // the dollars accepted, or one stock; empty = "any"
+    { name: "reference",   type: "bytes32" },
     { name: "expiry",      type: "uint64"  },  // unix seconds
     { name: "reusable",    type: "bool"    },
     { name: "acceptStockWhenClosed", type: "bool" },  // while CLOSED, also accept the payer's stock as is (product §8.3)
@@ -1356,36 +1114,35 @@ const types = {
 };
 ```
 
-- Verification (payer's wallet and server): `verifyTypedData` on a Base public client, which supports EOAs, ERC-1271 (deployed smart wallets) and ERC-6492 (undeployed smart wallets).
-- Link: `https://usepouch.xyz/pay/{requestId}`; the server returns the signed payload; the wallet verifies before showing anything.
-- Cancel is offchain (the server stops serving it), so a signed request stays technically valid until `expiry`; personal requests default to 7 days, checkout requests to 15 minutes.
-- Single-use enforcement is onchain through the derived `paymentId` (§11.5).
+- **Verification** (payer's wallet and server): the public key's hash must belong to the recipient's account, by its onchain `signerHash()` or, before the account exists, by recomputing its address; then the ML-DSA verifier is called.
+- **Link:** `https://usepouch.xyz/pay/{requestId}`; the server returns the signed payload; the wallet verifies it before showing anything.
+- **Cancel** is offchain (the server stops serving it), so a signed request stays technically valid until `expiry`; personal requests default to 7 days, checkout requests to 15 minutes.
+- **Single use:** each account pays a derived `paymentId` once (§11.5). Two different payers could both pay a single-use request in the same moment; the page checks its status just before signing, and a second payment is shown to the recipient so they can return it.
 
 ### 12.5 Compliance
 
 | Check | How | When |
 |---|---|---|
 | Country / age | Self-attestation at onboarding + IP geolocation (country only, not stored beyond the decision) | Onboarding; every quote (IP) |
-| US block | Geo-IP + attestation; US users can't buy, sell or convert | Every quote (`REGION_NOT_SUPPORTED`) |
-| Sanctions | Chainalysis Sanctions Oracle on Base `0x3A91A31cB3dC49b4db9Ce721F50a9D076c8D739B` (`isSanctioned(address)`; last updated March 2026, unverified source) **plus** an API (Chainalysis free API or TRM's free sanctions API), cached 24 h | Payer and recipient on every quote; saved addresses |
-| Token list integrity | Daily job: fetch the API list; for every token check `isB20`, `isB20Initialized`, `decimals()`, symbol, name; diff against the router's `tokenConfig`; any difference opens a review, never an automatic change | Daily + on API change |
-| Recipient check | Zero / router / pool / token (B20 via `isB20`, others via the allowlist) → block. Has code → must match a known wallet implementation (Coinbase Smart Wallet proxies via `implementation()` / ERC-1967 slot, Safe proxies, CDP smart accounts); unknown contracts need explicit confirmation. Note B20 tokens return code `0xef` | Every quote; saving an address |
-| B20 transfer pre-checks | `isPaused(TRANSFER)`; for each scope (sender, receiver, executor): `policyId` → `policyExists` → `isAuthorized` | Every quote with a stock |
+| Excluded countries | Geo-IP + attestation: US, UK, Canada, Australia and sanctioned countries | Every quote (`REGION_NOT_SUPPORTED`) |
+| Sanctions | The issuer's onchain list (`isSanctioned(address)`), **plus** a screening provider (T9), cached 24 h | Payer and recipient on every quote; saved addresses |
+| Token list integrity | Daily job: compare the issuer's list with ours; for every token re-run the checks in §5.7. A difference opens a review, never an automatic change | Daily |
+| Recipient check | Zero, the account itself, factory, pool, token → block. Has code → must match a known wallet (a Pouch account, a Safe); unknown contracts need explicit confirmation | Every quote; saving an address |
+| Transfer pre-checks | Pause state and the issuer's list for sender and recipient | Every quote with a stock |
 | Limits | Per-payment and daily limits by user tier (product §10.3), counted from the `payment` table | Every quote |
 
 Address screening sends only the wallet address to the provider (R25).
 
 ### 12.6 Receive preferences
 
-- Table `receive_preference(address, token, accept_stock_when_closed, signature, nonce, updated_at)`. Set by the user in Settings; stored only with an EIP-712 signature of `ReceivePreference(address owner, address token, bool acceptStockWhenClosed, uint64 nonce, uint64 issuedAt)` (same domain as §12.4), so the server can't silently change it.
-- Served by `GET /v1/receive-preference/{address}` with the signature, so SDK apps can verify it. Unknown address → `{ token: USDC, signed: false }`.
+- Table `receive_preference(address, token, accept_stock_when_closed, signature, nonce, updated_at)`. Set by the user in Settings; stored only with the account's signature of `ReceivePreference(address owner, address token, bool acceptStockWhenClosed, uint64 nonce, uint64 issuedAt)`, so the server can't silently change it.
+- Served by `GET /v1/receive-preference/{address}` with the signature, so SDK apps can verify it. Unknown address → cash, `signed: false`.
 
 ### 12.7 Pouch names
 
-- `PouchName(string name, address owner, uint64 nonce, uint64 issuedAt)` signed by the owner; stored with the signature; served with it.
+- `PouchName(string name, address owner, uint64 nonce, uint64 issuedAt)` signed by the owner's account; stored with the signature; served with it.
 - Rules: 3–20 characters `[a-z0-9-]`, lowercase only, no leading/trailing hyphen; a reserved list (brands, "support", "pouch", "admin", tickers); look-alike check (confusable characters, edit distance ≤ 1 to a name with recent payments triggers review). Names are unique; changing a name frees the old one after 30 days.
 - Resolution `GET /v1/names/{name}` returns address + signature; the wallet verifies the signature before using it.
-- Basenames (`*.base.eth`) are also resolved, read-only: an **Ethereum L1** client with `getEnsAddress({ name: normalize(n), coinType: toCoinType(base.id) })` (ENSIP-19, coin type `0x80002105`) through the ENS Universal Resolver with CCIP-Read. Reverse lookups need forward verification. (Resolves product §15 item 9.)
 
 ### 12.8 Indexer
 
@@ -1395,27 +1152,27 @@ See §15.
 
 | Data | Source | Storage / where computed |
 |---|---|---|
-| Reference prices | NAV rounds: the one-minute cron records each new round (§12.1). History before launch: a one-off script walks `getRoundData` back to the first round and imports the result into D1 | `price_point` (token, round ID, price, `updatedAt`). Feeds update only on a 0.5% move or every 24 h, so this is a few hundred rows a day |
-| Trading candles | GeckoTerminal / DexPaprika free OHLC APIs for each Aero pool, fetched on request and cached (Cache API, 5 min) | Not stored; checked against the pool's live spot before display |
-| Balance timeline | Transfer history for the address from `alchemy_getAssetTransfers` (proxied by the API, R24) | **Computed on the user's device**, cached in the browser (IndexedDB) |
-| Portfolio value | Σ raw balance × reference price at t + USDC | Computed on the user's device |
+| Reference prices | Chainlink rounds: the one-minute cron records each new round (§12.1). History before launch: a one-off script walks `getRoundData` back and imports the result into D1 | `price_point` (token, round ID, price, `updatedAt`). Feeds move on 0.05%, so the cron keeps one point a minute at most |
+| Trading candles | GeckoTerminal's free candles for each pool, fetched on request and cached (5 min) | Not stored; checked against the pool's live price before display |
+| Balance timeline | `Transfer` logs for the address, recorded by the indexer from the account's first use | **Computed on the user's device**, cached in the browser (IndexedDB) |
+| Portfolio value | Σ raw balance × reference price at t + cash | Computed on the user's device |
 | Today's change | Last reference price vs the previous session close (calendar) | API, from `price_point` |
-| FX | `GET https://api.coinbase.com/v2/exchange-rates?currency=USD` (rates are strings), by the five-minute cron | Cache API, plus one daily row in `fx_rate` for chart history |
+| FX | `GET https://open.er-api.com/v6/latest/USD`, once a day | Cache, plus one daily row in `fx_rate` for chart history |
 
 ### 12.10 Notifications
 
 - Web Push with VAPID (RFC 8292; JWT `exp` ≤ 24 h) and RFC 8291 payload encryption, using a WebCrypto implementation that runs in Workers (the Node `web-push` package does not).
 - **iOS 16.4+ only delivers push to an installed Home Screen web app** (`display: standalone`), and the permission prompt must follow a user tap. Android Chrome works without installing.
 - Payloads carry no balances, names or amounts beyond what the user would see on a lock screen setting they chose ("You received money · open Pouch" by default).
-- Triggered by the one-minute cron (payment settled, request paid, multiplier change, corporate action), by Alchemy Address Activity webhooks (money in from outside Pouch), and by security events (new device, recovery changed). Sends go through Cloudflare Queues so a failure is retried.
+- Triggered by the one-minute cron (payment settled, money received, request paid, multiplier change) and by security events: **a recovery was started**, keys changed. Sends go through Cloudflare Queues so a failure is retried.
 
 ### 12.11 Scheduled jobs (Cron Triggers, max 5 on the free plan)
 
 | Schedule | Job | Budget per run |
 |---|---|---|
-| Every minute | Index the last ~300 blocks: router `PaymentExecuted`, admin and token events (§15.2); record new NAV rounds; promote rows to safe/finalized; enqueue webhooks and pushes | 3–5 outbound requests (JSON-RPC batches), well under 10 ms CPU |
-| Every 5 minutes | Depth for Tier 1/2 pools (a few pools per run, rotating); FX rates | ≤ 10 outbound requests |
-| Daily 00:10 UTC | Coinbase token list and corporate actions refresh; reconciliation (§15.4); cleanup of expired quotes, nonces and idempotency keys; daily `fx_rate` row | Split across runs if needed |
+| Every minute | Index the last ~60 blocks (§15.2); record new feed rounds; promote rows to safe/finalized; enqueue webhooks and pushes | A few outbound requests, well under 10 ms CPU |
+| Every 5 minutes | Pool depth; the relayer's OKB balance | ≤ 10 outbound requests |
+| Daily 00:10 UTC | The issuer's list, multipliers and halts; FX; reconciliation (§15.4); cleanup of expired nonces and idempotency keys | Split across runs if needed |
 
 A cron run that fails is simply retried by the next run, because every job works from a checkpoint stored in D1 (`cursor` table).
 
@@ -1427,51 +1184,63 @@ A cron run that fails is simply retried by the next run, because every job works
 
 Base URL `https://api.usepouch.xyz/v1`. JSON, UTF-8. Amounts are decimal strings of raw units with the unit in the field name (R2).
 
+**Built:**
+
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/stocks` | Public | Allowlisted stocks with state, tier, price, multiplier |
+| GET | `/relay` | Public | Whether payments are on, and the fee address |
+| GET | `/relay/price/{ticker}` | Public | The issuer's price for one share |
+| POST | `/relay/pay` | The payment's own signature | Deliver a signed payment |
+| POST | `/relay/sell` | The sale's own signature | Deliver a signed sale |
+
+**Planned:**
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/stocks` | Public | Listed stocks with state, tier, price, multiplier |
 | GET | `/market-state` | Public | Per-stock states + calendar status |
 | GET | `/holdings/{address}` | Public (onchain data) | Supported balances (raw + shares + value), Spendable now |
 | GET | `/receive-preference/{address}` | Public | Signed preference or cash default |
 | GET | `/names/{name}` | Public | Address + signature |
 | GET | `/stocks/{token}/history` | Public | `series=reference\|trading`, `range=1D\|1W\|1M\|1Y\|ALL` |
 | GET | `/stocks/{token}/change` | Public | Today's change and the close it compares with |
-| GET | `/stocks/sparklines?tokens=…` | Public | 1-day reference points for many stocks in one response (Home refreshes it once a minute while open) |
-| GET | `/transfers/{address}?since=` | Session (own address) or API key | Proxied `alchemy_getAssetTransfers` for USDC and allowlisted stocks (R24); rate limited per address |
-| n/a | Portfolio history | n/a | **Not a server endpoint** (L9): the wallet, and the SDK's `getPortfolioHistory`, build the value timeline on the client from `/transfers` and `/stocks/{token}/history` (§12.9) |
+| GET | `/stocks/sparklines?tokens=…` | Public | 1-day reference points for many stocks in one response |
+| GET | `/transfers/{address}?since=` | Session (own address) or API key | Recorded transfers of dollars and listed stocks |
 | GET | `/fx?currency=NGN` | Public | Rate, source, time |
-| POST | `/quotes` | Session or API key | Quote (§11.2) |
+| POST | `/quotes` | Session or API key | Plan a payment (§12.2) |
 | POST | `/requests` | Session or API key | Store a recipient-signed request |
 | GET | `/requests/{id}` | Public | Signed request + status |
 | GET | `/payments/{id}` | Public | Status by `paymentId` |
 
-- **API keys** for developer apps: `Authorization: Bearer pk_live_…`, created in the developer dashboard; scoped (`requests:write`, `quotes:write`, `webhooks`), rotatable, stored hashed (Argon2id).
-- **Idempotency:** `POST` endpoints accept `Idempotency-Key`; repeats within 24 h return the first response.
-- **Rate limits:** public 60 req/min per IP, enforced by a Cloudflare WAF rate-limiting rule (no D1 write and no stored IP per request; the free plan's rule options set the exact window); authenticated 600 req/min per key and quotes 30/min per payer address, counted in D1 (§14.1). `429` with `Retry-After`.
-- **CORS:** allowed for public GETs and for SDK origins registered with an API key.
-- **Errors:** `{ "error": { "code": "POOL_TOO_THIN", "message": "...", "details": { "maxUsdMicros": "400000000" } } }` with the quote error codes in product §6.3.
+Portfolio history is **not a server endpoint** (L9): the wallet, and the SDK's `getPortfolioHistory`, build it on the client (§12.9).
+
+- **API keys** for developer apps: `Authorization: Bearer pk_live_…`, scoped (`requests:write`, `quotes:write`, `webhooks`), rotatable, stored as an HMAC-SHA-256 with a server secret.
+- **Idempotency:** `POST` endpoints accept `Idempotency-Key`; repeats within 24 h return the first response. Relayed payments need none: the account accepts each once.
+- **Rate limits:** 10 deliveries a minute per IP (built); public reads 60 a minute per IP; authenticated 600 a minute per key. `429` with a clear message.
+- **CORS:** the wallet's own origin; public GETs and SDK origins registered with an API key.
+- **Errors:** `{ "error": { "code": "PRICE_MOVED", "message": "..." } }` with the codes in product §6.3.
 - **Versioning:** `/v1` is stable; breaking changes go to `/v2`.
 
 ### 13.2 TypeScript SDK (`@pouch/sdk`)
 
-- Methods: `getStocks`, `getHoldings`, `getSpendable`, `getMarketState`, `getReceivePreference`, `getPriceHistory`, `getPortfolioHistory`, `resolveName`, `quote`, `pay`, `send`, `swap`, `createRequest`, `getRequest`, `getPayment`, plus `verifyRequest` and `decodeCalls` (the same decoder the wallet uses, so integrators can render honest previews).
-- `pay(quote, { walletClient })` sends the quote's calls through the user's wallet with `wallet_sendCalls` and the app's own Builder Code suffix appended after Pouch's (ERC-8021 allows several codes).
-- The SDK never holds keys and never signs. It depends only on viem.
+- Methods: `getStocks`, `getHoldings`, `getSpendable`, `getMarketState`, `getReceivePreference`, `getPriceHistory`, `getPortfolioHistory`, `resolveName`, `quote`, `pay`, `send`, `swap`, `createRequest`, `getRequest`, `getPayment`, plus `verifyRequest` and `describeInstruction` (the same code the wallet uses, so integrators can render honest previews).
+- `pay(quote, { account })` asks the user's Pouch account to sign, and delivers through the relayer or any other sender.
+- The SDK never holds keys and never signs by itself. It depends only on viem and X Layer's post-quantum library.
 - React components: `<PayWithStocks request />`, `<StockAmount raw token />` (multiplier-aware), `<MarketChip token />`.
 
 ### 13.3 Direct contract access
 
-Any app or contract can call `PouchRouter` directly. Quotes from the API are a convenience, not a requirement: the router enforces everything itself.
+Anyone can deliver a signed instruction by calling the account or the factory directly, with any wallet that has a little OKB. Pouch's API is a convenience, not a gatekeeper.
 
 ### 13.4 Webhooks
 
 | Event | Fired when |
 |---|---|
-| `payment.settled` | `PaymentExecuted` indexed at the confirmation depth the app chose (default: 1 block below its threshold; finalized above it; product §4.2.6) |
-| `payment.failed` | A submitted payment's userOp/transaction reverted or expired |
+| `payment.settled` | `Paid` indexed at the confirmation depth the app chose (default: 1 block below its threshold; finalized above it; product §4.2.6) |
+| `payment.failed` | A delivered payment was undone, or expired undelivered |
 | `request.expired` | A request passed its expiry unpaid |
 
-- Body: `{ id, type, createdAt, data: { paymentId, requestId, txHash, blockNumber, payer, recipient, deliveredToken, deliveredRaw, feeToken, feeRaw, memo, finality } }`. `finality` is `unsafe`, `safe` or `finalized` (§15.3): Base finality is reported by block tags, not by a confirmation count (decision, plan 7.5.2). `payment.failed` adds `reason`; `request.expired` carries `{ requestId, recipient, memo }`.
+- Body: `{ id, type, createdAt, data: { paymentId, requestId, txHash, blockNumber, payer, recipient, deliveredToken, deliveredRaw, feeToken, feeRaw, reference, finality } }`. `finality` is `unsafe`, `safe` or `finalized` (§15.3): finality is reported by block tags, not by a confirmation count. `payment.failed` adds `reason`; `request.expired` carries `{ requestId, recipient, reference }`.
 - Signature header: `Pouch-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + rawBody)>`. Receivers reject if `|now − t| > 300 s` and compare in constant time.
 - Delivery: at least once; retries with exponential backoff for 24 h; receivers dedupe by `id`. Every webhook carries `txHash` so the shop can verify onchain independently.
 
@@ -1483,24 +1252,23 @@ Any app or contract can call `PouchRouter` directly. Quotes from the API are a c
 
 | Store | Holds | Notes |
 |---|---|---|
-| **Cloudflare D1** (SQLite) | Users, wallets, settings, requests, payments, incoming transfers, names, preferences, apps, webhooks, notifications, quotes (30 s), SIWE nonces (5 min), idempotency keys (24 h), `price_point`, `pool_depth`, `fx_rate`, `cursor` | System of record for offchain data; onchain data is always re-derivable. Free limits: 5 GB, 100k row writes/day; the daily cleanup keeps it small |
-| Workers Cache API | Price snapshots (10 s), token list (5 min), FX (5 min), trading candles (5 min) | Per data centre; never the only copy of anything |
-| Browser (IndexedDB) | The user's balance timeline and chart cache | Rebuilt from the API at any time |
-
-There is no Postgres, TimescaleDB or Redis in the free setup. Rate limits use D1 counters per address and minute, and Cloudflare's free WAF rules per IP.
+| **Cloudflare D1** (SQLite) | Accounts, settings, requests, payments, incoming transfers, names, preferences, apps, webhooks, notifications, sign-in nonces (5 min), idempotency keys (24 h), `price_point`, `pool_depth`, `fx_rate`, `cursor` | System of record for offchain data; onchain data is always re-derivable. Free limits: 5 GB, 100k row writes/day |
+| Workers Cache API | Prices (10 s), stock list (5 min), FX (1 day), trading candles (5 min) | Per data centre; never the only copy of anything |
+| Browser `localStorage` | The account record: address, key hashes, and either the passkey's ID or the sealed key | Never a key in the clear (§10.2) |
+| Browser IndexedDB | The user's balance timeline and chart cache | Rebuilt from the API at any time |
 
 ### 14.2 Schema rules
 
 - **Amounts are TEXT** holding decimal strings of raw units (R1), with the unit in the column name (`raw_amount`, `usdc_raw`, `price_e8`, `multiplier_wad`). SQLite `INTEGER` (64-bit) and `REAL` (float) MUST NOT hold an amount, price or multiplier. Sums and comparisons happen in TypeScript with `bigint`, never in SQL.
 - Addresses: lowercase `TEXT` with a `CHECK (length = 42)`; displayed checksummed.
-- `bytes32` values (`payment_id`, `memo`, `request_id`): lowercase hex `TEXT` (66 characters).
+- `bytes32` values (`payment_id`, `reference`, `request_id`): lowercase hex `TEXT` (66 characters).
 - Every onchain-derived row keeps `chain_id`, `block_number`, `block_hash`, `tx_hash`, `log_index`, `block_timestamp_ms` and a `finality` column (`unsafe | safe | finalized`) so reorgs can be undone (§15.3).
 - Timestamps: INTEGER milliseconds since the epoch (safe in 64 bits).
-- The entities and their fields are those in product §4.7; this document adds the onchain columns above plus `quote` (id, payment_id, calls, preview, snapshot, deadline), `admin_change` (timelock operation id, description, eta) and `cursor` (job, last block).
+- The entities and their fields are those in product §4.7; this document adds the onchain columns above plus `cursor` (job, last block).
 
 ### 14.3 Personal data
 
-- Stored: wallet addresses, optional Pouch name, settings, email only inside CDP (Pouch receives a CDP user ID, not the email, unless the user adds one for support), country attestation, push subscriptions.
+- Stored: account addresses, optional Pouch name, settings, country attestation, push subscriptions. No email or phone number is asked for.
 - Not stored: IP addresses beyond request logs (kept 14 days), precise location, identity documents (none at launch).
 - **Delete my data** removes the user's rows and push subscriptions and anonymises payments (keeping onchain references). Onchain history can't be deleted; the app says so.
 
@@ -1512,41 +1280,34 @@ There is no Postgres, TimescaleDB or Redis in the free setup. Rate limits use D1
 
 | Contract / topic | Why |
 |---|---|
-| PouchRouter `PaymentExecuted` | Receipts, request status, webhooks |
-| B20 `Transfer` (`0xddf252ad…`) and `Memo` (`0x6989f581…`) for allowlisted c-stocks, filtered by Pouch addresses in `from`/`to` | Incoming stock, activity, balances |
-| USDC `Transfer`, filtered by Pouch addresses | Incoming cash |
-| B20 `UIMultiplierUpdated`, `UIMultiplierUpdateCancelled`, `Announcement`, `EndAnnouncement`, `Paused`, `Unpaused`, `PolicyUpdated` for allowlisted tokens | Corporate actions, pauses, policy changes |
-| OracleRegistry `OraclePausedSet` | Feed freezes |
-| Aero pools `Swap` for configured pools | Trading candles, depth refresh |
-| Timelock `CallScheduled` / `CallExecuted` / `Cancelled` | Admin change banners |
-| Unknown tokens' `Transfer` to Pouch addresses | Recorded as hidden; never notified |
+| `Paid`, `Sold`, `Converted` and `FeePaid` from Pouch accounts | Receipts, request status, webhooks |
+| `RecoveryStarted`, `RecoveryCancelled`, `KeysSet` from Pouch accounts | Security notifications |
+| `AccountCreated` from the factory | The list of Pouch accounts |
+| `Transfer` of listed stocks and dollars, filtered by Pouch addresses in `from`/`to` | Incoming money, activity, balances |
+| Multiplier changes and pauses of listed stocks | Corporate actions |
 
-Joining a memo to its transfer: the `Memo` event is emitted immediately **after** its `Transfer` in the same transaction, so `memo.logIndex − 1` is the transfer. `Memo` itself carries only the caller and the memo.
+`Paid` is accepted only from an address the factory created or one that matches a registered account's keys; any contract can emit an event with the same name.
 
 ### 15.2 How (free tier, L9)
 
-There is no WebSocket subscription and no full-chain indexer. Three paths cover what Pouch needs:
+There is no WebSocket subscription and no full-chain indexer.
 
-1. **Receipt report (instant).** After a user's transaction is included, the wallet posts `{ paymentId, txHash }` to the API. The API fetches the receipt (`eth_getTransactionReceipt`), decodes `PaymentExecuted` itself (it never trusts the client's numbers) and records the payment as `unsafe`. Requests turn "paid" and webhooks are queued at once.
-2. **One-minute cron (catches everything Pouch-related).** `eth_getLogs` from the stored cursor to the head (~300 blocks a minute at 200 ms; CDP Node allows 1,000 per call) for these addresses in one call: PouchRouter, the timelock, the OracleRegistry and every allowlisted c-stock, with topics `PaymentExecuted`, `UIMultiplierUpdated`, `UIMultiplierUpdateCancelled`, `Announcement`, `EndAnnouncement`, `Paused`, `Unpaused`, `PolicyUpdated`, `OraclePausedSet`, `CallScheduled`, `CallExecuted`, `Cancelled`. This catches payments whose wallet closed before reporting, plus every admin and corporate-action event. If a run is missed, the next one continues from the cursor.
-3. **Money arriving from outside Pouch.** Filtering every c-stock and USDC `Transfer` by thousands of user addresses in `eth_getLogs` doesn't scale, so:
-   - **Alchemy Address Activity webhooks** call `POST /v1/hooks/alchemy` (signature verified) when a registered Pouch address receives a token; the Worker checks the token against the allowlist, records the transfer and queues a push. ⚠ T16.
-   - **On app open**, the wallet asks the API for transfers since the last one it saw (`alchemy_getAssetTransfers` for USDC and allowlisted c-stocks, proxied), and balances are always read from the chain (`balanceOf` in one batch).
-   - `Memo` events for incoming stock are read from the receipt of each recorded transfer (the `Memo` log follows its `Transfer`).
+1. **Receipt report (instant).** After delivery, the wallet posts `{ paymentId, txHash }`. The API fetches the receipt, decodes `Paid` itself (it never trusts the client's numbers) and records the payment as `unsafe`. Requests turn "paid" and webhooks are queued at once.
+2. **One-minute cron.** `eth_getLogs` from the stored cursor to the head. Blocks come every second and the public RPC allows 100 blocks a call, so a normal run is one call per topic group, and a missed run is caught up in steps of 100 blocks.
+3. **Money arriving from outside Pouch.** The same cron reads `Transfer` logs of the listed tokens with Pouch addresses as the topic filter, in groups. This works for the first few thousand accounts; past that, a provider with address webhooks for X Layer is needed (T8). Between runs, the wallet reads balances from the chain itself, so new money shows on screen without waiting for the indexer.
 
-Unknown tokens are never fetched or notified (product §10.5). Pool `Swap` events are not indexed; trading candles come from §12.9.
+Unknown tokens are never fetched or notified (product §10.5).
 
 ### 15.3 Reorgs and finality
 
-- Base's guidance for payments: scan up to `head − confirmations`, rewrite overlapping ranges in **one atomic database transaction**, run financial reports only over **finalized** ranges, label recent data as provisional.
 - Pouch keeps rows `unsafe` until the safe head passes them, then `safe`, then `finalized`. On a block-hash mismatch, all rows from that block onward are deleted and re-indexed in one transaction, and dependent state (request status, notifications not yet sent) is recomputed.
-- **User-facing status:** "Paid"/"Received" at inclusion (1 block). Webhooks: `payment.settled` at inclusion for payments below the app's threshold; at **finalized** (~20 min) above it (default $1,000).
+- **User-facing status:** "Paid"/"Received" at inclusion. Webhooks: `payment.settled` at inclusion for payments below the app's threshold; at **finalized** (~30 min) above it (default $1,000).
 
 ### 15.4 Reconciliation
 
-- Every `PaymentExecuted` is matched to its `payment` row by `paymentId` **and** its recipient, delivered token and delivered amount; a request is marked paid only when all four match the signed request. An event with a known `paymentId` but other terms is recorded as `external` and never settles anything. Unmatched events (direct contract calls) create rows marked `external`.
-- Daily: for addresses active in the last day, read balances from the chain (`balanceOf`, batched) and compare with recorded transfers; any difference raises an alert. Spread across runs to stay within the free limits.
-- Daily: the router's balance of every allowlisted token and USDC should equal stray deposits only; any non-zero balance opens a `rescue` task.
+- Every `Paid` event is matched to its `payment` row by `paymentId` **and** its recipient, token and amount; a request is marked paid only when all four match the signed request. An event with a known `paymentId` but other terms is recorded as `external` and never settles anything.
+- Daily: for accounts active in the last day, read balances from the chain and compare with recorded transfers; any difference raises an alert. Plain xStock balances change by themselves with the multiplier, so they are compared in shares after the change.
+- Daily: fees received by the fee wallet against the fees in `Paid` and `FeePaid` events, and OKB spent by the relayer against transactions sent.
 
 ---
 
@@ -1556,52 +1317,57 @@ Unknown tokens are never fetched or notified (product §10.5). Pool `Swap` event
 
 | Threat | Mitigation |
 |---|---|
-| Bug in PouchRouter | Small surface, immutability, invariant tests, fuzzing, independent audit before volume, per-leg value cap, guardian pause, bug bounty |
-| Compromised Pouch backend | It can't sign; the router enforces bounds; the wallet decodes calldata itself and checks request signatures; fee rate is onchain; preferences and names are signed by users |
-| Compromised admin key | Safe multisig + 48 h timelock; bounded parameters; guardian can only pause; users see scheduled changes |
-| Malicious SDK app | Same decoder; signature firewall in Pouch Wallet; requests signed by recipients |
-| Oracle failure, stale price | Freshness, sequencer and registry checks; continuity check; PAUSED state |
-| Pool manipulation / sandwich | Exact-output with signed `maxIn`; band vs reference; TWAP check after hours; size caps; Aero's dynamic fee rises with manipulation |
-| Look-alike tokens, address poisoning | Address-only allowlist; hidden unknown tokens; look-alike address warnings (product §10.5) |
-| Phishing signatures | Signature firewall; CDP Policy Engine; only Pouch domains serve requests |
-| Paymaster proxy abuse | No sponsorship at launch (L8), so there is nothing to drain; the proxy still accepts only Pouch sessions / API keys and allowlisted calls, with rate limits |
-| Unlimited approval to a gas paymaster | Approvals to a USDC paymaster are capped to a few transactions' worth, shown on the confirm screen, and never unlimited |
-| Account takeover | Passkeys; no SMS login; app lock; daily limits; security notifications |
-| Issuer actions (freeze, seize, pause, policy change) | Pre-checks, graceful errors, disclosures; Pouch can't prevent them |
-| Supply-chain attack on npm packages | Lockfiles, pinned versions, `npm audit`/Socket checks, minimal dependencies in the wallet bundle, Subresource Integrity for any external script (none planned) |
-| XSS in the PWA | Strict Content-Security-Policy (no inline scripts, `connect-src` limited to Pouch API, RPC, CDP, keys.coinbase.com), React escaping, no `dangerouslySetInnerHTML`, Trusted Types where supported |
+| A quantum computer breaks elliptic-curve signatures | Accounts obey only ML-DSA-65 and SLH-DSA. Keys are stored as hashes until first used |
+| One post-quantum scheme turns out weak | The recovery key uses a different kind of mathematics; the owner can replace either key |
+| Bug in the account contract | Small surface; unit, fuzz and live tests; reviews; low limits; independent audit before volume. It can't be patched in place, so features and review come before launch (§9.6) |
+| A verifier missing or changed | Only an exact answer of 1 counts; live tests on every X Layer upgrade |
+| Compromised Pouch backend or relayer | It can't sign or change an instruction; the wallet compares prices itself; the fee address it reports is shown and signed. ⚠ A compromised API could name its own fee address, so the wallet will check it against a built-in one before launch (plan Stage 9) |
+| Compromised website | The strongest remaining risk: malicious code could ask for a signature on something it doesn't show. Strict Content-Security-Policy, Trusted Types, no third-party scripts, protected deploys (§16.2, §16.3) |
+| Malicious SDK app | The user signs in Pouch, which builds its own preview; requests are signed by recipients |
+| Dishonest pool, price manipulation, sandwich | A signed limit on both sides of every step, taken from the reference price; only pools on the reviewed list; one instruction at a time; gap check; average check after hours; size limits |
+| Wrong or stale reference price | Two sources and the pool must agree; freshness, sequencer and continuity checks |
+| Look-alike tokens, address poisoning | Address-only list; hidden unknown tokens; look-alike address warnings (product §10.5) |
+| Phishing | Passkeys work only on Pouch's domain; the key signs only known messages (§10.9) |
+| Stolen device | The key is sealed; every payment needs the passkey or password |
+| Stolen recovery code | 3-day delay, notification, cancel and replace both keys |
+| Lost device and lost code | Not recoverable by anyone; said plainly at onboarding |
+| Relayer abuse (someone wasting its OKB) | Simulated first; fee checked; gas cap; rate limit; small balance |
+| Issuer actions (pause, block, upgrade) | Pre-checks, graceful errors, disclosures; Pouch can't prevent them |
+| Supply-chain attack on npm packages | Lockfiles, pinned versions, audit checks, few dependencies, no external scripts |
+| XSS in the PWA | Strict Content-Security-Policy, React escaping, no `dangerouslySetInnerHTML`, Trusted Types where supported |
 
 ### 16.2 Web security headers
 
 | Header | Value |
 |---|---|
-| `Content-Security-Policy` | Per page: `default-src 'self'; script-src 'self' <hashes of the page's inline scripts>; style-src 'self'; img-src 'self' https://metadata.coinbase.com data:; font-src 'self'; connect-src 'self' https://api.usepouch.xyz; frame-src https://keys.coinbase.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types default pouch-sw`. The wallet SDK origins (`https://*.coinbase.com`, WalletConnect `wss://…`, CDP iframes) join connect-src and frame-src with the wallet layer (Stage 9), checked against what the SDKs load |
-| `Cross-Origin-Opener-Policy` | `same-origin-allow-popups` (required by the Coinbase popup) |
+| `Content-Security-Policy` | Per page: `default-src 'self'; script-src 'self' <hashes of the page's inline scripts>; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'` plus Pouch's API and the X Layer RPC; `worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types default pouch-sw` |
+| `Cross-Origin-Opener-Policy` | As set in `apps/web/scripts/postbuild.mjs` |
 | `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` |
 | `X-Content-Type-Options` / `Referrer-Policy` | `nosniff` / `strict-origin-when-cross-origin` |
 | `Permissions-Policy` | `camera=(self)` (QR scanning), everything else off |
 | `X-Frame-Options` | `DENY` (older browsers; `frame-ancestors 'none'` for the rest) |
 | `Cache-Control` | `/_next/static/*`: `public, max-age=31536000, immutable`; `/sw.js`: `no-cache` |
 
-> **Decision (plan 8.5.3): build-time hashes.** A Next.js static export puts inline scripts in every page, which `script-src 'self'` blocks. `apps/web/scripts/postbuild.mjs` hashes each page's inline scripts into that page's CSP in `_headers`; `/*` carries the 404 page's CSP and every page rule detaches it (`! Content-Security-Policy`), because two CSP values on one response would both be enforced. Cloudflare Pages allows 100 rules and 2,000 characters a line: the step fails the build past either, and fails it if a page has a style attribute, an inline event handler or a `javascript:` URL. Paths with an id (`/pay/:id`, `/stocks/:token`) are rewritten to one static page each, which keeps the rule count down.
+> **Decision: build-time hashes.** A Next.js static export puts inline scripts in every page, which `script-src 'self'` blocks. `apps/web/scripts/postbuild.mjs` hashes each page's inline scripts into that page's CSP in `_headers`; `/*` carries the 404 page's CSP and every page rule detaches it (`! Content-Security-Policy`), because two CSP values on one response would both be enforced. Cloudflare Pages allows 100 rules and 2,000 characters a line: the step fails the build past either, and fails it if a page has a style attribute, an inline event handler or a `javascript:` URL. Paths with an id (`/pay/:id`, `/stocks/:token`) are rewritten to one static page each, which keeps the rule count down.
 >
-> **Trusted Types (plan 8.5.4).** Turbopack's runtime loads route chunks by setting `script.src` to a plain string. The `default` policy (`apps/web/src/lib/trustedTypes.ts`) accepts only same-origin `/_next/static/…js` URLs without a query, and defines no HTML or script-text rules, so `innerHTML`, script text and every other script URL stay blocked. The `pouch-sw` policy allows `/sw.js` alone. No other policy may be created.
+> **Trusted Types.** Turbopack's runtime loads route chunks by setting `script.src` to a plain string. The `default` policy (`apps/web/src/lib/trustedTypes.ts`) accepts only same-origin `/_next/static/…js` URLs without a query, and defines no HTML or script-text rules, so `innerHTML`, script text and every other script URL stay blocked. The `pouch-sw` policy allows `/sw.js` alone. No other policy may be created.
 
 ### 16.3 Secrets and keys
 
 | Secret | Where | Rotation |
 |---|---|---|
-| CDP API keys (bundler/Paymaster URL key, server API key) | Cloudflare Worker secrets (`wrangler secret put`); backend only | Quarterly and on suspicion |
-| 0x API key, RPC and Alchemy keys, Alchemy webhook signing key, sanctions API key | Worker secrets; backend only | Quarterly |
-| Webhook signing secrets | Per endpoint; never stored: derived as HMAC-SHA256(`WEBHOOK_KEY`, endpoint id and version), shown once when the endpoint is set (decision, plan 7.5.1: the server must re-derive the secret to sign, so a stored hash would not do) | Replace the endpoint |
+| Relayer key (`RELAYER_PRIVATE_KEY`) | Worker secret, entered by the owner; a wallet made only for this, holding a little OKB | Quarterly and on suspicion |
+| Fee wallet key | The owner's own wallet; never on a server | When a device is lost |
+| Deployer key | The owner's own wallet; used once; holds no permissions afterwards | n/a |
+| RPC and screening API keys | Worker secrets; backend only | Quarterly |
+| Webhook signing secrets | Never stored: derived as HMAC-SHA256(`WEBHOOK_KEY`, endpoint id and version), shown once when the endpoint is set | Replace the endpoint |
 | `WEBHOOK_KEY` | Worker secret (32 random bytes) | Rotating it changes every endpoint's secret, so apps re-register |
 | VAPID private key | Worker secret | Yearly |
-| Admin, guardian and treasury Safe signers | The owner's three separate devices (§9.1); a hardware wallet when affordable; people added as the team grows | When a device is lost or replaced, and when people join |
-| Deployer key | Hardware wallet; used once; holds no permissions after deployment | n/a |
+| Cloudflare and domain accounts | The owner, with a hardware key or authenticator app. **Whoever controls these controls the website**, which is the most valuable target | n/a |
 
 ### 16.4 Audit and disclosure
 
-- Before meaningful volume: an external audit of PouchRouter, and a review of the quote → decode → sign path.
+- Before meaningful volume: an external audit of the two contracts, and a review of the build → show → sign path.
 - `SECURITY.md` with a disclosure address; a bug bounty after launch.
 - Incident runbook (§18.5).
 
@@ -1611,67 +1377,41 @@ Unknown tokens are never fetched or notified (product §10.5). Pool `Swap` event
 
 ### 17.1 Test layers
 
-| Layer | Tool | What |
-|---|---|---|
-| Unit (contracts) | `forge test` with base-std mocks | Every branch of `pay`/`swap`/`send`; errors; admin bounds |
-| Unit with real precompiles | `base-forge test` | B20 behaviour (memo, pause, policy, multiplier) in-process |
-| Fork (mainnet state) | `base-forge test --match-path "test/fork/*" --fork-url $BASE_RPC_URL` | Real c-stocks, real Aero pools, real feeds: exact-output sells, executor-policy acceptance of the router, band maths against live prices |
-| Invariant / fuzz | Foundry invariant tests | No-change invariant (including donated tokens), exactly-once, payer never debited above `maxIn`, recipient always gets `exactOut`, fee ≤ ceil(rate) |
-| Decimal tests | Forge + TS | 8/6/8/18 decimal combinations, multipliers 1.0, 1.0005, 8.0, extreme `uint128` max; per-leg cap catches a 100× error |
-| TypeScript unit | Vitest | Planner, quote maths (shared vectors with Solidity), decoder, EIP-712 types, SIWE |
-| Integration | Anvil fork + local services | Quote → simulate → sign (local smart account) → index → webhook |
-| End-to-end | Playwright on real devices (iOS Safari PWA, Android Chrome) | Passkey creation, Coinbase popup, push, QR scanning |
-| Mainnet canary | Small real payments from a team wallet each deploy | Builder Code suffix present; receipts and webhooks |
+| Layer | Tool | What | State |
+|---|---|---|---|
+| Unit and fuzz (contracts) | `npm run test:contracts` (`forge test`) | Every branch of paying, selling, key changes and recovery; a pool that cheats in five ways; stand-in verifiers | 38 tests |
+| **Live state** | `npm run test:live` | The compiled contracts with **real post-quantum signatures**, X Layer's real verifiers, real tokens and real pools, inside one `eth_call`. Nothing is sent and it costs nothing | 11 tests |
+| TypeScript unit | `npm test` (Vitest) | Units, planner, market state, typed data, relayer, key vault, components, accessibility, the built site | See `plan.md` |
+| Integration | Local Worker + a local chain copy | Prepare → sign → relay → index → webhook | Planned |
+| End-to-end | Playwright, then real devices (iPhone, Android) | Passkey creation and sync, push, QR scanning | Planned |
+| Mainnet canary | Small real payments from the owner's account after each deploy | Receipts, fees, webhooks | Planned |
+
+**Why not a normal fork test?** Foundry's local chain has no post-quantum verifiers, so contract unit tests use stand-ins. The live tests close that gap: they place a small helper contract, for the length of one call, at an address that really holds the tokens.
 
 ### 17.2 Foundry configuration
 
-The live file is `contracts/foundry.toml`. Its main settings:
+The live file is `contracts/foundry.toml`: Solidity 0.8.39, `prague`, `via_ir`, 200 optimizer runs, no metadata in the bytecode (so the same source always gives the same address), 256 fuzz runs.
 
-```toml
-[profile.default]
-solc = "0.8.39"
-evm_version = "prague"
-optimizer = true
-optimizer_runs = 200
-bytecode_hash = "none"
-remappings = [
-    "forge-std/=lib/forge-std/src/",
-    "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
-    "base-std/=lib/base-std/src/",
-]
-
-[rpc_endpoints]
-base = "${BASE_RPC_URL}"
-```
-
-**Contract size (EIP-170):** Base mainnet refuses to create a contract whose runtime code exceeds 24,576 bytes (checked 11 Dec 2026 with `eth_call` creations against `mainnet.base.org`: 24,576 bytes succeed, 24,577 fail with `CreateContractSizeLimit`). At 10,000 optimizer runs PouchRouter was 27,358 bytes and could not have been deployed; at 200 runs it is 23,494 bytes, for about 0.2% more gas per call (same fork state: `pay()` to cash 572,294 → 573,292). forge tests and `forge script` simulation do **not** enforce the limit, so `test/unit/CodeSize.t.sol` does, keeping at least 512 bytes of room, and the local stack (`npm run stack`) deploys on a real base-anvil node, which does.
-
-There is **no `hardfork` key**. Base's fork has no documented foundry.toml setting for Denim. The `base-forge` wrapper turns the Base precompiles on (`FOUNDRY_BASE=true`), and v1.5.1 defaults to Denim. Libraries are git submodules, pinned to tags: forge-std v1.17.0, OpenZeppelin v5.7.0 and base-std v2.0.0-Denim.
-
-Commands:
-- Unit tests, no network: `forge test --no-match-path "test/{fork,b20}/*"` (or `npm run test:contracts`). Tests that need the real B20 precompiles go in `test/b20` and run with `base-forge`.
-- Fork tests on mainnet state: `base-forge test --match-path "test/fork/*" --fork-url $BASE_RPC_URL` (or `npm run test:fork`).
-
-Pitfall: stock `forge` 1.10.1 also passes the fork tests, with or without `--hardfork base:Denim`. But it reports about 3× the gas of `base-forge` for the same B20 calls (266k against 87k for one pull, deliver and return). Use `base-forge` for anything that measures gas or checks behaviour after a hardfork. Every fork test asserts `block.chainid == 8453` in `setUp`.
+After any contract change: `forge build`, `npm run abi:export`, then the contract, unit and live tests. The exported addresses change with the code; that is expected before launch and forbidden after it.
 
 ### 17.3 Test data on testnets
 
-There are **no Coinbase c-stocks on Base Sepolia**. For testnet runs, Pouch creates its own 8-decimal B20 Asset tokens through the factory (`createB20`), its own feeds (mock aggregators), and its own pools. These test the plumbing only; anything that depends on Coinbase's policies, real liquidity or real feeds is tested on a **mainnet fork**.
+The X Layer testnet has no real xStocks, pools or feeds, so it only proves that the contracts deploy and pay. Anything that depends on real tokens or liquidity is tested against mainnet state (§17.1).
 
 ### 17.4 Shared test vectors
 
-A JSON file of amount/price/multiplier cases with expected outputs, used by both the Solidity tests and the TypeScript tests, so the router and the quote service can't drift apart.
+Solidity and TypeScript must hash every signed struct the same way. The live tests prove it for each struct: a signature made in TypeScript is accepted by the contract.
 
 ### 17.5 Hard rules → tests
 
 | Rule | Test |
 |---|---|
-| R1–R5 (units) | Lint rule banning `number` for amounts; decimal tests; type-level branded `RawAmount`/`UsdMicros` types |
-| R6–R8 (arithmetic) | Shared vectors; fuzzing of rounding directions; cap test |
-| R9–R12 (addresses) | Decoder tests with look-alike tokens; recipient-check tests (B20 `0xef` code, pools, router) |
-| R13–R16 (prices, time) | Stale/paused/negative feed fork tests; sequencer down simulation; deadline tests |
-| R17–R22 (signing) | Router access tests; decoder mismatch tests; approval amount tests; paymentId replay tests |
-| R23–R25 (keys, data) | Secret scanning in CI; bundle scan for provider keys; request-log review |
+| R1–R5 (units) | `scripts/lint/amounts.mjs` bans `number` for amounts; decimal tests |
+| R6–R8 (arithmetic) | Rounding-direction property tests; limits in the relayer tests |
+| R9–R12 (addresses) | Look-alike address tests; recipient tests in Solidity and TypeScript; chain ID in every signed domain |
+| R13–R16 (prices, time) | Market-state tests; sale quote tests (gap, no price, stale); expiry tests |
+| R17–R22 (signing) | Altered-payment, wrong-key, replay and reused-`paymentId` tests in Solidity and against live state; `Paid` event matching |
+| R23–R25 (keys, data) | Bundle scan for secrets (`scripts/lint/bundle-secrets.mjs`); key-vault tests |
 
 ---
 
@@ -1681,10 +1421,9 @@ A JSON file of amount/price/multiplier cases with expected outputs, used by both
 
 | Environment | Chain | Contracts | Purpose |
 |---|---|---|---|
-| Local | `base-anvil --fork-url $BASE_RPC_URL` (Base precompiles on, Denim) | Deployed per run | Development |
-| Preview | Base Sepolia | Test router + test tokens | UI previews per branch (Cloudflare Pages preview URLs, free) |
-| Staging | Base mainnet | A staging router with tiny caps and a team-only allowlist of addresses | Real-liquidity rehearsal |
-| Production | Base mainnet | Production router | Users |
+| Local | X Layer mainnet, read-only | None deployed: live tests bring their own | Development. The app runs on `localhost:3000`, the Worker on `wrangler dev` |
+| Preview | X Layer mainnet, read-only | n/a | UI previews per branch (Cloudflare Pages) |
+| Production | X Layer mainnet | The factory | Users. Until launch, limits are tiny and only the owner's accounts are used |
 
 ### 18.2 Hosting: free tier on Cloudflare (L9)
 
@@ -1692,92 +1431,84 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 
 | Part | Free service | Notes |
 |---|---|---|
-| PWA and pay page (`usepouch.xyz`) | **Cloudflare Pages** | Static export; security headers (§16.2), including `Cross-Origin-Opener-Policy: same-origin-allow-popups`, in a `_headers` file (max 100 rules); SPA fallback in `_redirects`. 500 builds/month |
-| API (`api.usepouch.xyz`), paymaster proxy, webhook receiver | **Cloudflare Worker** (one Worker, Hono routes) | 100,000 requests/day; 10 ms CPU; 50 outbound requests per invocation |
+| PWA and pay page (`usepouch.xyz`) | **Cloudflare Pages** | Static export; security headers (§16.2) in a `_headers` file (max 100 rules); SPA fallback in `_redirects`. 500 builds/month |
+| API and relayer (`api.usepouch.xyz`) | **Cloudflare Worker** (one Worker) | 100,000 requests/day; 10 ms CPU; 50 outbound requests per invocation |
 | Scheduled jobs | **Cron Triggers** on the same Worker | 3 of the 5 free schedules used (§12.11) |
 | Database | **Cloudflare D1** | 5 GB; location hint **Western Europe** (`weur`), the closest to Africa, Europe, the Middle East and South Asia |
 | Delivery retries | **Cloudflare Queues** | 10,000 operations/day |
 | Secrets | Worker secrets | §16.3 |
-| DNS | Cloudflare (free zone) | `usepouch.xyz` nameservers changed at Pxxl to Cloudflare's. ⚠ If Pxxl doesn't allow nameserver changes, the app moves to `app.usepouch.xyz` (CNAME) and the apex redirects (T16) |
+| DNS | Cloudflare (free zone) | `usepouch.xyz` nameservers changed at Pxxl to Cloudflare's. ⚠ If Pxxl doesn't allow nameserver changes, the app moves to `app.usepouch.xyz` (CNAME) and the apex redirects. Decide this **before** the first passkey is made (§10.11) |
 
 **Free-tier budget and what happens at the limit**
 
 | Limit | Pouch's use | At the limit |
 |---|---|---|
 | 100,000 Worker requests/day | ~20–30 requests per active user per day (balances, prices, quote, report) → roughly **3,000–5,000 daily active users** | Requests fail with error 1027 until midnight UTC. Alert at 70%; upgrade to Workers Paid ($5/month, 10M requests/month) before reaching it |
-| 10 ms CPU per invocation | Workers mostly wait on the network; signature checks and encoding are small | Measure every route in staging (T16). If a route exceeds it, move that work to the client or upgrade |
+| 10 ms CPU per invocation | Workers mostly wait on the network; signature checks and encoding are small | Measure every route in staging (T11). If a route exceeds it, move that work to the client or upgrade |
 | 50 outbound requests per invocation | JSON-RPC batching keeps quotes at 2–5 | Batch more; never one request per call |
 | 100k D1 row writes/day | Quotes, nonces, payments, price points | Store quotes only when shown; daily cleanup |
-| Alchemy 30M compute units/month | Transfer lookups on app open, webhooks | Cache lookups per address for 1 minute |
 
-**Self-custody makes the free tier acceptable.** If Cloudflare is down or a limit is hit, the Pouch app stops working, but **no funds are at risk**. Users' money stays in their own wallets and can be moved with any other Base wallet. The wallet says so on its error screen.
+**Self-custody makes the free tier acceptable.** If Cloudflare is down or a limit is hit, the Pouch app stops working, but **no funds are at risk**. Users' money stays in their own accounts, and a signed payment can be delivered by any wallet that has a little OKB (§13.3). The wallet says so on its error screen.
 
-**Backups:** D1 Time Travel (point-in-time restore; ⚠ the free-plan retention window is unconfirmed, T16) plus a weekly `wrangler d1 export` kept by the owner. The chain is the system of record for money, so payments can be rebuilt from `PaymentExecuted` logs.
+**Backups:** D1 Time Travel (point-in-time restore; ⚠ the free-plan retention window is unconfirmed, T11) plus a weekly `wrangler d1 export` kept by the owner. The chain is the system of record for money, so payments can be rebuilt from `Paid` logs.
 
 **Upgrade path, in order:** Workers Paid ($5/month: 10M requests, 30 s CPU, more D1 and Queues) → a paid RPC with WebSockets → a long-running indexer (Ponder) when real-time indexing of all transfers is needed.
 
 ### 18.3 CI/CD
 
-- On every pull request: lint, typecheck, unit tests, Solidity tests (mocks + base-forge), fork tests on a pinned block, bundle secret scan, dependency audit.
-- Contract deployments are manual, from a script, rehearsed on a mainnet fork first and checked against a written checklist (one operator, L2), with the transaction batch prepared in the Safe.
-- Releases tag the router address and ABI hash; the SDK refuses to run against an unknown router.
+- On every pull request: lint, typecheck, unit tests, contract tests, the web build with its bundle secret scan, dependency audit. The live tests run on contract changes and daily.
+- The contract deployment is manual, by the owner, from a script, checked against a written checklist (one operator, L2).
+- Releases tag the factory address and ABI hash. The app refuses to give out an address until the factory exists onchain.
 
 ### 18.4 Monitoring and alerts
 
 | Signal | Alert when |
 |---|---|
-| Router events | Any revert spike; any `InvariantBroken` (page immediately); router holds a non-zero balance |
-| Feeds | A Tier 1 feed's `updatedAt` older than expected during a session; registry pause; continuity check trip |
+| Relayer wallet | OKB below about 1,000 payments' worth; any transaction not included within a minute |
+| Relay results | A spike in refusals, by reason; any `BadSignature` from our own app |
+| Accounts | `RecoveryStarted` (notify that user) |
+| Feeds | A Tier 1 feed older than expected during a session; continuity check trip; a dollar more than 1% off |
 | Sequencer | Feed reports down |
-| Pools | Depth of a Tier 1 pool falls by > 50%; `observationCardinality` too low |
-| Gas | Share of quotes blocked for "no ETH or USDC for gas"; USDC paymaster errors (if used) |
-| Indexer | Cursor more than 5 minutes behind head (3 missed cron runs); reorg deeper than 10 blocks |
-| Free-tier usage | Worker requests > 70% of the daily 100k; D1 writes > 70%; Alchemy compute units > 70% of the month; any error 1027 |
-| Coinbase API | Errors, schema changes, token list diffs |
-| 0x | Error rate; RWA authorisation errors |
-| Timelock | Any `CallScheduled` (notify the team and users) |
-| Product | Quote failure reasons, after-hours gaps, Builder Code attribution rate |
+| Pools | Depth of a Tier 1 pool falls by > 50% |
+| Indexer | Cursor more than 5 minutes behind head; a reorg |
+| Free-tier usage | Worker requests or D1 writes > 70% of the day's limit |
+| xStocks API | Errors, schema changes, token list differences, new multipliers, halts |
+| X Layer | Upgrade announcements; the daily live test failing |
+| Product | Quote failure reasons, after-hours gaps |
 
 ### 18.5 Runbooks
 
-- **Pause:** guardian Safe calls `pause()`; the wallet shows "Payments are paused; your funds are safe in your wallet"; receiving and sending without conversion through plain transfers still work in the wallet.
-- **Feed or pool incident for one stock:** the price engine marks it PAUSED (offchain, instant); schedule `setTokenConfig(convertible = false)` through the timelock if needed.
-- **Stray tokens in the router:** identify the sender from logs; `rescue()` to the treasury; return to the sender.
-- **Base upgrade:** run the fork test suite against the new hardfork on Vibenet/Sepolia as soon as it is scheduled; re-run on mainnet after activation.
-- **USDC paymaster outage:** the wallet falls back to ETH gas if the account holds ETH; otherwise it shows "You need a little ETH on Base to pay the network fee". No money moves.
+- **Stop payments:** clear `FEE_TO` or remove the relayer key; the app then says payments are off, and nobody's money is affected. The contracts themselves can't be paused, by anyone.
+- **Feed or pool incident for one stock:** take the stock off the convertible list and redeploy the app and the API; it can still be held and sent.
+- **Relayer out of OKB, or its key exposed:** top up, or replace the key and move what is left. Users retry; nothing was lost.
+- **A flaw in the account contract:** stop payments, tell users plainly, publish the fixed version, and guide everyone through moving to a new account (§9.6).
+- **X Layer upgrade:** run the live tests against the new version before and after it activates.
+- **The website is compromised:** take it offline at Cloudflare, rotate access, publish what happened, redeploy from a clean build.
 
 ---
 
 ## 19. Known technical difficulties
 
-The hard parts, found during research, and how Pouch handles each.
-
 | # | Difficulty | Why it is hard | Handling |
 |---|---|---|---|
-| 1 | **Executor policy applies to the router** | Since Denim, every B20 transfer checks `TRANSFER_EXECUTOR_POLICY` on `msg.sender`. If Coinbase's policy for a stock ever excludes PouchRouter, all conversions of that stock fail | Pre-check per stock in every quote; fork tests against real tokens; monitor `PolicyUpdated`; fall back to cash delivery / "can't convert" with a clear message |
-| 2 | **No onchain market-status signal** | Feeds only freeze; holidays and halts aren't flagged; Chainlink's own pages disagree on the weekend boundary | Session calendar + freshness + continuity; conservative CLOSED rules; observe feeds for a full week before launch |
-| 3 | **Feeds can be very old while LIVE** | 24 h heartbeat and 0.5% deviation: a quiet stock's price may be hours old during a session | Band and TWAP checks against the DEX, not freshness alone; LIVE max age 26 h |
-| 4 | **Dynamic pool fees and MEV tax** | The Aero fee changes per block and an MEV tax applies to high priority fees, so simulated output ≠ executed output | Signed tolerances (0.5%), reverting instead of overpaying, modest priority fees, re-quote on revert |
-| 5 | **Thin pools** | Most c-stock pools are shallow (AAPLc ~$280k vs NVDAc ~$4.3M); only ~20 of 88 pooled tokens absorb $500 | Depth model, per-leg caps, splitting across stocks, Tier system |
-| 6 | **Two Slipstream deployments** | Liquidity moved to the new Aero factory in Oct 2026; routers only work with their own factory's pools | Pool map pinned per stock and timelocked; direct pool calls with `isPool` validation; re-check pool choice monthly |
-| 7 | **Smart wallets can't use B20 `permit`** | B20 permit is EOA-only (no ERC-1271) | Batch `approve` + call atomically (EIP-5792); for EOAs without batching, two transactions + approval reset |
-| 8 | **`eth_getCode` on B20 tokens is `0xef`** | Naive "is contract" checks misclassify tokens | Use `IB20Factory.isB20` and the allowlist in the recipient check |
-| 9 | **200 ms blocks** | Block-count assumptions in libraries and indexers break; log ranges cover only ~200 s per 1,000 blocks; backfills are huge | Time-based logic only; paid RPC with large log ranges or an indexing service; `timestampMs` for ordering |
-| 10 | **Coinbase API has no CORS and undocumented rate limits** | Browser can't call it; outages affect token lists | Backend proxy with caching; last-known-good list kept; onchain cross-check |
-| 11 | **wagmi 3 vs CDP's wagmi 2 peer dependency** | Mixed versions break connectors | Pin wagmi 2 until CDP supports 3 |
-| 12 | **Coinbase popup in an installed iOS PWA** | Popups from standalone PWAs behave differently on iOS; COOP and user-gesture rules apply | Test early on devices; if broken, open the flow in Safari or prefer the CDP embedded wallet on iOS |
-| 13 | **Gas in USDC depends on the EntryPoint version** | The Coinbase smart wallet uses v0.6; Circle's USDC paymaster supports only v0.7/v0.8 and 7702; CDP's v0.6 USDC mode is unconfirmed | Pay in ETH where possible; confirm T15 before launch; check `eth_supportedEntryPoints` and each account's EntryPoint at startup |
-| 14 | **Multiplier changes are lazy** | No event fires when a scheduled multiplier takes effect | Compare `effectiveAt()` with `block.timestamp` on every read; PAUSED window around `effectiveAt` |
-| 15 | **0x RWA gating** | c-stocks may need 0x RWA access, and 0x charges 0.15% on Standard | Aero direct is primary; 0x optional |
-| 16 | **Recovery detection** | Synced passkeys can't be detected; owner getters must be confirmed | Count onchain owners for Coinbase wallets; CDP linked methods; attestation otherwise |
-| 17 | **History backfill cost** | Etherscan v2 is paid for Base; free RPC log ranges are tiny | HyperSync / Goldsky / paid RPC; backfill in the background ("Building your history…") |
-| 18 | **No c-stocks on testnets** | Sepolia can't reproduce Coinbase policies, feeds or liquidity | Mainnet-fork testing is the main integration environment; staging router on mainnet with tiny caps |
-| 19 | **Sanctions oracle freshness** | The Base deployment's last update was March 2026 and its source isn't verified | Oracle + API, cached; API is authoritative |
-| 20 | **Chainlink feeds need sign-off** | Chainlink asks integrators to contact them before production use of these feeds | Contact before launch; document the integration |
-| 21 | **Users pay gas (L8)** | New users usually hold USDC, not ETH; a stocks-only wallet can't move anything without gas money | ETH or USDC gas per §10.6; clear "you need a little ETH or USDC" message; Add money flow recommends keeping ~$1 for fees |
-| 22 | **One operator (L2)** | Every admin key, alert and incident lands on one person; no second reviewer for deployments | Safe keys on three separate devices; guardian pause on the phone; alerts to phone push and email; deployments rehearsed on a fork first and checked against a written checklist instead of a second reviewer |
-| 24 | **Free-tier limits (L9)** | 100k requests/day, 10 ms CPU and 50 outbound requests per invocation; no long-running processes, so no real-time indexing of every transfer | On-demand design (§12, §15.2); JSON-RPC batching; heavy work on the client; usage alerts at 70%; $5/month upgrade ready |
-| 23 | **Fee in stocks** | Stock-as-is sends charge the fee in that stock, so the treasury accumulates many small stock balances subject to multipliers, policies and pauses | Treasury is a Safe that passes receiver policies; fee balances are tracked like user holdings; the owner converts them periodically |
+| 1 | **Accounts can't be upgraded** | A missing feature or a bug can't be fixed in place | Finish the features first (§9.6); review and freeze; low limits; a tested way to move to a new version |
+| 2 | **Post-quantum signatures are large** | 5.3 KB per payment, 7.9 KB for a recovery | Calldata on X Layer is cheap (§4.4); the relayer accepts up to 20 KB |
+| 3 | **A quantum-safe account can't send its own transaction** | X Layer transactions themselves are still signed with ECDSA | The relayer sends; the account trusts only the signed instruction; anyone else can deliver it too |
+| 4 | **Public keys are revealed at first use** | From then on, safety rests on ML-DSA itself | That is what the scheme is for. The recovery key stays hidden until needed |
+| 5 | **Two forms of every stock** | Plain ones rebase and don't trade; wrapped ones trade | Show them as one; sign in wrapped units; wrap inside the payment (§9.6) |
+| 6 | **Two dollars split the pools** | AAPL sells for USDC, SPY for USDG | Requests list the dollars they accept; a third pool step for swaps |
+| 7 | **No feed for META and MSFT** | Only one reference source | Tier 2: small amounts while LIVE, never after hours |
+| 8 | **Feed behaviour outside sessions is unknown** | After-hours selling depends on it | Watch it over New Year's Day and a weekend first (T1); after-hours stays off until then |
+| 9 | **Thin pools** | AAPL has $92K of dollars; a large sale moves the price | Depth model, per-payment limits, splitting across stocks, tiers |
+| 10 | **Foundry can't run X Layer's verifiers** | Ordinary fork tests can't check a real signature | The live test harness (§17.1) |
+| 11 | **Public RPC limits** | 100-block log ranges, no `eth_simulateV1`, rate limits | Small log steps; simulate with `eth_call`; a second RPC before launch |
+| 12 | **The issuer's API has no CORS** | Browsers can't call it | Passed on by the API with caching; last-known-good list kept |
+| 13 | **Passkey PRF isn't everywhere** | Older devices and some password managers lack it | Password as the alternative; device tests (T4) |
+| 14 | **Recovery signing is slow in a browser** | SLH-DSA takes about 8 seconds | Progress screen; it is needed once |
+| 15 | **No xStocks on the testnet** | Nothing real to test there | Live tests, then tiny mainnet amounts |
+| 16 | **One operator (L2)** | Every alert and incident lands on one person | No admin keys to manage; alerts to phone; written runbooks |
+| 17 | **Free-tier limits (L9)** | 100k requests/day, 10 ms CPU, 50 outbound requests; no long-running processes | On-demand design; batching; heavy work on the client; usage alerts at 70% |
+| 18 | **Fee in stocks** | Sending or buying a stock charges the fee in that stock, so many small balances build up | The owner converts them periodically |
 
 ---
 
@@ -1785,212 +1516,130 @@ The hard parts, found during research, and how Pouch handles each.
 
 | # | Question | How to resolve | Blocks |
 |---|---|---|---|
-| T1 | ~~Does each c-stock's executor/sender/receiver policy authorise PouchRouter (and fresh smart wallets)?~~ **Resolved 11 Dec 2026: yes, for all 13 Tier 1 stocks.** All use policy 5 on all three scopes; it authorises arbitrary addresses (blocklist behaviour). An `eth_simulateV1` run on mainnet state had a newly deployed contract pull (`transferFrom`), deliver (`transferWithMemo`) and return (`transfer`) each stock successfully, and a control case reverted (`scripts/checks/t1_executor_policy.py`). The simulation returned empty revert data, but a Solidity fork test with `base-forge` shows the exact `InsufficientAllowance(spender, allowance, needed)` error reaching the caller (`contracts/test/fork/ExecutorPolicy.fork.t.sol`), so errors can be decoded. Policies can change: rerun before launch and on every `PolicyUpdated` | Same script against the deployed router address after deployment | Every conversion |
-| T2 | Exact Chainlink weekend boundary and overnight behaviour per feed | Record `updatedAt` for all 13 feeds over a full week | Market state |
-| T3 | ~~`observationCardinality` and fee behaviour of every Tier 1 pool~~ **Resolved 11 Dec 2026 (structure; fee behaviour over a week still to watch):** all 13 pinned pools are the deepest for their stock, are `isPool`, have USDC as token0 and tick spacing 10, decode with the six-field `slot0`, and serve `observe([1800, 0])`. Cardinality: 5,401 for nine pools, 3,600 ANTc, 2,000 CRCLc and INTCc, **1,801 MSTRc** (raise before launch, plan 2.2.6). Fees read 275–1,418 pips (SNDKc highest) (`scripts/checks/pool_check.py`) | Rerun before launch | After-hours TWAP |
-| T4 | ~~Is the Coinbase TokenFactory's creation history readable onchain (events) to cross-check the allowlist?~~ **Answered 11 Dec 2026:** the TokenFactory (ERC-1967 proxy, implementation `0xbbcb…28ca`) exposes no "is this our token" view; only its creation events could prove it, which needs a log index or archive RPC. A cheaper necessary check: every genuine c-stock grants `MINT_ROLE` and `BURN_ROLE` to Coinbase's TokenSupplyManager `0xd1ca…664c` (checked on four Tier 1 stocks). It is not sufficient, since anyone can grant roles on their own token, so the Coinbase API list stays the authority and every allowlist change is reviewed by a person (plan 4.6.3) (`scripts/checks/bytecode_probe.py`) | Use the role check as a gate in 4.6.3 | Token list integrity |
-| T5 | Does `wagmi` 2.x's latest release export `baseAccount`, and does `@coinbase/cdp-wagmi` work with `paymasterService`? | Install and test | Wallet integration |
-| T6 | Coinbase popup inside an installed iOS PWA | Device test | iOS onboarding |
-| T7 | ~~Coinbase Smart Wallet owner getters in the deployed implementation~~ **Resolved 11 Dec 2026:** factory v1.1 points to implementation `0x00000110dcdedc9581cb5ecb8467282f2926534d`, which has `ownerCount()`, `ownerAtIndex(uint256)`, `isOwnerAddress`, `isOwnerBytes`, `nextOwnerIndex()` and `removedOwnersCount()`. The recovery check reads `ownerCount() >= 2` (`scripts/checks/bytecode_probe.py`) | n/a | Recovery check |
-| T8 | CDP Policy Engine criteria for end-user typed-data signing | CDP docs / test | Signature firewall for embedded wallets |
-| T9 | Which smart-account implementation and EntryPoint CDP embedded smart accounts use | Deploy one and inspect | USDC gas option (§10.6), recipient check |
-| T10 | Are c-stocks RWA-gated on 0x, and does 0x route the Aero pools on Base? | 0x dashboard and `/sources?chainId=8453` | 0x route (optional) |
-| T11 | Does Basescan show B20 `Memo` events? | Make a `transferWithMemo` and look | Receipts UX |
-| T12 | ~~Measured gas for `pay`/`swap`/`send`~~ **Resolved 11 Dec 2026:** measured with `base-forge` on a mainnet fork; see §9.8 and `contracts/snapshots/` | Re-measure after any router change | Fee estimates shown to users; USDC paymaster approval size |
-| T13 | ~~Is permit pause-gated; what is the `ALWAYS_BLOCK` policy ID~~ **Resolved 11 Dec 2026 from base-std v2.0.0-Denim:** `permit` is **not** pause-gated (like `approve`, it only sets an allowance); `ALWAYS_BLOCK_ID = (uint64(ALLOWLIST) << 56) | 1` = 72057594037927937, and `ALWAYS_ALLOW_ID = 0` | n/a | Edge cases only |
-| T14 | Can the same Coinbase smart wallet be deployed on another chain to recover a wrong-network deposit? | Testnet trial | Support process |
-| T15 | Does CDP Paymaster have a documented USDC-gas (ERC-20) mode for EntryPoint v0.6, and is the developer billed anything? Does the Coinbase smart wallet popup offer paying gas in USDC itself? | CDP docs/support; a $1 test on mainnet | USDC gas for Coinbase smart wallets (§10.6) |
-| T16 | Free-tier fit: (a) does every API route stay under 10 ms CPU on Workers; (b) do Alchemy's free Address Activity webhooks cover Base, and how many addresses per webhook; (c) does Pxxl allow changing `usepouch.xyz`'s nameservers to Cloudflare; (d) D1 Time Travel retention on the free plan; (e) do the CDP server SDKs run on Workers, or must Pouch call CDP's REST API directly; (f) Cloudflare, Alchemy and GeckoTerminal terms for commercial use on free plans | (a) measure in staging; (b)(e) provider docs and a test; (c) Pxxl domain panel; (d)(f) docs and terms | Hosting (§18.2), money-in alerts (§15.2) |
+| T1 | What do the Chainlink feeds and the issuer's price do outside US sessions? | Record both, and the pools, over 1 January and the 2–3 January 2027 weekend | After-hours selling |
+| T2 | **Answered 30 December 2026.** Can anyone wrap and unwrap any amount, and when can it be paused? | Yes: `deposit` and `redeem` worked from a brand-new account for all eight stocks in a live test, with no fee and at most two of the smallest units lost to rounding. The issuer can pause either form at any time (`isPaused()`), which stops wrapping as it stops every transfer | n/a |
+| T3 | How deep is each pool at 1% price impact? *The 30-minute average part is answered: all eight pools support it (§7.5)* | Compute depth per pool from its liquidity | Limits per stock |
+| T4 | Which phones and browsers support passkey PRF, including in an installed iOS web app? | Device tests | Onboarding |
+| T5 | How long do "safe" and "finalized" really take on X Layer? | Measure for a week | Shop thresholds |
+| T6 | How should the relayer hand out nonces when payments arrive together? | Build with a Durable Object; load test | Launch |
+| T7 | Can an OKX Wallet post-quantum account pay a Pouch request, or hold a Pouch account's key? | OKX Wallet documentation; a mainnet test | OKX Wallet integration |
+| T8 | Which RPC provider covers X Layer with a free plan, longer log ranges and address webhooks? | Compare providers; owner picks | §3.4, §15.2 |
+| T9 | Which sanctions-screening provider covers X Layer addresses at no or low cost? | Vendor comparison | §12.5 |
+| T10 | **Answered 30 December 2026.** Is there a USDC/USDG pool deep enough for the middle step? | Yes: `0xbb9a35f790ea6ea9763b99e885f33bcf95860d40`, fee 0.01%, with about $870K USDG and $2.1M USDC. USDC/USDT0 is `0xeeeb3c1f61dc3070c675c2670a3f2188a060012d`, fee 0.01%, about $1.4M | n/a |
+| T11 | Free-tier fit: does every route stay under 10 ms CPU, and do the free plans allow commercial use? | Measure in staging; read terms | §18.2 |
+| T12 | Can money sent to a Pouch address on another network be recovered? | Assume no. The factory's address could exist elsewhere, but the verifiers don't | Support process |
 
 ---
 
 ## Appendix A: Addresses
 
-All on Base mainnet (8453) unless marked. Checked 10 December 2026.
+All on X Layer mainnet (196). Checked 30 December 2026.
 
-### A.1 Base system and B20
+### A.1 Chain
 
 | Contract | Address |
 |---|---|
-| B20 Factory (precompile) | `0xB20f000000000000000000000000000000000000` |
-| PolicyRegistry (precompile) | `0x8453000000000000000000000000000000000002` |
-| ActivationRegistry (precompile) | `0x8453000000000000000000000000000000000001` |
-| BaseTime predeploy | `0x4200000000000000000000000000000000000030` |
-| GasPriceOracle predeploy | `0x420000000000000000000000000000000000000F` |
-| WETH | `0x4200000000000000000000000000000000000006` |
+| ML-DSA-65 verifier (built in) | `0x786c617965720000000000000000000000000100` |
+| SLH-DSA-SHA2-128s verifier (built in) | `0x786c617965720000000000000000000000000101` |
 | Multicall3 | `0xcA11bde05977b3631167028862bE2a173976CA11` |
-| Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` |
-| CreateX | `0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed` |
-| ERC-4337 EntryPoint v0.6 | `0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789` |
-| ERC-4337 EntryPoint v0.7 | `0x0000000071727De22E5E9d8BAf0edAc6f37da032` |
-| Safe v1.4.1 SafeL2 singleton | `0x29fcB43b46531BcA003ddC8FCB67FFE91900C762` |
-| Builder Code registry | `0x000000BC7E6457e610fe52Dcc0ca5b3ce59C8E80` |
+| CREATE2 deployer | `0x4e59b44847b379578588920cA78FbF26c0B4956C` |
 
-### A.2 Coinbase, Chainlink, USDC
+### A.2 Dollars and Chainlink
 
 | Contract | Address |
 |---|---|
-| USDC | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
-| Coinbase tokenized stocks TokenSupplyManager | `0xD1Ca4dAcdf3231011D175351f1f02D15C7c5664C` |
-| Coinbase tokenized stocks TokenFactory | `0x4bA3E29E254F25E94E61C4c9d67b37027331534D` |
-| OracleRegistry (feed pause) | `0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD` |
-| Chainlink L2 sequencer uptime feed | `0xBCF85224fc0756B9Fa45aA7892530B47e10b6433` |
-| Chainalysis Sanctions Oracle (⚠ unverified source) | `0x3A91A31cB3dC49b4db9Ce721F50a9D076c8D739B` |
+| USDG | `0x4ae46a509f6b1d9056937ba4500cb143933d2dc8` |
+| USDC | `0xb6ceceab302e2e4948951ee7843fc24e92933061` |
+| USDT0 | `0x779ded0c9e1022225f8e0630b35a9b54be713736` |
+| Sequencer uptime feed | `0x45c2b8C204568A03Dc7A2E32B71D67Fe97F908A9` |
+| USDG / USD | `0x385C6bDDE06b0E438319bF4ddBfFe51C521ABf3D` |
+| USDC / USD | `0xB8a08c178D96C315FbFB5661ABD208477391BC40` |
+| USDT0 / USD | `0x673b428Fd1df93a6F77fA7ea1F8eeD8A4Ff36b9f` |
+| OKB / USD | `0x4Ff345b18a2bF894F8627F41501FBf30d5C5e7BE` |
 
-### A.3 c-stocks with NAV feeds
+### A.3 Stocks and their feeds
 
-| Ticker | Token | NAV feed (proxy) | Feed risk category |
+| Ticker | Plain xStock | Wrapped xStock | Chainlink feed (per wrapped token) |
 |---|---|---|---|
-| AAPLc | `0xb200000000000000000000C2e324d24d7eEcd1fb` | `0x787f13dEa48Db0897CbCDD985de77809D837F988` | custom |
-| AMZNc | `0xb200000000000000000000d9192b6B456483C2E8` | `0x06A8E4b3aBB3B7543d8396FB2B763d22820cB295` | custom |
-| ANTc | `0xb20000000000000000000016e38FD364d271Ba28` | `0xeEDc7412E991a3F2BD693eb2aC7fB0F27d4660dA` | low |
-| CRCLc | `0xB20000000000000000000019f6E7C675b73C2e4D` | `0x0231cF2635D1E17bB5c2462cc7504Ba1fBd61f33` | custom |
-| GOOGLc | `0xb2000000000000000000002D0BA3164cc74f58B7` | `0x5bF49E0ffA937CE2FfF033c739aD7C634c4D34F2` | low |
-| INTCc | `0xB2000000000000000000004AFF16039bA04bdFBc` | `0xAB657C39bac0D5886250D70849e2E3E008F2EECB` | custom |
-| METAc | `0xb2000000000000000000008bC8786B856E61707C` | `0x6526aE6797A76123638b863AeE4dD27Ba4E4b27D` | custom |
-| MSFTc | `0xB200000000000000000000Ab99cFa739E253872B` | `0xeB10A6c9aa7E537aEd766C08c35Dae35B321b18c` | custom |
-| MSTRc | `0xb2000000000000000000004884b426556b92883d` | `0xB3cE282CD188b35DA0E38D8Bc7d58e33173D202a` | custom |
-| NVDAc | `0xb20000000000000000000078ee7ce2fE4908108C` | `0x04689a41629776563E6822F76f2e57D148d28513` | custom |
-| SNDKc | `0xb200000000000000000000397293Cb8cda9a10c5` | `0x388b0dC46C0Fb05A74BeE0994fa5b02c6Fcca2eA` | custom |
-| SPCXc | `0xb2000000000000000000007b9fcbd005511aCBd5` | `0x6A634B235903C4ad6376892180d6fF8612e3Fa68` | custom |
-| TSLAc | `0xb2000000000000000000001e800a7f5189430cD0` | `0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4` | custom |
-| *(ignore: "Coinbase COIN", not in token list)* | `0xb200000000000000000000c85a31389D71F3ecfb` | `0x408e44f504A7371a345F03a73dDC96A4b48e8aa7` | n/a |
+| AAPLx | `0x9d275685dc284c8eb1c79f6aba7a63dc75ec890a` | `0x943bf64d566c32a2bcd41ac92fb63c111cc9de8f` | `0x363875dAB2910D1d7677a944EFE1BF5Be0c37E13` |
+| METAx | `0x96702be57cd9777f835117a809c7124fe4ec989a` | `0xe840946ffebcd66b7c4e95095effafadfa0d0e56` | none |
+| MSFTx | `0x5621737f42dae558b81269fcb9e9e70c19aa6b35` | `0x166fbe68274b6a47e025f4ba17388c539f1fa1d0` | none |
+| NVDAx | `0xc845b2894dbddd03858fd2d643b4ef725fe0849d` | `0xa8ddb5cd96b5222afe198316e9a57caa642850d5` | `0x761FE3B4C1043862bB0c53F5fAAe19F159F6b303` |
+| QQQx | `0xa753a7395cae905cd615da0b82a53e0560f250af` | `0x4c1ae29c159838fc1b224636e28e086eb69101f7` | `0x70149e006a03dF3739B8C37E4d80145Dea4c09F6` |
+| SPCXx | `0x68fa48b1c2fe52b3d776e1953e0e782b5044ce28` | `0x8e2eed8b8b5e13ea7bf38e50d7821d2c57309072` | `0x54494E6Fb9eF83C18df10326cDb5b046E3D54Bd0` |
+| SPYx | `0x90a2a4c76b5d8c0bc892a69ea28aa775a8f2dd48` | `0xe7e553cd128f0011777323a0b44a7b96ea1cb540` | `0xFf1Ad069D1500970e5f0e5375b011C24EA819950` |
+| TSLAx | `0x8ad3c73f833d3f9a523ab01476625f269aeb7cf0` | `0xc3fdbe3a68ee5de461d30415a8165cf9aefe1171` | `0xf35fE36ad2A24e8197A048135b3d1787b5665AB9` |
+
+Feeds without a usable pool: CRCL `0xbC0E9C5C5F51f93948e6A13d2bAD887BedD5d6Fa`, GOOGL `0x64B67C4C176E78064E0470a062C83c17AE0FA779`, INTC `0x70d79CC49F4d216Eda849EaC23E5a5eDA5E66E64`, MSTR `0x263EDDE0DCfc064f645778aE919E3f7aDA758018`.
 
 ### A.4 Liquidity
 
-| Contract | Address |
+Uniswap v3 factory `0x4B2ab38DBF28D31D467aA8993f6c2585981D6804`. Pools: §8.1.
+
+### A.5 Pouch
+
+| Contract | Mainnet |
 |---|---|
-| Aero CL factory | `0x9CB220581b91b0C83223012FE69688b92aD07a76` |
-| Aero SwapRouter | `0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418` |
-| Aero Metaquoter | `0x1dDfeC5058180C207F55BB77D95AcDd0d8227868` |
-| Aero pool implementation | `0x1642634C8CB1C9f1B84c9a1a08534F8c3F4E89f8` |
-| Aero dynamic swap fee hook | `0xC0ed888AfE87ed1AcF01D9f19bB850159e3ce434` |
-| Aero MEV tax module | `0x29F12cE5Be3D88b56D245B7f4E969C518F799a4a` |
-| Aero c-stock/USDC pools (all tick spacing 10, USDC is token0; found via `getPool(USDC, token, 10)` on 11 Dec 2026) | AAPLc `0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6` · AMZNc `0x532e0f46d1e528507fc9454d5847c231f23bddf6` · ANTc `0x599c4225fe90214795a0be228d20d7680f8ced15` · CRCLc `0x294666ad6a415e8c33af801225c04079bb4f1133` · GOOGLc `0x16c70f04c3080a127486cdf5a4c33c066bbf47c3` · INTCc `0x3d384288fa79b51de882b06b617ab7989ccad4f3` · METAc `0xd072410fa13d242e1d53721bcf7af02e3455dc96` · MSFTc `0x2740c0faab738f6e346e545fde02aef9b1a01ee7` · MSTRc `0x66dcd42e6314b287110922ae36cb2a8bdeecc153` · NVDAc `0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC` · SNDKc `0x2836e062a3fe75943a7f4a552e2365b98e414e75` · SPCXc `0x880db7dda4407d99508574e680d067d1164b3cfe` · TSLAc `0x7a33000372f3f028f074182ccb9d16cbeefbf920` |
-| Legacy Aerodrome Slipstream factories (not used) | `0x5e7BB104d84c7CB9B682AaC2F3d509f5F406809A`, `0xaDe65c38CD4849aDBA595a4323a8C7DdfE89716a`, `0xf8f2eB4940CFE7d13603DDDD87f123820Fc061Ef` |
-| 0x AllowanceHolder | `0x0000000000001fF3684f28c67538d4D072C22734` |
-| 0x Settler registry | `0x00000000000004533Fe15556B1E086BB1A72cEae` |
-
-### A.5 Wallets and gas
-
-| Contract | Address |
-|---|---|
-| Coinbase Smart Wallet factory v1.1 | `0xBA5ED110eFDBa3D005bfC882d75358ACBbB85842` |
-| Coinbase Smart Wallet factory v1 | `0x0BA5ED0c6AA8c49038F819E587E2633c4A9F428a` |
-| CDP Paymaster ERC-20 (USDC gas) contract (⚠ unconfirmed, T15) | `0x2FAEB0760D4230Ef2aC21496Bb4F0b47D634FD4c` |
-| Circle Paymaster v0.7 (USDC gas) | `0x6C973eBe80dCD8660841D4356bf15c32460271C9` |
-| Circle Paymaster v0.8 (USDC gas) | `0x0578cFB241215b77442a541325d6A4E6dFE700Ec` |
-| SpendPermissionManager (not used; not yet available in Coinbase Wallet) | `0xf85210B21cC50302F477BA56686d2019dC9b67Ad` |
-| ENS L2 reverse registrar on Base (ENSIP-19) | `0x0000000000D8e504002cC26E3Ec46D81971C1664` |
-
-### A.6 Pouch (to be filled at deployment)
-
-| Contract | Mainnet | Sepolia |
-|---|---|---|
-| PouchRouter | TBD | TBD |
-| TimelockController | TBD | TBD |
-| Admin / Guardian / Treasury Safes | TBD | TBD |
+| `QuantumAccountFactory` | Not deployed. The address the current code would get is in `packages/shared/src/abi/quantumAccount.ts` and changes with the code |
+| Fee wallet, relayer wallet | Set by the owner |
 
 ---
 
-## Appendix B: Interfaces, selectors and event topics
+## Appendix B: Interfaces
 
-### B.1 B20 (IB20 / IB20Asset / IERC8056)
+### B.1 Typed data
 
-| Signature | Selector / topic0 |
-|---|---|
-| `transfer(address,uint256)` | `0xa9059cbb` |
-| `transferFrom(address,address,uint256)` | `0x23b872dd` |
-| `approve(address,uint256)` | `0x095ea7b3` |
-| `transferWithMemo(address,uint256,bytes32)` | `0x95777d59` |
-| `transferFromWithMemo(address,address,uint256,bytes32)` | `0x929c2539` |
-| `isPaused(uint8)` | `0xbc61e733` |
-| `pausedFeatures()` | `0xde9997e3` |
-| `policyId(bytes32)` | `0xdb3de624` |
-| `permit(address,address,uint256,uint256,uint8,bytes32,bytes32)` | `0xd505accf` |
-| `uiMultiplier()` | `0xa60bf13d` |
-| `newUIMultiplier()` | `0xdc767007` |
-| `effectiveAt()` | `0x97a4064f` |
-| `balanceOfUI(address)` | `0x437a9958` |
-| `totalSupplyUI()` | `0x9bea6429` |
-| `toUIAmount(uint256)` | `0x3248d4ff` |
-| `fromUIAmount(uint256)` | `0x65cd9b3c` |
-| event `Transfer(address indexed,address indexed,uint256)` | `0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef` |
-| event `Memo(address indexed caller, bytes32 indexed memo)` | `0x6989f5818dcfd11f8cd53b27c94cec33dae1589735f03e639cba54553a1825e8` |
-| event `UIMultiplierUpdated(uint256,uint256,uint256)` | `0x2205df4534432b2f60654a3fdb48737ffdaf3e9edb1a498bd985bc026b15b055` |
-| error `InvalidReceiver(address)` | `0x9cfea583` |
-| error `PolicyForbids(bytes32,uint64)` | `0xa43fec12` |
+```text
+EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)
+Payment(address token,address to,uint256 amount,uint256 fee,address feeTo,bytes32 paymentId,uint256 nonce,uint256 deadline)
+Sale(address stock,uint256 maxSold,address pool,address cash,address to,uint256 amount,uint256 fee,address feeTo,bytes32 paymentId,uint256 nonce,uint256 deadline)
+Conversion(Step[] steps,address token,address to,uint256 amount,address feeToken,uint256 fee,address feeTo,bytes32 paymentId,uint256 nonce,uint256 deadline)Step(uint8 action,address pool,address tokenIn,address tokenOut,uint256 amountIn,uint256 amountOut)
+SetKeys(bytes32 signerHash,bytes32 recoveryHash,uint256 nonce,uint256 deadline)
+CancelRecovery(uint256 nonce,uint256 deadline)
+StartRecovery(bytes32 newSignerHash,uint256 recoveryNonce,uint256 deadline)
+```
 
-ERC-165 interface IDs: `IScaledUIAmount 0xa60bf13d`, `…NewUIMultiplier 0x4bd27648`, `…Balances 0xd890fd71`, `…Conversion 0x57854fc3`.
+### B.2 xStocks
 
-Policy scope constants (`bytes32`): `TRANSFER_SENDER_POLICY` (`0xb81736c8…27f5`), `TRANSFER_RECEIVER_POLICY` (`0x8a4b3fa2…8363`), `TRANSFER_EXECUTOR_POLICY` (`0x10be5173…f7d8`). Import the full values from base-std's constants rather than copying them by hand.
+Plain: ERC-20 plus `multiplier()`, `getCurrentMultiplier()`, `newMultiplier()`, `sharesOf(address)`, `isPaused()`, `sanctionsList()`. Wrapped: ERC-4626 (`asset`, `convertToAssets`, `convertToShares`, `deposit`, `redeem`) plus `isPaused()`. Sanctions list: `isSanctioned(address) view returns (bool)`.
 
-### B.2 PolicyRegistry
+### B.3 Chainlink
 
-`isAuthorized(uint64 policyId, address account) view returns (bool)` (never reverts) · `policyExists(uint64) view returns (bool)` · `invertedPolicyId(uint64) view returns (uint64)` (bit 63).
+`latestRoundData() returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)` · `getRoundData(uint80)` · `decimals()` · `description()`.
 
-### B.3 B20 Factory
+### B.4 Uniswap v3
 
-`isB20(address) view returns (bool)` · `isB20Initialized(address) view returns (bool)` · `getB20Address(uint8 variant, address sender, bytes32 salt)` · `createB20(uint8 variant, bytes32 salt, bytes params, bytes[] initCalls) payable returns (address)` · event `B20Created(address indexed token, uint8 indexed variant, string name, string symbol, uint8 decimals, bytes variantEventParams)`.
-
-### B.4 OracleRegistry
-
-`getOracleParams(address) view returns (uint256 multiplier, bool paused)` (`0xd4197e82`) · `setOraclePaused(address,bool)` (`0x0dd9faaf`) · event `OraclePausedSet(address indexed token, bool paused)`.
-
-### B.5 Chainlink
-
-`latestRoundData() returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)` · `getRoundData(uint80)` · `decimals()` · `description()` · `version()`.
-
-### B.6 Aero pool and factory
-
-`slot0() returns (uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, bool unlocked)` · `observe(uint32[]) returns (int56[], uint160[])` · `increaseObservationCardinalityNext(uint16)` · `swap(address recipient, bool zeroForOne, int256 amountSpecified, uint160 sqrtPriceLimitX96, bytes data) returns (int256 amount0, int256 amount1)` · callback `uniswapV3SwapCallback(int256,int256,bytes)` · `fee()`, `liquidity()`, `tickSpacing()`, `token0()`, `token1()`, `factory()` · factory `getPool(address,address,int24)`, `isPool(address)`.
-
-### B.7 ERC-1271 / ERC-6492
-
-ERC-1271 magic value `0x1626ba7e`. ERC-6492 wrapped signatures end with the 32-byte suffix `0x6492…6492`; verify with viem `verifyTypedData` / `verifyMessage` on a public client.
+`slot0() returns (uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, uint8 feeProtocol, bool unlocked)` · `observe(uint32[])` · `increaseObservationCardinalityNext(uint16)` · `liquidity()` · `swap(address,bool,int256,uint160,bytes) returns (int256,int256)` · callback `uniswapV3SwapCallback(int256,int256,bytes)` · factory `getPool(address,address,uint24)`.
 
 ---
 
 ## Appendix C: External APIs
 
-### C.1 Coinbase Tokenized Stocks API
+### C.1 xStocks API
 
-Base `https://api.coinbase.com/v1/tokenized-stocks`. No auth; no CORS; undocumented rate limits; JSON responses not cached by the server.
+`https://api.xstocks.fi/api/v2/public`. No key, no CORS. (`api.backed.fi` serves the same data and is what the relayer calls today.)
 
 | Endpoint | Notes |
 |---|---|
-| `GET /` | `page_size` (default 100, max 500), `page_token`, `include_zero_supply` (default true). Returns `{tokens, next_page_token}`. Token fields: `contract_address`, `symbol`, `name`, `decimals`, `icon_url`, `total_supply` (decimal-normalised, in tokens), `isin` (underlying), `adgm_isin`, `multiplier` (**JSON number**, already divided by 1e18), `paused_features` (array of ordinals 0–3, omitted when empty), `nav_price`, `nav_price_updated_at`, `description`. Fields with default values are omitted |
-| `GET /nav-feeds` | `{nav_feeds: [{contract_address, nav_feed_address}]}` |
-| `GET /chains` | `{chains: [{chain_id: "8453", chain: "base", policy_registry_address, token_supply_manager_address, token_factory_address}]}` |
-| `GET /total-supply/{address}` | Bare JSON number |
-| `GET /metadata/{ticker}` | `contract_address`, `name`, `symbol`, `image`, `prospectus_url`, `description`, `adgm_isin` |
-| `GET /images/{symbol}` | 302 to the icon (cached 5 min) |
-| `GET /prospectus/{ticker}`, `GET /prospectuses` | Approved prospectus PDFs on adgm.com |
-| `GET /corporate-actions` | `ticker`, `page_size`, `page_token`. Items: `id`, `uri`, `contract_address`, `symbol`, `description` (free text, e.g. "Cash Dividend", "8-for-1 Stock Split"), `status` (`CORPORATE_ACTION_STATUS_ANNOUNCED` / `_APPLIED`), `announced_at`, `applied_at` |
-| `GET /corporate-actions/{id}` | Adds `multiplier_before`, `multiplier_after` (applied only), `announcements[]` (`announcement_id`, `description`, `tx_hash`, `block_number`, `block_time`), `announcement_tx_hash`, `execution_tx_hash`, `execution_block_number`. No ratio field: ratio = after ÷ before |
-| Errors | `{code, message, details}` with service codes: 3 = bad request, 5 = not found, 14 = unavailable |
+| `GET /assets`, `GET /assets/{symbol}` | Name, symbol, ISIN, addresses per network, and `trading`: `tradingHoursMode` (`TwentyFourFive`), `currentPeriod`, `nextChangeAt`, `isTradingHalted` |
+| `GET /assets/{symbol}/price-data` | `{ "quote": … }`: dollars per share, a JSON number. Read it from the text (R1) |
+| `GET /assets/{symbol}/multiplier?network=XLayer` | Current and next multiplier, and its activation time |
+| `GET /assets/{symbol}/multiplier/history?network=XLayer` | Past changes with reasons |
+| `GET https://api.xstocks.fi/api/v1/token` | The full token list, with `wrapperAddressV2` |
 
-There is no wallet, balance or trade-history endpoint: holdings come from the chain.
+There is no wallet or balance endpoint: holdings come from the chain.
 
-### C.2 Coinbase exchange rates
+### C.2 GeckoTerminal
 
-`GET https://api.coinbase.com/v2/exchange-rates?currency=USD` → `{ data: { currency: "USD", rates: { "NGN": "1368.48", … } } }`. Rates are strings; parse with a decimal library, never `parseFloat` into amounts.
+`GET https://api.geckoterminal.com/api/v2/networks/x-layer/pools/{pool}/ohlcv/hour`: candles for one pool. Free plan, rate limited.
 
-### C.3 CDP Paymaster
+### C.3 Exchange rates
 
-`https://api.developer.coinbase.com/rpc/v1/base/<CLIENT_API_KEY>` (`/base-sepolia/` for testnet), JSON-RPC: `pm_getPaymasterStubData`, `pm_getPaymasterData`, `pm_sponsorUserOperation`, `pm_getAcceptedPaymentTokens`, `pm_getAddressSponsorshipInfo`, `eth_sendUserOperation`, `eth_estimateUserOperationGas`, `eth_getUserOperationReceipt`, `eth_supportedEntryPoints`.
+`GET https://open.er-api.com/v6/latest/USD` → `{ rates: { "NGN": …, … } }`. Updated once a day; no key; asks for attribution. For display only.
 
-### C.4 0x Swap API v2
+### C.4 Chainlink's feed list
 
-See §8.7.
-
-### C.5 Sanctions
-
-Chainalysis Sanctions Oracle (`isSanctioned(address) view returns (bool)`); Chainalysis free API `GET https://public.chainalysis.com/api/v1/address/{address}` with `X-API-Key` (⚠ details unverified); TRM free sanctions screening `POST /public/v1/sanctions/screening` (⚠ base URL unverified).
-
-### C.6 Name resolution
-
-ENS Universal Resolver on Ethereum mainnet with CCIP-Read; Basenames use coin type `0x80002105` (ENSIP-19).
+`https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-xlayer-1.json`: every feed on X Layer with its address, decimals, deviation and heartbeat.
 
 ---
 
@@ -1998,47 +1647,12 @@ ENS Universal Resolver on Ethereum mainnet with CCIP-Read; Basenames use coin ty
 
 Listed so facts can be re-checked. Nothing in Pouch depends on reading them.
 
-**Base**
-- Connect to Base, networks and RPC: https://docs.base.org/get-started/connect-to-base
-- Denim, 200 ms blocks, BaseTime: https://docs.base.org/upgrades/denim/200ms-blocks · https://docs.base.org/upgrades/denim/migrate-from-flashblocks
-- Finality: https://docs.base.org/specifications/transactions/transaction-finality
-- Fees: https://docs.base.org/specifications/transactions/network-fees
-- Ordering, liveness: https://docs.base.org/specifications/transactions/transaction-ordering · https://docs.base.org/specifications/security/reliability-and-liveness
-- `eth_simulateV1`, `eth_getLogs`: https://docs.base.org/base-chain/api-reference/ethereum-json-rpc-api/
-- Upgrades: https://docs.base.org/upgrades/overview
-- Payments guidance: https://docs.base.org/build-on-base/accept-payments/watch-for-payments · https://docs.base.org/build-on-base/accept-payments/reconcile-payments
-- Builder Codes: https://docs.base.org/base-chain/quickstart/builder-codes
-- base-anvil, local devnet, Vibenet: https://docs.base.org/sdks/base-anvil · https://docs.base.org/build-on-base/run-a-local-devnet · https://docs.base.org/build-on-base/test-on-vibenet
-
-**B20 and tokenized stocks**
-- B20 spec: https://docs.base.org/specifications/b20/introduction (constants, policies, multipliers, roles and pause, changelog)
-- base-std: https://github.com/base/base-std
-- Tokenized stocks on Base: https://docs.base.org/specifications/b20/tokenized-stocks-on-base · https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks
-- Coinbase Tokenized Stocks API: https://docs.base.org/sdks/tokenized-stocks/overview · https://api.coinbase.com/v1/tokenized-stocks
-- Prospectus example (MSTRc): https://www.adgm.com/globalassets/market-disclosure/content/prospectus/coinbase-onchain-spv-ltd---prospectus-mstrc---3sept2026.pdf
-
-**Chainlink**
-- Tokenized equity feeds: https://docs.chain.link/data-feeds/tokenized-equity-feeds/coinbase
-- L2 sequencer feeds: https://docs.chain.link/data-feeds/l2-sequencer-feeds
-- OracleRegistry source: https://sourcify.dev/server/v2/contract/8453/0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD
-
-**Liquidity**
-- Aero Slipstream deployment: https://github.com/dromos-labs/metadex-slipstream-public (deployment-addresses/cl-base.json)
-- Legacy Slipstream: https://github.com/aerodrome-finance/slipstream
-- 0x: https://docs.0x.org (Swap API, exact-out, AllowanceHolder, Settler, RWA access)
-
-**Wallets and gas**
-- Coinbase Wallet SDK (formerly Base Account): https://docs.cdp.coinbase.com/coinbase-wallet/overview · https://github.com/base/account-sdk · https://github.com/coinbase/smart-wallet
-- CDP Embedded Wallets: https://docs.cdp.coinbase.com/wallets/non-custodial-wallets/overview
-- CDP Paymaster: https://docs.cdp.coinbase.com/paymaster/introduction/welcome
-- Circle Paymaster: https://developers.circle.com/paymaster (addresses: https://developers.circle.com/paymaster/addresses-and-events)
-- Cloudflare Workers limits and pricing: https://developers.cloudflare.com/workers/platform/limits/ · https://developers.cloudflare.com/workers/platform/pricing/
-- Cloudflare Pages limits: https://developers.cloudflare.com/pages/platform/limits/
-- Alchemy pricing: https://www.alchemy.com/pricing
-- Pxxl plans (considered; registrar only): https://docs.pxxl.app/account/plans
-- wagmi / viem: https://wagmi.sh · https://viem.sh
-- Passkeys: https://passkeys.dev
-
-**Standards**
-- EIP-712, ERC-1271, ERC-6492, EIP-681, EIP-5792, ERC-7677, ERC-8021, ENSIP-19: https://eips.ethereum.org · https://docs.ens.domains/ensip/19/
+- X Layer: https://web3.okx.com/xlayer/docs/developer/build-on-xlayer/about-xlayer · post-quantum library: https://github.com/okx/xlayer-sdk
+- xStocks: https://docs.xstocks.fi/developers · https://docs.xstocks.fi/docs/dividends-and-stock-splits · https://github.com/backed-fi/backed-token-contract
+- Chainlink: https://docs.chain.link/data-feeds/price-feeds/addresses · https://docs.chain.link/data-feeds/l2-sequencer-feeds
+- Uniswap v3: https://docs.uniswap.org/contracts/v3/reference/core/UniswapV3Pool
+- ML-DSA (FIPS 204): https://csrc.nist.gov/pubs/fips/204/final · SLH-DSA (FIPS 205): https://csrc.nist.gov/pubs/fips/205/final
+- Passkeys: https://passkeys.dev · WebAuthn PRF: https://www.w3.org/TR/webauthn-3/#prf-extension
+- Cloudflare limits: https://developers.cloudflare.com/workers/platform/limits/ · https://developers.cloudflare.com/pages/platform/limits/
+- Standards: EIP-712, EIP-681, ERC-1167, ERC-4626: https://eips.ethereum.org
 - Web push on iOS: https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/ · RFC 8291, RFC 8292

@@ -1,6 +1,6 @@
 "use client";
 
-import { formatNetworkFee, formatUsd, WAD } from "@app/shared";
+import { formatUsd, WAD } from "@app/shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   iconActivity,
@@ -227,7 +227,7 @@ export function PayPhone({ highlight }: { highlight: "from" | "keep" }) {
               { id: "pay", label: "You pay", value: formatUsd(CAFE.usdcRaw) },
               { id: "sell", label: "Sell", value: sharesOf(soldForDisplay(CAFE.soldRaw), CAFE) },
               { id: "fee", label: "Pouch fee · 0.5%", value: formatUsd(CAFE.feeUsdcRaw) },
-              { id: "network", label: "Network fee", value: formatNetworkFee(2_000n) },
+              { id: "network", label: "Network fee", value: "Paid by Pouch" },
               { id: "timer", label: "Price held for", value: <QuoteTimer expiresAtMs={24_000} nowMs={0} /> },
             ]}
           />
@@ -238,7 +238,7 @@ export function PayPhone({ highlight }: { highlight: "from" | "keep" }) {
         <Button variant="primary" size="lg" block>
           Pay {formatUsd(CAFE.usdcRaw)}
         </Button>
-        <p className="note">{CAFE.who} gets dollars (USDC)</p>
+        <p className="note">{CAFE.who} gets digital dollars</p>
       </div>
     </div>
   );

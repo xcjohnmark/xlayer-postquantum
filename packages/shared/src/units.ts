@@ -13,9 +13,9 @@ export const USDC_DECIMALS = 6;
 export const PRICE_DECIMALS = 8;
 export const WAD = 10n ** 18n;
 export const BPS = 10_000n;
-/** 0.5% Pouch fee (L3). The live value is always read from the router's `feeBps` (§10.8). */
+/** 0.5% Pouch fee (L3). It is part of what the user signs (§9.5). */
 export const DEFAULT_FEE_BPS = 50n;
-/** Hard maximum written into the router (§9.7). */
+/** The most this code will ever ask a user to sign for: 1% (§9.5). */
 export const MAX_FEE_BPS = 100n;
 export const MAX_UINT256 = 2n ** 256n - 1n;
 
@@ -92,7 +92,7 @@ export function execPriceBuyE8(usdcIn: bigint, rawOut: bigint): bigint {
   return ceilDiv(usdcIn * RAW_PRICE_TO_USDC, rawOut);
 }
 
-/** Pouch fee (L3, §9.5a): ceil(base × feeBps / 10_000), in the fee token's raw units. */
+/** Pouch fee (L3, §9.5): ceil(base × feeBps / 10_000), in the fee token's raw units. */
 export function pouchFee(base: bigint, feeBps: bigint = DEFAULT_FEE_BPS): bigint {
   assertNonNegative("base", base);
   if (feeBps < 0n || feeBps > MAX_FEE_BPS) throw new RangeError("feeBps outside 0..100");

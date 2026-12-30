@@ -17,7 +17,7 @@ const ITEMS = [
   },
   {
     q: "What does it cost?",
-    a: "0.5% of what Pouch converts, plus a network fee that’s usually under a cent. Both are in the preview before you confirm.",
+    a: "0.5% of what you pay, send, buy, sell or swap, shown before you confirm. Pouch pays the network fee, and receiving money is free.",
   },
   {
     q: "What happens at night and at weekends?",
@@ -25,7 +25,7 @@ const ITEMS = [
   },
   {
     q: "Does the person I pay need Pouch?",
-    a: "No. They get dollars (USDC) in any X Layer wallet, or open your pay link in a browser.",
+    a: "No. They get digital dollars in any X Layer wallet, or open your pay link in a browser.",
   },
 ];
 

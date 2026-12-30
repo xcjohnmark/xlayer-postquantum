@@ -48,6 +48,18 @@ contract QuantumAccountFactory {
         QuantumAccount(payable(account)).sellAndPay(s, publicKey, signature);
     }
 
+    /// @notice Creates the account if needed and runs its first conversion and payment, in one transaction.
+    function createAndConvert(
+        bytes32 signerHash,
+        bytes32 recoveryHash,
+        QuantumAccount.Conversion calldata c,
+        bytes calldata publicKey,
+        bytes calldata signature
+    ) external returns (address account) {
+        account = createAccount(signerHash, recoveryHash);
+        QuantumAccount(payable(account)).convertAndPay(c, publicKey, signature);
+    }
+
     function accountAddress(bytes32 signerHash, bytes32 recoveryHash) public view returns (address) {
         return Clones.predictDeterministicAddress(implementation, _salt(signerHash, recoveryHash));
     }
