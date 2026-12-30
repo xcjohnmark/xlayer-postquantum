@@ -5,35 +5,31 @@ import {
   type AmountInput,
   amountValue,
   CASH,
+  canReceive,
   checkAddress,
   formatShares,
   formatUsd,
-  PouchApiError,
   pouchFee,
   rawFromShares,
   stockByToken,
 } from "@app/shared";
-import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import type { Hex } from "viem";
 import { iconPay, iconSell, iconSend } from "../icons/generated";
 import type { Asset } from "../lib/chain";
+import { reach } from "../lib/convert";
 import { displayTicker } from "../lib/display";
 import { useAccount, useAssets, useLive } from "../lib/queries";
-import { confirmPayment, type Order, preparePayment, prepareSale, submitOrder, terms } from "../lib/relay";
-import { TOLERANCE_BPS } from "../lib/sale";
+import { prepareFromSeveral, preparePayment, prepareSale } from "../lib/relay";
 import { useMarket } from "../lib/useMarket";
-import { type StoredAccount, unlock, VaultError } from "../lib/vault";
+import type { StoredAccount } from "../lib/vault";
 import { AfterHoursConsent } from "./AfterHoursConsent";
 import { AmountEntry } from "./AmountEntry";
 import { Button } from "./Button";
 import { Field } from "./Field";
-import { type KeyValue, PasskeySheet } from "./PasskeySheet";
+import { ConfirmSheet, SentView, useOrder } from "./OrderFlow";
 import { NoAccount, NotLive } from "./ReceiveScreen";
-import { Address } from "./Recipient";
 import { ScreenCap } from "./ScreenCap";
-import { StatusSteps } from "./Status";
 import { ErrorNote } from "./WelcomeScreen";
 
 const name = (a: Asset) => (a.kind === "cash" ? a.ticker : `${displayTicker(a.ticker)}${a.note ? " (wrapped)" : ""}`);
@@ -52,14 +48,21 @@ const COPY = {
   "/sell": { from: "Sell", empty: "You have no stock to sell yet.", again: "Sell more", icon: iconSell },
 } as const;
 
-/** Only the wrapped form trades in a pool; plain xStocks can be sent as they are. */
-const sellable = (a: Asset) => a.kind === "stock" && a.note === "wrapped";
+/** Leaves out what would be listed as "0": less than a cent, or less than a millionth of a stock. */
+export const worthListing = (a: Pick<Asset, "kind" | "raw">) => a.raw >= (a.kind === "cash" ? 10_000n : 10n ** 12n);
 export const usable = (screen: MoveScreen, a: Asset): boolean =>
-  a.raw > 0n && (screen === "/send" || (screen === "/pay" && a.kind === "cash") || sellable(a));
+  worthListing(a) && (screen !== "/sell" || a.kind === "stock");
 
-/** The most dollars a stock can deliver after the sale's tolerance and the fee. */
-export const maxFromSale = (a: Pick<Asset, "valueUsdcRaw">): bigint =>
-  maxSendable(((a.valueUsdcRaw ?? 0n) * 10_000n) / (10_000n + TOLERANCE_BPS));
+/** The dollars one stock is sold for: whichever its pool holds. */
+const cashFor = (a: Asset): Addr =>
+  a.kind === "cash" ? a.token : CASH[stockByToken(a.stock as Addr)?.poolCash ?? "usdc"];
+/** The most dollars a holding can deliver after the sale's tolerance and the fee. */
+export const maxFrom = (a: Asset): bigint => maxSendable(reach(a, cashFor(a)));
+
+/** "Pay from everything" always pays in USDC: every other holding is at most one exchange away from it. */
+const EVERYTHING = "everything";
+export const maxFromAll = (held: readonly Asset[]): bigint =>
+  maxSendable(held.reduce((n, a) => n + reach(a, CASH.usdc), 0n));
 
 /** The most that can be sent and still leave the fee. */
 export function maxSendable(raw: bigint): bigint {
@@ -72,6 +75,19 @@ export function maxSendable(raw: bigint): bigint {
 export function typedRaw(input: AmountInput, a: Pick<Asset, "kind" | "multiplierWad">): bigint {
   const { value } = amountValue(input);
   return a.kind === "cash" ? value : rawFromShares(value, a.multiplierWad);
+}
+
+/** Why this address can't be paid, in words, or undefined when it can (or nothing is typed yet). */
+export function recipientError(to: string, self: string): string | undefined {
+  if (!to) return undefined;
+  const r = checkAddress(to);
+  if (!r.ok) {
+    return r.reason === "BAD_CHECKSUM" ? "This address has a typo. Copy it again." : "That isn't an X Layer address.";
+  }
+  if (r.address === self) return "This is your own account.";
+  return canReceive(r.address)
+    ? undefined
+    : "This is a token or system contract, not a person. Money sent here would be lost.";
 }
 
 export function SendScreen({ path }: { path: MoveScreen }) {
@@ -110,110 +126,51 @@ export function SendScreen({ path }: { path: MoveScreen }) {
   );
 }
 
-const cashName = (o: Order & { kind: "sale" }) => (o.sale.cash === CASH.usdc ? "USDC" : "USDG");
-const delivered = (a: Asset, o: Order) =>
-  o.kind === "sale" ? `${formatUsd(o.sale.amount)} ${cashName(o)}` : shown(a, o.payment.amount);
-
-/** Built from the exact fields that get signed (R18), never from what was typed. */
-export function reviewRows(a: Asset, o: Order, self: string): KeyValue[] {
-  const { to, amount, fee } = terms(o);
-  const rows: KeyValue[] = [
-    { label: to === self ? "You get" : "They get", value: delivered(a, o) },
-    ...(to === self ? [] : [{ label: "To", value: <Address address={to} /> }]),
-    { label: "Pouch fee (0.5%)", value: o.kind === "sale" ? `${formatUsd(fee)} ${cashName(o)}` : shown(a, fee) },
-    { label: "Network fee", value: "Paid by Pouch" },
-  ];
-  if (o.kind === "payment") return [...rows, { label: "You pay", value: shown(a, amount + fee) }];
-  const ticker = displayTicker(stockByToken(o.sale.stock)?.ticker ?? "");
-  const shares = (raw: bigint) => `${formatShares(raw, a.multiplierWad, 6)} ${ticker}`;
-  return [
-    ...rows,
-    { label: "You sell about", value: shares(o.about) },
-    { label: "Never more than", value: shares(o.sale.maxSold) },
-  ];
-}
-
-type Sent = { asset: Asset; order: Order; txHash: Hex; state: "waiting" | "paid" | "failed" | "unknown" };
-
 function SendForm({ path, account, held }: { path: MoveScreen; account: StoredAccount; held: readonly Asset[] }) {
-  const queries = useQueryClient();
-  const [token, setToken] = useState<Addr>(held[0]?.token as Addr);
+  const flow = useOrder(account);
+  const [token, setToken] = useState<string>(held[0]?.token as Addr);
+  const everything = path === "/pay" && held.length > 1 && token === EVERYTHING;
   const asset = held.find((a) => a.token === token) ?? (held[0] as Asset);
   const [to, setTo] = useState("");
   const unitFor = (a: Asset) => (a.kind === "cash" || path !== "/send" ? "usd" : "shares");
   const [amount, setAmount] = useState<AmountInput>({ unit: unitFor(asset), text: "" });
-  const [review, setReview] = useState<{ asset: Asset; order: Order }>();
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const [sent, setSent] = useState<Sent>();
   const [consent, setConsent] = useState(false);
   const market = useMarket();
 
   const recipient = checkAddress(to);
-  const toSelf = recipient.ok && recipient.address === account.address;
-  const toError =
-    to && !recipient.ok
-      ? recipient.reason === "BAD_CHECKSUM"
-        ? "This address has a typo. Copy it again."
-        : "That isn't an X Layer address."
-      : toSelf
-        ? "This is your own account."
-        : undefined;
-  const selling = path !== "/send" && asset.kind === "stock";
-  const raw = selling ? amountValue(amount).value : typedRaw(amount, asset);
-  const max = selling ? maxFromSale(asset) : maxSendable(asset.raw);
-  const available = selling ? formatUsd(max) : shown(asset, max);
+  const toError = recipientError(to, account.address);
+  const sources = everything ? held : [asset];
+  const selling = path !== "/send" && sources.some((a) => a.kind === "stock");
+  const raw = selling || everything ? amountValue(amount).value : typedRaw(amount, asset);
+  const max = everything ? maxFromAll(held) : selling ? maxFrom(asset) : maxSendable(asset.raw);
+  const available = selling || everything ? formatUsd(max) : shown(asset, max);
   const afterHours = selling && market?.state !== "open";
-  const target = path === "/sell" ? account.address : recipient.ok && !toSelf ? recipient.address : undefined;
+  const target = path === "/sell" ? account.address : recipient.ok && !toError ? recipient.address : undefined;
   const ready = !!target && raw > 0n && raw <= max && (!afterHours || consent);
 
-  const attempt = async (work: () => Promise<void>) => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await work();
-    } catch (e) {
-      const known = e instanceof VaultError || e instanceof PouchApiError;
-      setError(known ? e.message : "Something went wrong. Check your balance before trying again.");
-    }
-    setBusy(false);
-  };
-
   const openReview = () =>
-    attempt(async () => {
-      if (!target) return;
-      const order = selling
-        ? await prepareSale(account.address, asset.token, asset.raw, target, raw)
-        : await preparePayment(account.address, asset.token, target, raw);
-      setReview({ asset, order });
+    flow.prepare(() => {
+      const [self, who] = [account.address, target as Addr];
+      if (everything) return prepareFromSeveral(self, held, CASH.usdc, who, raw);
+      if (!selling) return preparePayment(self, asset.token, who, raw);
+      // The wrapped form goes straight to its pool; the plain form is wrapped on the way.
+      return asset.note === "wrapped"
+        ? prepareSale(self, asset.token, asset.raw, who, raw)
+        : prepareFromSeveral(self, [asset], cashFor(asset), who, raw);
     });
 
-  const confirm = () =>
-    attempt(async () => {
-      if (!review) return;
-      const key = await unlock(account, password);
-      let txHash: Hex;
-      try {
-        txHash = await submitOrder(account, review.order, key);
-      } finally {
-        key.secretKey.fill(0);
-      }
-      setPassword("");
-      setReview(undefined);
-      setSent({ ...review, txHash, state: "waiting" });
-      const state = await confirmPayment(account.address, terms(review.order).paymentId, txHash).then(
-        (ok) => (ok ? "paid" : "failed"),
-        () => "unknown" as const,
-      );
-      setSent({ ...review, txHash, state });
-      void queries.invalidateQueries({ queryKey: ["assets"] });
-    });
+  if (flow.sent) {
+    return (
+      <SentView
+        sent={flow.sent}
+        self={account.address}
+        again={COPY[path].again}
+        assets={held}
+        onAgain={() => flow.setSent(undefined)}
+      />
+    );
+  }
 
-  if (sent)
-    return <SentView sent={sent} self={account.address} again={COPY[path].again} onAgain={() => setSent(undefined)} />;
-
-  const rows = review ? reviewRows(review.asset, review.order, account.address) : [];
   return (
     <>
       <div className="field">
@@ -221,12 +178,12 @@ function SendForm({ path, account, held }: { path: MoveScreen; account: StoredAc
         <div className="input">
           <select
             id="send-asset"
-            value={asset.token}
+            value={everything ? EVERYTHING : asset.token}
             onChange={(e) => {
               const next = held.find((a) => a.token === e.target.value);
-              if (!next) return;
-              setToken(next.token);
-              setAmount({ unit: unitFor(next), text: "" });
+              setToken(e.target.value);
+              setAmount({ unit: next ? unitFor(next) : "usd", text: "" });
+              setConsent(false);
             }}
           >
             {held.map((a) => (
@@ -234,6 +191,9 @@ function SendForm({ path, account, held }: { path: MoveScreen; account: StoredAc
                 {shown(a, a.raw)}
               </option>
             ))}
+            {path === "/pay" && held.length > 1 ? (
+              <option value={EVERYTHING}>Everything I have, cash first</option>
+            ) : null}
           </select>
         </div>
       </div>
@@ -264,82 +224,19 @@ function SendForm({ path, account, held }: { path: MoveScreen; account: StoredAc
           usesUpTo="You'll see the exact limit before you sign."
         />
       ) : null}
-      {error && !review ? <ErrorNote text={error} /> : null}
+      {flow.error && !flow.review ? <ErrorNote text={flow.error} /> : null}
       <Button
         variant="primary"
         size="lg"
         block
         icon={COPY[path].icon}
         disabled={!ready}
-        busy={busy && !review}
+        busy={flow.busy && !flow.review}
         onClick={openReview}
       >
         Review
       </Button>
-      <PasskeySheet
-        open={!!review}
-        title={path === "/sell" ? "Confirm sale" : "Confirm payment"}
-        rows={rows}
-        busy={busy}
-        confirmLabel={account.method === "passkey" ? "Confirm with passkey" : "Sign and send"}
-        onConfirm={confirm}
-        onClose={() => {
-          if (!busy) setReview(undefined);
-        }}
-      >
-        {account.method === "password" ? (
-          <Field
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        ) : null}
-        {error ? <ErrorNote text={error} /> : null}
-      </PasskeySheet>
-    </>
-  );
-}
-
-function SentView({ sent, self, again, onAgain }: { sent: Sent; self: string; again: string; onAgain: () => void }) {
-  const { state, order } = sent;
-  const { to } = terms(order);
-  const kept = to === self;
-  return (
-    <>
-      <section className="card card-pad stack-panels">
-        <h2 className="h2">{delivered(sent.asset, order)}</h2>
-        {kept ? <p className="muted">Added to your cash</p> : <Address address={to} />}
-        {state === "waiting" || state === "paid" ? (
-          <StatusSteps
-            steps={[
-              { label: "Signed with your quantum-safe key", state: "done" },
-              { label: "Confirming on X Layer", state: state === "paid" ? "done" : "now" },
-              { label: kept ? "Sold" : "Paid", state: state === "paid" ? "done" : "todo" },
-            ]}
-          />
-        ) : null}
-      </section>
-      {state === "failed" ? <ErrorNote text="X Layer refused this payment. Your money hasn't moved." /> : null}
-      {state === "unknown" ? (
-        <div className="banner banner-warning" role="alert">
-          <span>We couldn't confirm this yet. Check it on OKLink before sending again, so you don't pay twice.</span>
-        </div>
-      ) : null}
-      <a
-        className="btn btn-block"
-        href={`https://www.oklink.com/xlayer/tx/${sent.txHash}`}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        View on OKLink
-      </a>
-      {state === "waiting" ? null : (
-        <Button block onClick={onAgain}>
-          {again}
-        </Button>
-      )}
+      <ConfirmSheet flow={flow} title={path === "/sell" ? "Confirm sale" : "Confirm payment"} assets={held} />
     </>
   );
 }

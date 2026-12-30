@@ -6,6 +6,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
   test: {
+    // The key tests do real password hashing and hash-based signing, which take seconds on a busy computer.
+    testTimeout: 30_000,
     include: ["packages/**/test/**/*.test.ts", "apps/*/test-node/**/*.test.{ts,tsx}"],
   },
 });

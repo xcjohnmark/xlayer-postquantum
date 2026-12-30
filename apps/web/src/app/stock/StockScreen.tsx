@@ -18,15 +18,37 @@ export function StockScreen() {
   }, []);
   const stock = token ? STOCKS.find((s) => s.token === token) : undefined;
   return (
-    <Cap>
-      <div className="top">
-        <Link className="btn btn-icon" href="/holdings" aria-label="Back to Holdings">
-          <Icon icon={iconBack} />
-        </Link>
-      </div>
-      <h1 className="title cap-title" aria-busy={token === undefined}>
-        {token === undefined ? "" : stock ? displayTicker(stock.ticker) : "Stock not found"}
-      </h1>
-    </Cap>
+    <>
+      <Cap>
+        <div className="top">
+          <Link className="btn btn-icon" href="/holdings" aria-label="Back to Holdings">
+            <Icon icon={iconBack} />
+          </Link>
+        </div>
+        <h1 className="title cap-title" aria-busy={token === undefined}>
+          {token === undefined ? "" : stock ? displayTicker(stock.ticker) : "Stock not found"}
+        </h1>
+      </Cap>
+      {stock ? (
+        <div className="content">
+          <div className="content-in">
+            <nav className="flow stack-panels" aria-label={`Use your ${displayTicker(stock.ticker)}`}>
+              <Link className="btn btn-primary btn-block" href="/pay">
+                Pay with it
+              </Link>
+              <Link className="btn btn-block" href="/swap">
+                Swap
+              </Link>
+              <Link className="btn btn-block" href="/sell">
+                Sell
+              </Link>
+              <Link className="btn btn-block" href="/send">
+                Send
+              </Link>
+            </nav>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }

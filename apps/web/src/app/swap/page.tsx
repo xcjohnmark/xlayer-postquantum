@@ -1,7 +1,7 @@
-import { Placeholder } from "../../components/Placeholder";
+import { SwapScreen } from "../../components/SwapScreen";
 
 export const metadata = { title: "Swap" };
 
 export default function Page() {
-  return <Placeholder path="/swap" />;
+  return <SwapScreen />;
 }

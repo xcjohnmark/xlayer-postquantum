@@ -9,19 +9,28 @@ import {
   accountAddress,
   accountCode,
   CASH,
+  type Conversion,
+  canReceive,
   checkAddress,
   FACTORY_ADDRESS,
+  feeDue,
   IMPLEMENTATION_ADDRESS,
   parseUnits,
   pouchFee,
   quantumAccountAbi,
   quantumAccountFactoryAbi,
+  type Reference,
+  RelayConversionSchema,
   RelayFinishSchema,
   RelayPaymentSchema,
   RelayRecoveryKeySchema,
   RelayRecoverySchema,
   RelaySaleSchema,
   STOCKS,
+  stepAllowed,
+  stepsFair,
+  stocksIn,
+  WAD,
   XLAYER_CHAIN_ID,
 } from "@app/shared";
 import * as v from "valibot";
@@ -37,6 +46,7 @@ import {
   http,
   keccak256,
   multicall3Abi,
+  parseAbi,
 } from "viem";
 import { type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
 import type { Env } from "./env";
@@ -67,7 +77,7 @@ const xlayer = (rpc: string) =>
 
 function feeTo(env: Env): Address {
   const c = checkAddress(env.FEE_TO);
-  if (!c.ok) throw new Refused("NOT_READY", "Payments aren't switched on yet.", 503);
+  if (!c.ok || !canReceive(c.address)) throw new Refused("NOT_READY", "Payments aren't switched on yet.", 503);
   return c.address;
 }
 
@@ -113,6 +123,13 @@ function checkFee(env: Env, o: { amount: bigint; fee: bigint; feeTo: Address }):
   }
 }
 
+/** R11: tokens, pools and Pouch's own contracts can't give money back. */
+function checkRecipient(to: Address): void {
+  if (!canReceive(to)) {
+    throw new Refused("RECIPIENT_NOT_ALLOWED", "Money sent to that address would be lost, so Pouch won't send it.");
+  }
+}
+
 interface Keys {
   signerHash: Hex;
   recoveryHash: Hex;
@@ -123,6 +140,7 @@ const derived = (k: Keys) => accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDR
 async function pay(request: Request, env: Env): Promise<Sent> {
   const { account, signerHash, recoveryHash, payment, publicKey, signature } = await body(RelayPaymentSchema, request);
   if (!TOKENS.has(payment.token)) throw new Refused("TOKEN_NOT_ALLOWED", "Pouch can't send that token.");
+  checkRecipient(payment.to);
   checkFee(env, payment);
   const signed = [payment, publicKey, signature] as const;
   return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
@@ -137,11 +155,63 @@ async function sell(request: Request, env: Env): Promise<Sent> {
   if (!stock || stock.pool !== sale.pool || CASH[stock.poolCash] !== sale.cash) {
     throw new Refused("TOKEN_NOT_ALLOWED", "Pouch can't sell that token.");
   }
+  checkRecipient(sale.to);
   checkFee(env, sale);
   const signed = [sale, publicKey, signature] as const;
   return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
     first: viaFactory("createAndSell", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "sellAndPay", args: signed },
+  });
+}
+
+const vaultAbi = parseAbi(["function convertToAssets(uint256 shares) view returns (uint256)"]);
+
+/** The issuer's price and X Layer's own rate for every stock in the instruction. */
+async function references(env: Env, c: Conversion): Promise<Map<Address, Reference>> {
+  const reader = createPublicClient({
+    chain: xlayer(env.RPC_URL),
+    transport: http(env.RPC_URL, { timeout: 15_000 }),
+  });
+  const read = stocksIn(c).map(async (s): Promise<[Address, Reference]> => {
+    const [share, multiplierWad] = await Promise.all([
+      shareE8(s.ticker),
+      reader
+        .readContract({ address: s.token, abi: vaultAbi, functionName: "convertToAssets", args: [WAD] })
+        .catch((e: unknown) => {
+          throw reverted(e);
+        }),
+    ]);
+    return [s.token, { shareE8: share, multiplierWad }];
+  });
+  return new Map(await Promise.all(read));
+}
+
+/** Swaps, payments from several sources, and spending plain xStocks. Every step is checked, the middle ones too. */
+async function convert(request: Request, env: Env): Promise<Sent> {
+  const {
+    account: recovered,
+    signerHash,
+    recoveryHash,
+    conversion: c,
+    publicKey,
+    signature,
+  } = await body(RelayConversionSchema, request);
+  const account = recovered ?? (derived({ signerHash, recoveryHash }).toLowerCase() as Address);
+  if (!TOKENS.has(c.token) || !TOKENS.has(c.feeToken) || !c.steps.every(stepAllowed)) {
+    throw new Refused("TOKEN_NOT_ALLOWED", "Pouch can't convert that token.");
+  }
+  checkRecipient(c.to);
+  const due = feeDue(c, account);
+  if (due === null || c.fee < due || c.feeTo !== feeTo(env)) {
+    throw new Refused("FEE_TOO_LOW", "The fee on this payment has changed. Please confirm it again.");
+  }
+  if (!stepsFair(c, await references(env, c))) {
+    throw new Refused("PRICE_MOVED", "The price moved while you were confirming. Nothing was sold. Please try again.");
+  }
+  const signed = [c, publicKey, signature] as const;
+  return deliver(env, account, {
+    first: viaFactory("createAndConvert", [signerHash, recoveryHash, ...signed]),
+    later: { functionName: "convertAndPay", args: signed },
   });
 }
 
@@ -247,6 +317,7 @@ async function deliver(env: Env, account: Address, calls: { first?: Target | und
 const POST: Record<string, (request: Request, env: Env) => Promise<Sent>> = {
   "/v1/relay/pay": pay,
   "/v1/relay/sell": sell,
+  "/v1/relay/convert": convert,
   "/v1/relay/recovery/start": startRecovery,
   "/v1/relay/recovery/finish": finishRecovery,
   "/v1/relay/recovery/key": replaceRecoveryKey,
@@ -256,8 +327,7 @@ const POST: Record<string, (request: Request, env: Env) => Promise<Sent>> = {
  * The issuer's price for one share. Their API doesn't answer browsers, so it is passed on here. The wallet compares it
  * with the pool's own price, which it reads from X Layer itself, and won't sell when the two disagree.
  */
-async function price(ticker: string): Promise<{ shareE8: string }> {
-  if (!STOCKS.some((s) => s.ticker === ticker)) throw new Refused("NOT_FOUND", "Nothing here.", 404);
+async function shareE8(ticker: string): Promise<bigint> {
   const down = () => new Refused("UNPRICED", "There's no price for this stock right now, so it can't be sold.", 502);
   const res = await fetch(`https://api.backed.fi/api/v2/public/assets/${ticker}/price-data`, {
     signal: AbortSignal.timeout(10_000),
@@ -266,9 +336,14 @@ async function price(ticker: string): Promise<{ shareE8: string }> {
   });
   // Read as text, never as a floating-point number (R1). Digits past the eighth are cut.
   const quote = /"quote"\s*:\s*(\d+(?:\.\d{1,8})?)/.exec(res.ok ? await res.text() : "")?.[1];
-  const shareE8 = quote ? parseUnits(quote, 8) : 0n;
-  if (shareE8 === 0n) throw down();
-  return { shareE8: shareE8.toString() };
+  const share = quote ? parseUnits(quote, 8) : 0n;
+  if (share === 0n) throw down();
+  return share;
+}
+
+async function price(ticker: string): Promise<{ shareE8: string }> {
+  if (!STOCKS.some((s) => s.ticker === ticker)) throw new Refused("NOT_FOUND", "Nothing here.", 404);
+  return { shareE8: (await shareE8(ticker)).toString() };
 }
 
 export default {

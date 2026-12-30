@@ -12,7 +12,7 @@ import {
 } from "@app/shared";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
-import { iconPay, iconReceive, iconSafe, iconSell, iconSend } from "../icons/generated";
+import { iconPay, iconReceive, iconSafe, iconSell, iconSend, iconSwap } from "../icons/generated";
 import type { ActivityItem } from "../lib/activity";
 import { addressParts, displayTicker } from "../lib/display";
 import { useAccount, useActivity, useLive } from "../lib/queries";
@@ -31,6 +31,8 @@ const ICONS = {
   paid: iconPay,
   sent: iconSend,
   sold: iconSell,
+  swapped: iconSwap,
+  rewrapped: iconSwap,
   received: iconReceive,
   "recovery-started": iconSafe,
   "recovery-stopped": iconSafe,
@@ -41,19 +43,20 @@ const CASH_NAMES: Record<string, string> = { [CASH.usdg]: "USDG", [CASH.usdc]: "
 const ticker = (token: Addr) =>
   displayTicker(STOCKS.find((s) => s.token === token || s.xStock === token)?.ticker ?? "");
 const shares = (token: Addr, raw: bigint, i: ActivityItem, decimals: number) =>
-  `${formatShares(raw, i.multiplierWad ?? WAD, decimals)} ${ticker(token)}`;
-const soldText = (i: ActivityItem, decimals = 4) => (i.sold ? shares(i.sold.stock, i.sold.raw, i, decimals) : "");
+  `${formatShares(raw, i.rates?.[token] ?? WAD, decimals)} ${ticker(token)}`;
+const soldText = (i: ActivityItem, decimals = 4) =>
+  (i.sold ?? []).map((s) => shares(s.stock, s.raw, i, decimals)).join(" + ");
 const short = (address: Addr | undefined) => {
   const p = address ? addressParts(address) : null;
   return p ? `${p.start}…${p.end}` : "";
 };
 
 /** "$100.00" or "0.2 AAPL"; `full` names the dollar token too. */
-export function amountText(i: ActivityItem, raw = i.amount, full = false): string {
-  if (!i.token || raw === undefined) return "";
-  const cash = CASH_NAMES[i.token];
+export function amountText(i: ActivityItem, raw = i.amount, full = false, token = i.token): string {
+  if (!token || raw === undefined) return "";
+  const cash = CASH_NAMES[token];
   if (cash) return full ? `${formatUsd(raw)} ${cash}` : formatUsd(raw);
-  return shares(i.token, raw, i, full ? 6 : 4);
+  return shares(token, raw, i, full ? 6 : 4);
 }
 
 export function describe(i: ActivityItem): { title: string; detail: string; amount: string } {
@@ -68,6 +71,10 @@ export function describe(i: ActivityItem): { title: string; detail: string; amou
       return { title: `Sent to ${short(i.other)}`, detail: "Stock", amount: `−${amountText(i)}` };
     case "sold":
       return { title: `Sold ${soldText(i)}`, detail: "Added to your cash", amount: `+${amountText(i)}` };
+    case "swapped":
+      return { title: `Swapped ${soldText(i)}`, detail: "Added to your stocks", amount: `+${amountText(i)}` };
+    case "rewrapped":
+      return { title: `Changed the form of ${amountText(i)}`, detail: "Still yours", amount: "" };
     case "received":
       return {
         title: `Received from ${short(i.other)}`,
@@ -204,20 +211,24 @@ function Row({ item, onOpen }: { item: ActivityItem; onOpen: () => void }) {
 /** Every fact here comes from the transaction's own events. */
 export function receiptRows(i: ActivityItem): KeyValue[] {
   const rows: KeyValue[] = [{ label: "Date", value: when(i.time) }];
-  if (i.other && i.kind !== "sold") {
+  const kept = i.kind === "sold" || i.kind === "swapped" || i.kind === "rewrapped";
+  if (i.other && !kept) {
     rows.push({ label: i.kind === "received" ? "From" : "To", value: <Address address={i.other} /> });
   }
   if (i.amount !== undefined) {
-    const label = i.kind === "received" || i.kind === "sold" ? "You got" : "They got";
+    const label = i.kind === "received" || kept ? "You got" : "They got";
     rows.push({ label, value: amountText(i, i.amount, true) });
   }
-  if (i.sold && i.amount !== undefined) {
-    const price = perSharePriceE8(execPriceSellE8(i.amount + (i.fee ?? 0n), i.sold.raw), i.multiplierWad ?? WAD);
-    rows.push({ label: "You sold", value: soldText(i, 6) });
-    rows.push({ label: "Price for one share", value: formatUsd(price / 100n) });
+  for (const s of i.sold ?? []) {
+    const only = i.sold?.length === 1;
+    rows.push({ label: only ? "You sold" : `${ticker(s.stock)} sold`, value: shares(s.stock, s.raw, i, 6) });
+    if (!s.raised) continue;
+    const price = perSharePriceE8(execPriceSellE8(s.raised, s.raw), i.rates?.[s.stock] ?? WAD);
+    const label = only ? "Price for one share" : `Price for one ${ticker(s.stock)} share`;
+    rows.push({ label, value: formatUsd(price / 100n) });
   }
   if (i.fee !== undefined) {
-    rows.push({ label: "Pouch fee", value: amountText(i, i.fee, true) });
+    rows.push({ label: "Pouch fee", value: amountText(i, i.fee, true, i.feeToken ?? i.token) });
     rows.push({ label: "Network fee", value: "Paid by Pouch" });
   }
   if (i.readyAt) rows.push({ label: "Can finish", value: when(i.readyAt) });

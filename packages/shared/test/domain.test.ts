@@ -5,18 +5,24 @@ import {
   type AmountInput,
   amountValue,
   bps,
+  CASH,
   calendarNeedsUpdate,
+  canReceive,
   checkAddress,
+  DOLLAR_POOLS,
+  FACTORY_ADDRESS,
   findLookalike,
   formatLocal,
   formatNetworkFee,
   formatShares,
   formatUsd,
+  IMPLEMENTATION_ADDRESS,
   isOwnOwnerAddress,
   multiplierWad,
   parseScanned,
   rawAmount,
   regularSessionUtc,
+  STOCKS,
   sessionAt,
   speakShares,
   speakUsd,
@@ -115,6 +121,20 @@ describe("3.8 address and link safety", () => {
     expect(checkAddress(good.replace("fCD", "fCd"))).toEqual({ ok: false, reason: "BAD_CHECKSUM" });
     expect(checkAddress(good.toLowerCase())).toMatchObject({ ok: true });
     expect(checkAddress("0x1234")).toEqual({ ok: false, reason: "NOT_AN_ADDRESS" });
+  });
+  it("R11 no token, pool, factory or empty address can be paid, however it is written", () => {
+    const listed = STOCKS.flatMap((s) => [s.token, s.xStock, s.pool]);
+    const others = [
+      ...Object.values(CASH),
+      ...DOLLAR_POOLS.map((p) => p.pool),
+      FACTORY_ADDRESS,
+      IMPLEMENTATION_ADDRESS,
+    ];
+    for (const address of [...listed, ...others, `0x${"0".repeat(40)}`]) {
+      expect(canReceive(address)).toBe(false);
+      expect(canReceive(getAddress(address))).toBe(false);
+    }
+    expect(canReceive(good)).toBe(true);
   });
   it("TC3.38 a look-alike of a saved address is flagged", () => {
     const saved = "0xabcd000000000000000000000000000000001234";

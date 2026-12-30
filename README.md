@@ -8,9 +8,10 @@ You hold stock. The person you pay gets exact dollars. Pouch sells just enough s
 
 ## What works
 
-- **Pay:** the recipient always gets dollars, from your cash or by selling a wrapped xStock.
+- **Pay:** the recipient always gets dollars: from your cash, from one xStock in either form, or from everything you hold in one signed payment.
 - **Send:** moves the stock or cash itself.
 - **Sell:** turns stock into your own cash.
+- **Swap:** turns one stock into another in one signed step, with one fee.
 - **Activity:** money in and out, read from X Layer itself, with a receipt for each payment.
 - **Recovery:** a saved code replaces a lost key after 3 days. The owner is warned, and can stop it.
 - **Price protection:** you sign the most stock a sale may take. The app refuses to sell when the pool is more than 2% from the issuer's price.

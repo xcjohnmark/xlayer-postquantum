@@ -5,8 +5,10 @@ import {
   FACTORY_ADDRESS,
   IMPLEMENTATION_ADDRESS,
   quantumAccountAbi,
+  type RelayConversion,
   type RelayPayment,
   type RelaySale,
+  STEP,
   STOCKS,
   toWire,
 } from "@app/shared";
@@ -93,6 +95,86 @@ describe("relayer", () => {
     expect(asked).toEqual([]);
     expect(await code(saleBody())).toBe("PRICE_MOVED");
     expect(asked).not.toContain("eth_sendRawTransaction");
+  });
+
+  /** A node and an issuer: 1 share is $250 and 1 token is 1 share. */
+  function market(code = "0x") {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string | URL, init: { body: string }) => {
+      if (String(url).includes("backed.fi")) return new Response('{"quote":250}');
+      const { id, method, params } = JSON.parse(init.body) as { id: number; method: string; params: [{ to: string }] };
+      if (method === "eth_getCode") return Response.json({ jsonrpc: "2.0", id, result: CODE });
+      if (method === "eth_call" && STOCKS.some((s) => s.token === params[0].to.toLowerCase())) {
+        return Response.json({ jsonrpc: "2.0", id, result: `0x${(10n ** 18n).toString(16).padStart(64, "0")}` });
+      }
+      asked.push(method);
+      return Response.json({ jsonrpc: "2.0", id, error: { code: 3, message: "execution reverted", data: code } });
+    });
+    return asked;
+  }
+  /** Swaps 1 Apple ($250) for Tesla ($250), fee $1.25. */
+  const swapBody = (
+    over: Partial<RelayConversion["conversion"]> = {},
+    first: object = {},
+    last: object = {},
+  ): RelayConversion => {
+    const { payment, ...signed } = body();
+    const [a, t] = ["AAPLx", "TSLAx"].map((x) => STOCKS.find((s) => s.ticker === x)) as [never, never];
+    const [apple, tesla] = [a, t] as [(typeof STOCKS)[number], (typeof STOCKS)[number]];
+    const one = 10n ** 18n;
+    const sell = { action: STEP.sell, tokenOut: CASH.usdc, amountOut: 248_000_000n };
+    const conversion = {
+      ...payment,
+      steps: [
+        { ...sell, pool: apple.pool, tokenIn: apple.token, amountIn: one, ...first },
+        {
+          action: STEP.sell,
+          pool: tesla.pool,
+          tokenIn: CASH.usdc,
+          tokenOut: tesla.token,
+          amountIn: 0n,
+          amountOut: (one * 98n) / 100n,
+          ...last,
+        },
+      ],
+      token: tesla.token,
+      to: accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS, signed.signerHash, signed.recoveryHash),
+      amount: (one * 98n) / 100n,
+      feeToken: CASH.usdc,
+      fee: 1_250_000n,
+      ...over,
+    };
+    return { ...signed, conversion };
+  };
+  it("checks every step of a swap: token, pool, fee and price, the middle ones too", async () => {
+    const asked = market("0x5cd5d233"); // BadSignature()
+    const code = async (b: RelayConversion) => (await post(toWire(b), env, "convert")).body.error?.code;
+    expect(await code(swapBody())).toBe("SIGNATURE_INVALID"); // every check passed; only the chain refused it
+    expect(asked.length).toBeGreaterThan(0);
+    asked.length = 0;
+    expect(await code(swapBody({}, { pool: STOCKS[1]?.pool }))).toBe("TOKEN_NOT_ALLOWED");
+    expect(await code(swapBody({}, { tokenOut: CASH.usdt0 }))).toBe("TOKEN_NOT_ALLOWED");
+    expect(await code(swapBody({}, { action: STEP.wrap }))).toBe("TOKEN_NOT_ALLOWED");
+    expect(await code(swapBody({ token: FEE_TO }))).toBe("TOKEN_NOT_ALLOWED");
+    expect(await code(swapBody({ fee: 1_000_000n }))).toBe("FEE_TOO_LOW");
+    expect(await code(swapBody({ feeTo: CASH.usdc }))).toBe("FEE_TOO_LOW");
+    expect(await code(swapBody({ feeToken: STOCKS[0]?.token as `0x${string}` }))).toBe("FEE_TOO_LOW");
+    expect(await code(swapBody({}, { amountOut: 240_000_000n }))).toBe("PRICE_MOVED");
+    expect(await code(swapBody({}, {}, { amountOut: 1n }))).toBe("PRICE_MOVED");
+    expect((await post(toWire(swapBody({ steps: [] })), env, "convert")).body.error?.code).toBe("BAD_REQUEST");
+    expect(asked).toEqual([]);
+  });
+
+  it("never sends to a token, a pool or Pouch's own contracts, whichever way it is paid", async () => {
+    const asked = node({});
+    const pool = STOCKS[0]?.pool as `0x${string}`;
+    for (const to of [CASH.usdc, pool, FACTORY_ADDRESS]) {
+      expect((await post(toWire(body({ to })))).body.error?.code).toBe("RECIPIENT_NOT_ALLOWED");
+      expect((await post(toWire(saleBody({ to })), env, "sell")).body.error?.code).toBe("RECIPIENT_NOT_ALLOWED");
+      expect((await post(toWire(swapBody({ to })), env, "convert")).body.error?.code).toBe("RECIPIENT_NOT_ALLOWED");
+    }
+    expect((await post(toWire(body()), { ...env, FEE_TO: CASH.usdc })).status).toBe(503);
+    expect(asked).toEqual([]);
   });
 
   it("passes on the issuer's price exactly, cut to 8 decimals, for listed stocks only", async () => {

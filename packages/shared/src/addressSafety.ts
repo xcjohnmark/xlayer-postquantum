@@ -3,7 +3,8 @@
  */
 
 import { getAddress, isAddress } from "viem";
-import { type Address, XLAYER_CHAIN_ID } from "./addresses";
+import { FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS } from "./abi/quantumAccount";
+import { type Address, CASH, DOLLAR_POOLS, PQ_VERIFIERS, STOCKS, XLAYER_CHAIN_ID } from "./addresses";
 import { parseUnits } from "./units";
 
 export type AddressCheck =
@@ -22,6 +23,20 @@ export function checkAddress(input: string): AddressCheck {
   const lower = s.toLowerCase() as Address;
   return { ok: true, address: lower, checksummed: getAddress(lower) };
 }
+
+/** Contracts Pouch knows, none of which can give money back: tokens, pools, the factory, the accounts' shared code. */
+const NEVER_PAY = new Set<string>([
+  "0x0000000000000000000000000000000000000000",
+  FACTORY_ADDRESS,
+  IMPLEMENTATION_ADDRESS,
+  ...Object.values(PQ_VERIFIERS),
+  ...Object.values(CASH),
+  ...DOLLAR_POOLS.map((p) => p.pool),
+  ...STOCKS.flatMap((s) => [s.token, s.xStock, s.pool]),
+]);
+
+/** R11: false for an address that would swallow the money. The account's own address is checked where it is known. */
+export const canReceive = (address: string): boolean => !NEVER_PAY.has(address.toLowerCase());
 
 /** "0x1234…cdef": the start and end the wallet always shows beside a recipient (product.md §5.3). */
 export function shortAddress(address: string, chars = 4): string {

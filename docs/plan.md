@@ -128,7 +128,7 @@ Stages are ordered by dependency, and the gates decide when to move on. The one 
 | Stage | Name | Goal | Needs | State |
 |---|---|---|---|---|
 | **0** | Foundation and ground truth | A repository that builds and tests; risky facts checked | n/a | **Mostly done**; owner accounts and CI left |
-| **1** | The quantum-safe account | One contract that enforces every money rule, finished **before** anyone uses it | 0 | **Built and tested**; the review and the freeze are left |
+| **1** | The quantum-safe account | One contract that enforces every money rule, finished **before** anyone uses it | 0 | **Built, tested and reviewed**; the freeze is left |
 | **2** | Contracts on X Layer mainnet | Deployed, verified, proven with tiny real payments | 1; your wallet | Script ready |
 | **3** | Shared domain core | One library of rules for the API, the wallet and the SDK | 0 | **Mostly done** |
 | **4** | Backend platform and relayer | The API live on the free tier | 3 | **Relayer built**; platform to port |
@@ -162,7 +162,7 @@ The app reads balances and prices from the chain itself, so Stages 9–11 don't 
 
 The first release is the hackathon's: a small, honest version of Pouch live on mainnet with real people using it. In order:
 
-1. **Review and freeze the account contract** (1.8–1.9). It comes first because accounts can't be upgraded.
+1. **Freeze the account contract** (1.9; the review is done). It comes first because accounts can't be upgraded.
 2. **[Owner] Deploy it and send the first tiny payments** (Stage 2).
 3. **Put the relayer and the app online** (4.7, 8.6).
 4. **Buy** (11.1) and **Swap** (11.3), and the relayer route for `convertAndPay` (4.8).
@@ -207,13 +207,13 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 
 | Part | State | What is here | What is not here yet |
 |---|---|---|---|
-| **Contracts** | **Replaced** | `QuantumAccount`, `QuantumAccountFactory`, `PQVerifier`: pay, sell stock to pay exact dollars, buy, wrap, swap between stocks, pay from several sources, change keys, recover. 60 contract tests; 22 live tests of the account against X Layer's real verifiers, wrappers and pools | A written review, deployment |
+| **Contracts** | **Replaced** | `QuantumAccount`, `QuantumAccountFactory`, `PQVerifier`: pay, sell stock to pay exact dollars, buy, wrap, swap between stocks, pay from several sources, change keys, recover. 67 contract tests; live tests of the account against X Layer's real verifiers, wrappers and pools. Reviewed (`contracts/REVIEW.md`) | The freeze (1.9), deployment, an independent audit |
 | **Rules library** (`packages/shared`) | **Carried over and adapted** | Units, formatting, address safety, payment IDs, trading calendar, market state, planner, errors, webhook signing, typed API client. **New:** post-quantum keys and typed data, relay messages, the account's ABI, and eight stocks with their pools and feeds | Signed requests, preferences and names; 30-minute average maths; reading the Chainlink feeds; two rules that still differ from the spec (3.5.2, 3.5.3) |
 | **API** (`apps/api`) | **Relayer is new; the rest is to port** | A Cloudflare Worker that checks, simulates and delivers signed payments and sales, pays the network fee and passes on the issuer's price; delivers recoveries | Swaps and several sources (4.8.3), database, sign-in, price engine, quotes, compliance, requests, names, indexer, webhooks, push |
 | **Wallet app** (`apps/web`) | **Carried over and connected** | Design system, app shell, offline screen, security headers, landing page. Working screens: Welcome, Home, Receive, Send, Pay, Sell, Stock, Activity with receipts, recovery, Security and a basic Settings list | Buy, Swap, several sources, Request and Scan |
 | **Brand** (`docs/brand`, `brand.md`) | **Carried over and adapted** | Logo, colour, type, icons, components, 87 screens, website design. Onboarding (recovery code) and the pay page (dollars from any wallet) redrawn for quantum-safe accounts | Rules for an official X Layer mark, if one is wanted |
 | **Specs** | **Rewritten for X Layer** | `product.md`, `technical.md`, this plan, `setup-plan.md` | |
-| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 137 unit tests, 60 contract tests, 35 live tests, web build with a secrets scan. CI is written | A first CI run on GitHub, integration and end-to-end tests |
+| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 145 unit tests, 67 contract tests, 58 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
 | **SDK, demo shop** | Not started | Specified in technical §13 | Everything (Stage 15) |
 
 ---
@@ -228,7 +228,7 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 
 - [x] 0.1.1 Git, npm workspaces (`packages/*`, `apps/*`, X Layer's post-quantum library), TypeScript, Biome, Vitest.
 - [x] 0.1.2 `packages/shared`: X Layer addresses (technical Appendix A) and unit maths (technical §6.1–6.2).
-- [ ] 0.1.3 CI on GitHub: lint, typecheck, unit tests, contract tests, web build with the secrets scan; live tests on every push and daily. *Written (`.github/workflows/ci.yml`); ticked after its first green run.*
+- [x] 0.1.3 CI on GitHub (`.github/workflows/ci.yml`): lint, typecheck, unit tests, contract tests, web build with the secrets scan; live tests on every push and daily. *First run green on 30 December 2026.*
 - [x] 0.1.4 `.env.example` (names only). `.gitignore` already keeps secrets out.
 - [x] 0.1.5 First commit and the GitHub remote (`xcjohnmark/xlayer-postquantum`, public).
 - [x] 0.1.6 `CLAUDE.md`: commands, layout, the hard rules on one screen, the owner/Claude split.
@@ -326,9 +326,9 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 1.8 Review
 
-- [ ] 1.8.1 `contracts/REVIEW.md`: every rule of technical §6 and every contract row of §16.1, with the test that proves it.
-- [ ] 1.8.2 RV-SEC with fresh eyes on `contracts/src`; every finding fixed or answered.
-- [ ] 1.8.3 A static analyser run (Slither), findings triaged in `REVIEW.md`.
+- [x] 1.8.1 `contracts/REVIEW.md`: every rule of technical §6 and every contract row of §16.1, with the test that proves it.
+- [x] 1.8.2 RV-SEC with fresh eyes on `contracts/src`; every finding fixed or answered. *One small fix: the fee can no longer be sent to its own token's contract.*
+- [x] 1.8.3 A static analyser run (Slither), findings triaged in `REVIEW.md`; the compiler's known bugs checked too.
 
 ### Phase 1.9 Freeze
 
@@ -1334,3 +1334,4 @@ How Pouch answers each one:
 | 2026-12-30 | Baseline | Brand guide, screens and website design translated; every check passes: 125 unit, 38 contract and 22 live tests, lint, typecheck and web build |
 | 2026-12-30 | 9.4, 13.1.1 | Recovery and Activity screens built, with the relayer routes for them |
 | 2026-12-30 | 1.6, 1.7 | `convertAndPay`: wrapping, swaps and payments from several stocks in one signed instruction, tested against the real wrappers and pools. A lock now stops one instruction from running inside another, which closed a weakness `sellAndPay` also had. The account code changed, so the factory's future address did too |
+| 2026-12-30 | 0.1.3, 1.8 | The account contract reviewed rule by rule, with Slither and against the compiler's known bugs (`contracts/REVIEW.md`). One small fix, so the factory's future address changed again. Three gaps in the wallet and relayer written up there (F2 to F4) |

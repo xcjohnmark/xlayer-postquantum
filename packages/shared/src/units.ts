@@ -43,6 +43,10 @@ export function ceilDiv(a: bigint, b: bigint): bigint {
   return a === 0n ? 0n : (a - 1n) / b + 1n;
 }
 
+/** The smaller of two amounts. `Math.min` would turn them into floats (R1). */
+export const smaller = (a: bigint, b: bigint): bigint => (a < b ? a : b);
+export const larger = (a: bigint, b: bigint): bigint => (a > b ? a : b);
+
 /** Value of a holding in USDC raw units. Rounded down. */
 export function valueUsdcRaw(raw: bigint, priceE8: bigint): bigint {
   assertNonNegative("raw", raw);

@@ -67,7 +67,7 @@ contract QuantumAccount is ReentrancyGuardTransient {
 
     /// @dev Everything a step can do. None of them can send money to anyone but the pool or wrapper it trades with.
     enum Action {
-        /// Sell exactly `amountIn` in `pool`, for at least `amountOut`.
+        /// Sell exactly `amountIn` in `pool`, for at least `amountOut`. A pool that runs dry takes less; the rest stays.
         Sell,
         /// Buy exactly `amountOut` in `pool`, for at most `amountIn`.
         Buy,
@@ -95,7 +95,8 @@ contract QuantumAccount is ReentrancyGuardTransient {
     /// @param steps     Carried out in order. If one fails, nothing happens.
     /// @param token     The ERC-20 that `to` receives.
     /// @param to        Who gets paid. The account itself means "keep it".
-    /// @param amount    Exactly what `to` gets. When the account keeps it: the least it must gain, after the fee.
+    /// @param amount    Exactly what `to` gets. When the account keeps it: the least it must gain, after the fee. `Paid`
+    ///                  shows this amount; `Converted` shows what arrived.
     /// @param feeToken  The ERC-20 the fee is paid in: `token`, or for a swap the dollar in the middle.
     /// @param fee       Paid once for the whole instruction.
     /// @param feeTo     Who gets the fee.
@@ -230,7 +231,7 @@ contract QuantumAccount is ReentrancyGuardTransient {
         _useSigner(hashPayment(p), p.nonce, p.deadline, publicKey, signature);
         if (p.amount == 0) revert InvalidAmount();
         if (p.to == address(0) || p.to == address(this) || p.to == p.token) revert InvalidRecipient();
-        _checkFee(p.fee, p.feeTo);
+        _checkFee(p.token, p.fee, p.feeTo);
         _usePaymentId(p.paymentId);
 
         emit Paid(p.paymentId, p.token, p.to, p.amount, p.fee, p.feeTo, p.nonce);
@@ -247,7 +248,7 @@ contract QuantumAccount is ReentrancyGuardTransient {
         if (s.amount == 0 || s.maxSold == 0) revert InvalidAmount();
         if (s.stock == s.cash) revert SameToken();
         if (s.to == address(0) || s.to == s.stock || s.to == s.cash) revert InvalidRecipient();
-        _checkFee(s.fee, s.feeTo);
+        _checkFee(s.cash, s.fee, s.feeTo);
         _usePaymentId(s.paymentId);
 
         (uint256 sold,) = _trade(Action.Buy, s.pool, s.stock, s.cash, s.maxSold, s.amount + s.fee);
@@ -261,7 +262,9 @@ contract QuantumAccount is ReentrancyGuardTransient {
     /// @notice Wraps, unwraps and trades as signed, then makes one payment. Anyone may submit it. This is how the account
     ///         swaps one stock for another, pays from several stocks at once, and spends plain stocks.
     /// @dev No pool, wrapper or token in a step is trusted. A step can cost at most its `amountIn`, and the whole
-    ///      transaction reverts unless the account's balance of `tokenOut` grew by `amountOut`.
+    ///      transaction reverts unless the account's balance of `tokenOut` grew by `amountOut`. A balance can't say who
+    ///      paid: a dishonest pool could pass off someone else's payment to this account as its own. Wallets must only
+    ///      offer pools they know.
     function convertAndPay(Conversion calldata c, bytes calldata publicKey, bytes calldata signature)
         external
         nonReentrant
@@ -269,7 +272,7 @@ contract QuantumAccount is ReentrancyGuardTransient {
         _useSigner(hashConversion(c), c.nonce, c.deadline, publicKey, signature);
         if (c.amount == 0) revert InvalidAmount();
         if (c.to == address(0) || c.to == c.token) revert InvalidRecipient();
-        _checkFee(c.fee, c.feeTo);
+        _checkFee(c.feeToken, c.fee, c.feeTo);
         _usePaymentId(c.paymentId);
 
         bool keep = c.to == address(this);
@@ -446,8 +449,8 @@ contract QuantumAccount is ReentrancyGuardTransient {
         paid[paymentId] = true;
     }
 
-    function _checkFee(uint256 fee, address feeTo) private view {
-        if (fee != 0 && (feeTo == address(0) || feeTo == address(this))) revert InvalidRecipient();
+    function _checkFee(address token, uint256 fee, address feeTo) private view {
+        if (fee != 0 && (feeTo == address(0) || feeTo == address(this) || feeTo == token)) revert InvalidRecipient();
     }
 
     function _runSteps(Conversion calldata c) private {

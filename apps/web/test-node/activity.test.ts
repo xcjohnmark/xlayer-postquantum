@@ -89,11 +89,61 @@ suite("what happened", () => {
   it("paying by selling stock is one entry, and the pool's cash isn't shown as received", () => {
     const logs = [moved(CASH.usdc, apple.pool, me, 100_500_000n), sold(WAD / 4n), paid(CASH.usdc, shop, 100_000_000n)];
     const items = readLogs(me, logs);
-    expect(items).toMatchObject([{ kind: "paid", amount: 100_000_000n, other: shop, sold: { raw: WAD / 4n } }]);
-    const item = { ...(items[0] as ActivityItem), time: 1_800_000_000, multiplierWad: WAD };
+    expect(items).toMatchObject([{ kind: "paid", amount: 100_000_000n, other: shop, sold: [{ raw: WAD / 4n }] }]);
+    const item = { ...(items[0] as ActivityItem), time: 1_800_000_000 };
     expect(describe(item)).toMatchObject({ detail: "Sold 0.25 AAPL", amount: "−$100.00" });
     const price = receiptRows(item).find((r) => r.label === "Price for one share");
     expect(price?.value).toBe("$402.00");
+  });
+
+  const converted = (tokenIn: Address, via: Address, tokenOut: Address, amountIn: bigint, amountOut: bigint) =>
+    log(
+      me,
+      encodeEventTopics({ abi: quantumAccountAbi, eventName: "Converted", args: { paymentId: id, tokenIn, via } }),
+      encodeAbiParameters(
+        [{ type: "address" }, { type: "uint256" }, { type: "uint256" }],
+        [tokenOut, amountIn, amountOut],
+      ),
+    );
+  const feePaid = (token: Address, amount: bigint) =>
+    log(
+      me,
+      encodeEventTopics({ abi: quantumAccountAbi, eventName: "FeePaid", args: { paymentId: id, token, to: shop } }),
+      encodeAbiParameters([{ type: "uint256" }], [amount]),
+    );
+  const tesla = STOCKS.find((s) => s.ticker === "TSLAx") as typeof apple;
+  const NOBODY: Address = "0x0000000000000000000000000000000000000000";
+
+  it("a swap is one entry with what really arrived and its fee in dollars, and nothing shows as received", () => {
+    const logs = [
+      moved(apple.token, NOBODY, me, WAD),
+      converted(apple.xStock, apple.token, apple.token, WAD, WAD),
+      moved(CASH.usdc, apple.pool, me, 250_000_000n),
+      converted(apple.token, apple.pool, CASH.usdc, WAD, 250_000_000n),
+      moved(tesla.token, tesla.pool, me, WAD / 2n),
+      converted(CASH.usdc, tesla.pool, tesla.token, 248_750_000n, WAD / 2n),
+      { ...paid(tesla.token, me, WAD / 3n) },
+      feePaid(CASH.usdc, 1_250_000n),
+    ];
+    const items = readLogs(me, logs);
+    expect(items).toMatchObject([{ kind: "swapped", token: tesla.token, amount: WAD / 2n, fee: 1_250_000n }]);
+    const item = { ...(items[0] as ActivityItem), time: 1 };
+    expect(describe(item)).toMatchObject({ title: "Swapped 1 AAPL", amount: "+0.5 TSLA" });
+    const row = (label: string) => receiptRows(item).find((r) => r.label === label)?.value;
+    expect([row("Pouch fee"), row("Price for one share")]).toEqual(["$1.25 USDC", "$250.00"]);
+  });
+
+  it("a payment from several stocks is one entry that names each stock once", () => {
+    const items = readLogs(me, [
+      converted(apple.token, apple.pool, CASH.usdc, WAD / 10n, 25_000_000n),
+      converted(apple.token, apple.pool, CASH.usdc, WAD / 10n, 25_000_000n),
+      converted(tesla.token, tesla.pool, CASH.usdc, WAD / 4n, 50_000_000n),
+      paid(CASH.usdc, shop, 100_000_000n),
+    ]);
+    expect(items).toMatchObject([{ kind: "paid", amount: 100_000_000n }]);
+    const item = { ...(items[0] as ActivityItem), time: 1 };
+    expect(describe(item).detail).toBe("Sold 0.2 AAPL + 0.25 TSLA");
+    expect(receiptRows(item).map((r) => r.label)).toContain("Price for one TSLA share");
   });
 
   it("tells paying, sending and selling to yourself apart", () => {

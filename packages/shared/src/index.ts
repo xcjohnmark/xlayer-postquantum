@@ -3,6 +3,7 @@ export * from "./addresses";
 export * from "./addressSafety";
 export * from "./calendar";
 export * from "./client";
+export * from "./convert";
 export * from "./errors";
 export * from "./format";
 export * from "./ids";
