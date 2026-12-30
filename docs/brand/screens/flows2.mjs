@@ -38,7 +38,7 @@ export function round2(h) {
   const sendSrc = phone(`<div class="scr scr-pad dim">${bar(back, 'Send to')}<div class="body stack">${lucasCard}</div></div><div class="f-scrim"></div>
     <div class="f-sheet"><i class="grab"></i><div class="between"><b style="font-size:1.125rem">Pay from</b><button class="btn btn-ghost" style="min-height:36px">Split</button></div>${sources}
     <p class="tiny muted" style="margin:0">Paying from AAPL needs no conversion and no price check. Change the order in Settings → Spending.</p>${btn('Use NVDA', 'btn-primary btn-lg btn-block')}</div>`);
-  const prev6Rows = [['Sell', '0.3559 NVDA at $141.19'], ['Price', '0.01% below reference'], ['Buy for @lucas', '0.2198 AAPL at $227.41'], ['They receive', '0.2198 AAPL · $50.00'], ['Pouch fee (0.5%)', '$0.25'], ['Network fee', 'under $0.01'], ['Note', 'Happy birthday!'], ['Price held for', timer(.6, '0:18')]];
+  const prev6Rows = [['Sell', '0.3559 NVDA at $141.19'], ['Price', '0.01% below reference'], ['Buy for @lucas', '0.2198 AAPL at $227.41'], ['They receive', '0.2198 AAPL · $50.00'], ['Pouch fee (0.5%)', '$0.25'], ['Network fee', 'Paid by Pouch'], ['Note', 'Happy birthday!'], ['Price held for', timer(.6, '0:18')]];
   const prev6Body = `<div class="center stack gap-2" style="padding:4px 0"><span class="muted small">You pay</span>${usd('$50', '00')}${path('NVDA', 'AAPL').replace('class="path"', 'class="path" style="margin:4px auto 0"')}</div>${lines(prev6Rows)}${keep('17.6441 NVDA', '$2,491.35')}`;
   const send6Prev = phone(`<div class="scr scr-pad">${bar(back, 'Check and send')}<div class="body stack gap-3">${prev6Body}</div><div class="foot">${btn('Send $50.00', 'btn-primary btn-lg btn-block')}</div></div>`);
   const send6Done = phone(`<div class="scr scr-pad">${bar('<span class="sp"></span>', '', close)}<div class="body stack center" style="justify-content:center;gap:14px">
@@ -72,48 +72,40 @@ export function round2(h) {
   const ADDR = `<span class="addr" style="color:inherit"><b>0x41c9</b>…<b>3e7A</b></span>`;
   const TO = `<span class="hstack" style="gap:6px"><b>@chidi</b>${ADDR}</span>`;
   const REQ = `<div class="stack center gap-2"><span class="avatar" data-c="4" style="width:56px;height:56px;font-size:22px">C</span><span class="muted small"><b style="color:var(--color-text-primary)">@chidi</b> · ${ADDR} requests</span>${usd('$350', '00')}<span>MacBook Air, 13 inch</span></div>`;
-  const reqFacts = `<section class="card"><div class="kv" style="padding:14px 16px">${[['Chidi receives', 'NVDA, about 2.479'], ['To', TO], ['Expires', 'Mon 21 Dec'], ['Request', 'Signed by Chidi’s wallet']].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div></section>`;
+  const reqFacts = `<section class="card"><div class="kv" style="padding:14px 16px">${[['Chidi asked for', 'NVDA, about 2.479'], ['To', TO], ['Expires', 'Mon 21 Dec'], ['Request', 'Signed by Chidi’s account']].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div></section>`;
   const pageHead = `<div class="between" style="padding:6px var(--gutter) 0"><span style="width:76px;color:var(--color-text-primary)">${WORDMARK}</span>${market('pre', 'Pre-market')}</div>`;
+  const NOT_NVDA = `<div class="banner banner-warning small">${I('warning')}<span><b>Chidi will get dollars, not NVDA,</b> and will see money received, not “request paid”: a plain transfer can’t carry the request.</span></div>`;
   const pay7a = light(mweb('usepouch.xyz/pay/r_8hX2kq', `${pageHead}<div class="body stack gap-4" style="padding-top:22px">${REQ}${reqFacts}
-    <div class="stack gap-2">${btn('Connect a wallet to pay', 'btn-primary btn-lg btn-block', 'connect')}${btn('Open in Pouch', 'btn-lg btn-block')}</div>
-    <p class="tiny muted center" style="margin:0">Pay from USDC or Coinbase stock tokens on Base. Not available to US persons.</p></div>`));
-  const wallets = ['Coinbase Smart Wallet', 'MetaMask', 'Rabby', 'Coinbase Wallet', 'WalletConnect'];
-  const walletList = card(wallets.map((w, i) => row(`<span class="avatar" data-c="${[5, 2, 6, 5, 4][i]}" style="border-radius:12px">${w[0]}</span>`, w, i === 4 ? 'Any wallet app, by QR code' : '')).join(''));
+    <div class="stack gap-2">${btn('Pay from stocks in Pouch', 'btn-primary btn-lg btn-block')}${btn('Send dollars from another wallet', 'btn-lg btn-block', 'wallet')}</div>
+    <p class="tiny muted center" style="margin:0">On X Layer only. Pouch isn’t available to US persons.</p></div>`));
+  const DOLLARS = [['USDG', 'Global Dollar'], ['USDC', 'USD Coin'], ['USDT0', 'Tether']];
+  const pickDollar = card(DOLLARS.map(([t, n], i) => `<a class="row">${radio(i === 0)}<span class="tk">$</span><span class="row-main"><b>${t}</b><small>${n}</small></span></a>`).join(''));
   const pay7b = light(mweb('usepouch.xyz/pay/r_8hX2kq', `${pageHead}<div class="body stack gap-4 dim" style="padding-top:22px">${REQ}</div><div class="f-scrim"></div>
-    <div class="f-sheet" style="bottom:0"><i class="grab"></i><b style="font-size:1.125rem">Connect a wallet</b>${walletList}<p class="tiny muted" style="margin:0">Pouch only reads your balances. Nothing moves until you confirm in your wallet.</p></div>`));
-  const p7rows = (c = '') => [['Pay from', `<span class="hstack" style="gap:6px"><span class="tk tk-sm">$</span>USDC · 820.00</span>`], ['To', TO], ['Price', '$141.36 · 0.11% above reference', c], ['Chidi receives', '2.4787 NVDA · $350.00'], ['Pouch fee (0.5%)', '$1.75'], ['Network fee', 'under $0.01, in ETH'], ['Price held for', timer(.3, '0:09')]];
-  const consentPre = on => `<div class="banner banner-warning small">${I('market-pre')}<span><b>Pre-market.</b> NVDA is bought at the pre-market trading price, 0.11% above Friday’s close.</span></div>
-    <label class="consent"><input type="checkbox"${on ? ' checked' : ''}><span><b>I accept after-hours pricing</b><small>You pay at most $352.14.</small></span></label>`;
-  const p7mob = [['You pay', '$352.14 USDC'], ['To', TO], ['Chidi receives', '2.4787 NVDA · $350.00'], ['Price', '$141.36 · 0.11% above Fri'], ['Fees', '$1.75 + under $0.01'], ['Price held for', timer(.3, '0:09')]];
+    <div class="f-sheet" style="bottom:0"><i class="grab"></i><b style="font-size:1.125rem">Which dollars will you send?</b>${pickDollar}<p class="tiny muted" style="margin:0">Chidi’s account takes all three. Your wallet never connects to this page.</p>${btn('Continue', 'btn-primary btn-lg btn-block')}</div>`));
+  const sendLines = [['Send', '350.00 USDG'], ['To', TO], ['Network', 'X Layer only']];
+  const payQR = s => `<div class="qr-card" style="width:${s}px;padding:12px;box-shadow:0 0 0 1px var(--color-border-divider)">${h.qr(9)}</div>`;
+  const copyRow = `<div class="hstack">${btn('Copy address', 'grow', 'copy')}${btn('Copy amount', 'grow', 'copy')}</div>`;
   const pay7c = light(mweb('usepouch.xyz/pay/r_8hX2kq', `${pageHead}<div class="body stack gap-3" style="padding-top:14px">
-    <div class="between small"><span class="hstack" style="gap:8px">${av('M', 2, 28)}<span>0x9e2D…41b8 · 820.00 USDC</span></span><a class="muted">Change</a></div>
-    ${lines(p7mob)}<label class="consent"><input type="checkbox" checked><span><b>I accept after-hours pricing</b><small>Pre-market: NVDA costs 0.11% more than at Friday’s close.</small></span></label>${keep('467.86 USDC', 'in this wallet')}</div>
-    <div class="foot" style="padding-bottom:12px">${btn('Pay $352.14 in MetaMask', 'btn-primary btn-lg btn-block')}</div>`));
+    <b style="font-size:1.125rem">Send from your wallet</b>${payQR(180)}${lines(sendLines)}${NOT_NVDA}
+    <p class="tiny muted" style="margin:0">Money sent on another network may be lost.</p>${copyRow}</div>`));
   const pay7d = light(mweb('usepouch.xyz/pay/r_8hX2kq', `${pageHead}<div class="body stack center" style="justify-content:center;gap:14px">
-    <img src="../system/assets/spots/paid.svg" width="128" height="128" alt=""><h2 class="title">Paid</h2>${usd('$350', '00')}<p style="margin:0">to <b>@chidi</b> · ${ADDR}<br>Chidi received 2.4787 NVDA</p>
-    <span class="chip chip-paid">${I('check')}Confirmed · 2 s</span><a class="btn btn-ghost">${I('external')}View on Basescan</a>
-    <section class="card card-pad" style="width:100%;text-align:left"><b>Hold stocks? Spend them like cash.</b><p class="small muted" style="margin:4px 0 12px">Pouch lets you pay anyone from Coinbase stock tokens, any hour.</p>${btn('Get Pouch', 'btn-block')}</section></div>`));
-  const pay7e = light(mweb('usepouch.xyz/pay/r_8hX2kq', `${pageHead}<div class="body stack gap-3" style="padding-top:14px">
-    <div class="banner small">${I('info')}<span>Your wallet can’t run the Pouch payment. You can send USDC directly instead.</span></div>
-    <div class="qr-card" style="width:180px;padding:12px;box-shadow:0 0 0 1px var(--color-border-divider)">${h.qr(9)}</div>
-    ${lines([['Send', '350.00 USDC'], ['To', '<span class="addr" style="color:inherit"><b>0x41c9</b>…<b>3e7A</b></span>'], ['Network', `<span class="hstack" style="gap:6px">${h.SQ}Base only</span>`]])}
-    <div class="banner banner-warning small">${I('warning')}<span><b>Chidi will receive USDC, not NVDA,</b> and the request won’t show as paid: a direct transfer can’t carry the request ID. Other networks may be lost.</span></div>
-    <div class="hstack">${btn('Copy address', 'grow', 'copy')}${btn('Copy amount', 'grow', 'copy')}</div></div>`));
+    <img src="../system/assets/spots/paid.svg" width="128" height="128" alt=""><h2 class="title">Chidi got it</h2>${usd('$350', '00')}<p style="margin:0">to <b>@chidi</b> · ${ADDR}<br>350.00 USDG on X Layer</p>
+    <span class="chip chip-paid">${I('check')}Confirmed · 2 s</span><a class="btn btn-ghost">${I('external')}View on OKLink</a>
+    <section class="card card-pad" style="width:100%;text-align:left"><b>Hold stocks? Spend them like cash.</b><p class="small muted" style="margin:4px 0 12px">Pouch lets you pay anyone from your xStocks, signed with a quantum-safe key.</p>${btn('Get Pouch', 'btn-block')}</section></div>`));
   const pay7Tab = light(tablet(`<div class="scr scr-pad" style="align-items:center">${pageHead.replace('padding:6px var(--gutter) 0', 'padding:14px 28px 0;width:100%')}
-    <div class="panel" style="width:520px;margin-top:40px;padding:28px;gap:18px">${REQ}${reqFacts}${lines(p7rows()).replace('Pay from', 'Pay from')}${consentPre(false)}${btn('Pay in MetaMask', 'btn-primary btn-lg btn-block" disabled data-x="')}<p class="tiny muted center" style="margin:0">Tick the box to pay before the market opens.</p></div></div>`));
+    <div class="panel" style="width:520px;margin-top:40px;padding:28px;gap:18px">${REQ}${reqFacts}${btn('Pay from stocks in Pouch', 'btn-primary btn-lg btn-block')}<p class="sec-title">Or send dollars from another wallet</p>${pickDollar}${btn('Continue', 'btn-lg btn-block')}</div></div>`));
   const pay7Desk = light(desktop('/pay/r_8hX2kq', `<div class="scr" style="background:var(--color-bg-page)"><div class="between" style="padding:18px 40px;border-bottom:1px solid var(--color-border-divider)"><span style="width:90px">${WORDMARK}</span><span class="hstack small">${market('pre', 'Pre-market · opens 9:30 AM ET')}<a class="btn" style="min-height:36px">Get Pouch</a></span></div>
-    <div class="cols" style="grid-template-columns:1fr 460px;max-width:1080px;margin:36px auto 0;width:100%;padding:0 40px;gap:32px"><div class="stack gap-4">${REQ.replace('stack center gap-2', 'stack gap-2')}${reqFacts}
-    <div class="banner small">${I('safe')}<span>This page only shows what Chidi signed. Your wallet will show the same amount and recipient before you confirm.</span></div></div>
-    <div class="panel" style="gap:14px"><div class="between"><h3>Pay</h3><span class="hstack small" style="gap:8px">${av('M', 2, 26)}0x9e2D…41b8</span></div>${lines(p7rows()).replace('<section class="card ">', '<section>')}${consentPre(true)}${keep('467.86 USDC', 'in this wallet')}${btn('Pay $352.14 in MetaMask', 'btn-primary btn-lg btn-block')}<a class="small muted center">My wallet can’t do this: send USDC directly</a></div></div></div>`));
+    <div class="cols" style="grid-template-columns:1fr 460px;max-width:1080px;margin:36px auto 0;width:100%;padding:0 40px;gap:32px"><div class="stack gap-4">${REQ.replace('stack center gap-2', 'stack gap-2')}${reqFacts}${btn('Pay from stocks in Pouch', 'btn-primary btn-lg btn-block')}
+    <div class="banner small">${I('safe')}<span>This page only shows what Chidi signed. Check the same address and amount in your wallet before you send.</span></div></div>
+    <div class="panel" style="gap:14px"><h3>Send dollars from another wallet</h3>${payQR(200)}${lines(sendLines).replace('<section class="card ">', '<section>')}${NOT_NVDA}${copyRow}</div></div></div>`));
   const flow7 = flowSec(7, 'paypage', 'The pay page, for people without Pouch',
-    'Monday 9:12 AM ET, before the market opens. Tunde doesn’t use Pouch. Tunde opens Chidi’s request link from flow 4 in a phone browser, connects MetaMask and pays from USDC; the same router buys NVDA for Chidi. The page is Pouch-branded and always light, like the SDK.',
-    [shot(pay7a, '1 · The request', 'Who asks, how much, for what, and what Chidi receives. Two ways in: connect any Base wallet, or open Pouch.'),
-     shot(pay7b, '2 · Connect a wallet', 'Wallets by initials, never logos. A line says connecting only reads balances.'),
-     shot(pay7c, '3 · Preview and consent', 'The same preview rules as the app: the buy leg, the gap, the fee, consent before the market opens, and what stays in the wallet.'),
-     shot(pay7d, '4 · Paid', 'Confirmed, with a Basescan link and one quiet invitation to try Pouch.'),
-     shot(pay7e, 'Fallback · Plain USDC transfer', 'For wallets that can’t sign the Pouch call. It says honestly that Chidi gets USDC, not NVDA, and the request won’t be marked paid.')],
-    [shot(pay7Tab, 'One centered card', 'Request, preview and consent in one column; Pay stays disabled until consent is ticked.')],
-    [shot(pay7Desk, 'Request beside the payment', 'Request details and a safety note on the left; the connected wallet, preview and consent on the right.')]);
+    'Monday 9:12 AM ET. Chidi sends the same request to Ngozi, who doesn’t use Pouch. Ngozi opens the link in a phone browser, sees who asks and for what, and sends dollars from the wallet already on the phone. No wallet connects to the page. It is Pouch-branded and always light, like the SDK.',
+    [shot(pay7a, '1 · The request', 'Who asks, how much, for what, and what Chidi would like to receive. Two ways to pay: from stocks in Pouch, or dollars from any wallet on X Layer.'),
+     shot(pay7b, '2 · Pick the dollars', 'USDG, USDC or USDT0. Nothing connects, so there is nothing to approve or disconnect.'),
+     shot(pay7c, '3 · Send', 'The address, the exact amount and the network, as a code and to copy. It says plainly that Chidi gets dollars, not NVDA, and that the request won’t show as paid.'),
+     shot(pay7d, '4 · Arrived', 'Shown only once X Layer confirms the transfer, with an OKLink link and one quiet invitation to try Pouch.')],
+    [shot(pay7Tab, 'One centered card', 'The request and both ways to pay in one column.')],
+    [shot(pay7Desk, 'Request beside the payment', 'Request details and a safety note on the left; the code, amount and network on the right.')]);
 
   // ===================================================================== FLOW 8: Demo shop with <PayWithStocks />
   const SHOE = `<svg viewBox="0 0 220 120" aria-hidden="true" style="width:100%;height:auto"><rect width="220" height="120" rx="18" fill="#EFE9E1"/><path d="M28 84c0-16 10-24 24-26l26-4c10-15 22-21 34-19l14 4c6 13 22 20 42 24 16 3 26 9 26 21z" fill="#D9573F"/><path d="M78 54l12 12M90 48l12 12M102 44l10 12" stroke="#F6EEE6" stroke-width="4" stroke-linecap="round"/><rect x="24" y="84" width="172" height="13" rx="6.5" fill="#FBF8F4" stroke="#D8CFC3" stroke-width="2"/></svg>`;
@@ -121,12 +113,12 @@ export function round2(h) {
   const shopHead = `<div class="shop-head"><b class="shop-logo">PASO</b><span class="hstack" style="gap:6px">${I('bag')}1</span></div>`;
   const shopSummary = `<div class="shop-item">${SHOE}<div><b>Paso Runner 2</b><br><small>Clay · size 42</small></div><b>$140.00</b></div>
     <div class="shop-kv"><span>Shipping</span><b>Free</b><span>Total</span><b>$140.00</b></div>`;
-  const shopPay = `<p class="shop-sub">Pay with</p><button class="shop-btn">Card</button>${PWS()}<p class="pws-note">Spend Coinbase stock tokens. The shop receives dollars.</p>`;
+  const shopPay = `<p class="shop-sub">Pay with</p><button class="shop-btn">Card</button>${PWS()}<p class="pws-note">Spend your xStocks. The shop receives dollars.</p>`;
   const shop8a = light(mweb('paso.example/checkout', `<div class="shop shop-m">${shopHead}<h1 class="shop-h">Checkout</h1>${shopSummary}${shopPay}</div>`));
   const shopReq = `<div class="hstack"><span class="avatar" data-c="1" style="border-radius:14px">P</span><span class="grow"><b>Paso</b><br><small class="muted">Order #8812 · verified shop · from paso.example</small></span></div>
     <div class="center">${usd('$140', '00')}<div class="muted small">They’ll receive cash (their request)</div></div>`;
-  const p8 = t => t === 'NVDA' ? [['Pay from', `${tk('NVDA', 'tk-sm')}NVDA <span class="muted" style="font-weight:400">Change</span>`], ['Sell', '0.9965 NVDA'], ['Price', '$141.19 · 0.01% below reference'], ['Fees', '$0.70 + under $0.01'], ['Price held for', timer(.5, '0:15')]]
-    : [['Pay from', `${tk('TSLA', 'tk-sm')}TSLA <span class="muted" style="font-weight:400">Change</span>`, 'changed'], ['Sell', '0.4126 TSLA', 'changed'], ['Price', '$341.00 · 0.01% below reference', 'changed'], ['Fees', '$0.70 + under $0.01'], ['Price held for', timer(1, '0:30')]];
+  const p8 = t => t === 'NVDA' ? [['Pay from', `${tk('NVDA', 'tk-sm')}NVDA <span class="muted" style="font-weight:400">Change</span>`], ['Sell', '0.9965 NVDA'], ['Price', '$141.19 · 0.01% below reference'], ['Fees', '$0.70'], ['Price held for', timer(.5, '0:15')]]
+    : [['Pay from', `${tk('TSLA', 'tk-sm')}TSLA <span class="muted" style="font-weight:400">Change</span>`, 'changed'], ['Sell', '0.4126 TSLA', 'changed'], ['Price', '$341.00 · 0.01% below reference', 'changed'], ['Fees', '$0.70'], ['Price held for', timer(1, '0:30')]];
   const shop8b = phone(`<div class="scr scr-pad">${bar(close, 'Pay', market('open', 'Open'))}<div class="body stack gap-3">${shopReq}${lines(p8('NVDA'))}${keep('17.0035 NVDA', '$2,400.90')}</div><div class="foot">${btn('Pay $140.00', 'btn-primary btn-lg btn-block')}</div></div>`);
   const shop8c = phone(`<div class="scr scr-pad">${bar(close, 'Pay', market('open', 'Open'))}<div class="body stack gap-3">${shopReq}${lines(p8('TSLA'))}${keep('2.5874 TSLA', '$882.42')}</div><div class="foot">${btn('Pay $140.00', 'btn-primary btn-lg btn-block')}</div></div>`);
   const shop8d = phone(`<div class="scr scr-pad">${bar('<span class="sp"></span>', '', close)}<div class="body stack center" style="justify-content:center;gap:14px"><img src="../system/assets/spots/paid.svg" width="132" height="132" alt=""><h2 class="title">Paid</h2>${usd('$140', '00')}<p style="margin:0">to <b>Paso</b> · Order #8812</p><span class="chip chip-paid">${I('check')}Confirmed · 2 s</span>${keep('2.5874 TSLA', '$882.42')}</div>
@@ -138,7 +130,7 @@ export function round2(h) {
   const shopTab = light(tablet(`<div class="scr shop" style="padding:28px 40px">${shopHead}<div class="cols cols-even" style="gap:32px;margin-top:20px"><div class="stack gap-3"><h1 class="shop-h">Checkout</h1>${shopSummary}${shopForm}</div><div class="stack gap-3" style="padding-top:56px">${shopPay}</div></div></div>`));
   const sdkModal = `<div class="f-scrim"></div><div class="f-dialog sdk" data-theme="light" style="width:720px;padding:0;flex-direction:row;gap:0">
     <div style="flex:1;padding:28px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center"><span style="width:84px">${WORDMARK}</span><b style="font-size:1.25rem">Pay Paso $140.00</b><span class="small muted">Order #8812</span><div class="qr-card" style="width:190px;padding:12px;box-shadow:0 0 0 1px var(--color-border-divider)">${h.qr(21)}</div><span class="small">Scan with Pouch on your phone</span></div>
-    <div style="flex:1;padding:28px;background:var(--color-bg-control);display:flex;flex-direction:column;gap:12px"><div class="between"><b>Or connect a wallet</b>${close}</div>${walletList}<p class="tiny muted" style="margin:0">The shop never sees your holdings. Pouch never holds your funds.</p></div></div>`;
+    <div style="flex:1;padding:28px;background:var(--color-bg-control);display:flex;flex-direction:column;gap:12px"><div class="between"><b>Or on this computer</b>${close}</div>${card(row(`<span class="tk">${I('passkey')}</span>`, 'Open Pouch here', 'Pay from your stocks with your passkey') + row(`<span class="tk">${I('wallet')}</span>`, 'Send dollars', 'From any wallet on X Layer'))}<p class="tiny muted" style="margin:0">The shop never sees your holdings. Pouch never holds your funds.</p></div></div>`;
   const shopDeskPage = `<div class="scr shop" style="top:44px;padding:28px 80px">${shopHead}<div class="cols" style="grid-template-columns:1fr 420px;gap:56px;margin-top:24px;max-width:1100px"><div class="stack gap-3"><h1 class="shop-h">Checkout</h1>${shopSummary}${shopForm}</div><div class="stack gap-3" style="padding-top:60px">${shopPay}</div></div></div>`;
   const shopDeskA = light(desktop('', shopDeskPage).replace('<b>usepouch.xyz</b>', '<b>paso.example</b>/checkout'));
   const shopDeskB = light(desktop('', shopDeskPage + sdkModal).replace('<b>usepouch.xyz</b>', '<b>paso.example</b>/checkout'));
@@ -153,12 +145,12 @@ export function round2(h) {
      shot(shop8e, '5 · Back at the shop', 'The shop shows the order as paid once the webhook arrives, not when the button is pressed.')],
     [shot(shopTab, 'Shop checkout', 'The button holds its size in a two-column checkout.')],
     [shot(shopDeskA, 'Shop checkout', 'Desktop checkout with the button in the payment options.'),
-     shot(shopDeskB, 'The SDK dialog', 'On a computer the button opens a small light dialog: scan with Pouch on a phone, or connect a wallet.'),
+     shot(shopDeskB, 'The SDK dialog', 'On a computer the button opens a small light dialog: scan with Pouch on a phone, open Pouch here, or send dollars from another wallet.'),
      `<figure class="shot" style="--cap:720px">${kit}<figcaption><b>Button kit</b>The component the SDK ships, on light and dark pages.</figcaption></figure>`]);
 
   // ===================================================================== FLOW 9: Buy, Sell, Swap
-  const LIST = [['MSFT', 'Microsoft', '$478.20', '+0.62%', 1, 31, 'A'], ['GOOGL', 'Alphabet', '$196.80', '+1.10%', 1, 37, 'A'], ['AMZN', 'Amazon', '$231.55', '−0.24%', 0, 41, 'A'], ['META', 'Meta', '$702.10', '+0.35%', 1, 43, 'B'], ['COIN', 'Coinbase', '$289.40', '−1.80%', 0, 47, 'B']];
-  const listRows = LIST.map(([t, n, p, c, up, sd, tier]) => `<a class="row">${tk(t)}<span class="row-main"><b class="ticker">${t}</b><small>${n} · Tier ${tier}</small></span>${h.spark(sd, up)}<span class="row-end">${p}<small class="change ${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${c}</small></span></a>`).join('')
+  const LIST = [['MSFT', 'Microsoft', '$478.20', '+0.62%', 1, 31, 2], ['SPY', 'S&P 500', '$684.10', '+0.41%', 1, 37, 1], ['QQQ', 'Nasdaq 100', '$612.55', '−0.24%', 0, 41, 1], ['NVDA', 'NVIDIA', '$141.20', '+1.10%', 1, 47, 1], ['META', 'Meta', '$702.10', '+0.35%', 1, 43, 2]];
+  const listRows = LIST.map(([t, n, p, c, up, sd, tier]) => `<a class="row">${tk(t)}<span class="row-main"><b class="ticker">${t}</b><small>Tracks ${n}${tier === 1 ? '' : ' · small amounts'}</small></span>${h.spark(sd, up)}<span class="row-end">${p}<small class="change ${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${c}</small></span></a>`).join('')
     + `<a class="row" style="opacity:.5">${tk('XYZ')}<span class="row-main"><b class="ticker">XYZ</b><small>No price feed · can’t be bought</small></span><span class="row-end">DEX price only</span></a>`;
   const buyList = phone(`<div class="scr scr-pad">${bar(close, 'Buy')}<div class="body stack gap-3"><div class="input">${I('search')}<input placeholder="Search name or ticker" aria-label="Search stocks"></div>
     <div class="spendable"><span class="muted">${I('coins')}</span><span class="grow"><b>$500.00</b> cash available</span></div><p class="sec-title">All stocks</p>${card(listRows)}</div>${tabbar()}</div>`);
@@ -216,10 +208,10 @@ export function round2(h) {
     <p class="small muted" style="margin:0">2 results for “birthday”, in names, notes, and amounts</p>${card(`<a class="row">${av('L', 6)}<span class="row-main"><b>@lucas</b><small>Note: Happy <mark>birthday</mark>! · Thu</small></span><span class="row-end">−$50.00</span></a><a class="row">${av('K', 7)}<span class="row-main"><b>@kofi</b><small>Note: Happy <mark>birthday</mark>! · Thu</small></span><span class="row-end">−0.2000 AAPL</span></a>`)}</div>${tabbar('activity')}</div>`);
   const rcptRows = [['Status', `<span class="chip chip-paid" style="min-height:22px">${I('check')}Sent</span>`], ['Date', 'Thu 10 Dec, 3:05 PM'], ['Leg 1', 'Sold 0.3559 NVDA at $141.19'], ['Leg 2', 'Bought 0.2198 AAPL at $227.41'], ['Delivered', '0.2198 AAPL to @lucas'], ['Reference prices', 'NVDA $141.20 · AAPL $227.41, 3:05 PM ET'], ['Market', 'Open · gap 0.01%'], ['Pouch fee', '$0.25'], ['Network fee', '$0.006'], ['Note', 'Happy birthday!']];
   const rcptBody = `<div class="center stack gap-2">${av('L', 6, 52)}<b>Sent to @lucas</b>${usd('$50', '00')}${path('NVDA', 'AAPL').replace('class="path"', 'class="path" style="margin:0 auto"')}</div>${card(`<div class="kv" style="padding:12px 16px">${rcptRows.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div>`)}`;
-  const act3 = phone(`<div class="scr scr-pad">${bar(back, 'Receipt', `<button class="btn btn-icon" aria-label="Share">${I('share', 'regular', 'icon-lg')}</button>`)}<div class="body stack gap-3">${rcptBody}<a class="btn btn-block">${I('external')}View on Basescan</a></div></div>`);
+  const act3 = phone(`<div class="scr scr-pad">${bar(back, 'Receipt', `<button class="btn btn-icon" aria-label="Share">${I('share', 'regular', 'icon-lg')}</button>`)}<div class="body stack gap-3">${rcptBody}<a class="btn btn-block">${I('external')}View on OKLink</a></div></div>`);
   const act4 = phone(`<div class="scr scr-pad">${bar(back, 'Payment failed')}<div class="body stack gap-3"><div class="center stack gap-2">${av('R', 2, 52)}<b>Ride Co</b>${usd('$12', '00')}<span class="chip chip-failed">${I('failed')}Failed · nothing moved</span></div>
-    <div class="banner banner-danger">${I('warning')}<span><b>The TSLA price moved past your limit before Base confirmed,</b> so the payment was stopped. Your TSLA is untouched.</span></div>
-    ${card(`<div class="kv" style="padding:12px 16px">${[['Tried', 'Sat 12 Dec, 7:30 PM'], ['From', 'TSLA'], ['Fees charged', 'Network fee $0.004 only'], ['Request', 'Still open']].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div>`)}</div>
+    <div class="banner banner-danger">${I('warning')}<span><b>The TSLA price moved past your limit before X Layer confirmed,</b> so the payment was stopped. Your TSLA is untouched.</span></div>
+    ${card(`<div class="kv" style="padding:12px 16px">${[['Tried', 'Sat 12 Dec, 7:30 PM'], ['From', 'TSLA'], ['Fees charged', 'None'], ['Request', 'Still open']].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div>`)}</div>
     <div class="foot">${btn('Get a new quote', 'btn-primary btn-lg btn-block', 'refresh')}${btn('Get help', 'btn-ghost btn-block', 'help')}</div></div>`);
   const actTab = tablet(`${rail('activity')}<div class="scr with-rail scr-pad"><div class="body stack gap-3" style="padding-top:16px"><div class="between"><h1 class="title">Activity</h1><div class="input" style="width:260px">${I('search')}<input placeholder="Search"></div></div>${chips('All')}
     <div class="cols cols-even"><div class="stack gap-2">${feed(ITEMS, 1)}</div><div class="panel" style="background:var(--color-bg-sheet);gap:12px">${rcptBody}</div></div></div></div>`);
@@ -227,7 +219,7 @@ export function round2(h) {
   const actDesk = desktop('/activity', `${side('activity')}<div class="page with-side"><div class="page-in" style="max-width:1120px"><div class="between"><h1 class="title">Activity</h1><span class="hstack"><div class="input" style="width:280px">${I('search')}<input placeholder="Search names, notes, amounts"></div><button class="btn">${I('filter')}Filter</button></span></div>${chips('All')}
     <div class="cols" style="grid-template-columns:1fr 380px"><div class="panel" style="padding:6px"><table class="tbl"><thead><tr><th>Date</th><th>Who</th><th>What</th><th class="r">Amount</th><th class="r">Status</th></tr></thead><tbody>
     ${tblRows.map(([d, l, t, s, a, e]) => `<tr${t === '@lucas' ? ' style="background:var(--color-bg-control)"' : ''}><td class="muted">${d}</td><td><span class="hstack" style="gap:10px">${l.replace(/width:\d+px;height:\d+px;font-size:\d+px/, 'width:28px;height:28px;font-size:12px').replace('class="tk"', 'class="tk tk-sm"')}<b>${t}</b></span></td><td class="muted">${s.split(' · ').slice(0, 2).join(' · ')}</td><td class="r"><b>${a}</b></td><td class="r">${e.replace('<small class="muted">', '<small class="muted" style="display:none">')}</td></tr>`).join('')}</tbody></table></div>
-    <div class="panel" style="background:var(--color-bg-sheet);gap:12px">${rcptBody}<div class="hstack">${btn('Share', 'grow', 'share')}${btn('Basescan', 'grow', 'external')}</div></div></div></div></div>`);
+    <div class="panel" style="background:var(--color-bg-sheet);gap:12px">${rcptBody}<div class="hstack">${btn('Share', 'grow', 'share')}${btn('OKLink', 'grow', 'external')}</div></div></div></div></div>`);
   const flow10 = flowSec(10, 'activity', 'Activity and receipts',
     'Saturday night. Amara checks what happened this week: a pending ride, the café, a failed payment, the sends from flows 1 and 6, and a dividend. Labels say what happened in words; amounts say what moved.',
     [shot(act1, '1 · Feed by day', 'Filters for each kind, then the feed. Pending is neutral with a clock; Failed says nothing moved.'),
@@ -240,14 +232,14 @@ export function round2(h) {
   // ===================================================================== FLOW 11: Settings
   const set = (i, t, v = '', more = true) => `<a class="row"><span class="tk">${I(i)}</span><span class="row-main"><b>${t}</b></span><span class="row-end" style="flex-direction:row;align-items:center;gap:6px"><span class="muted">${v}</span>${more ? I('next', 'regular', 'icon muted') : ''}</span></a>`;
   const setGroups = [['Payments', [['request', 'When I get paid', 'Cash'], ['coins', 'Spending', 'NVDA first'], ['market-closed', 'After hours', 'Ask each time'], ['lock', 'Limits and tier', 'Standard']]],
-    ['Account', [['you', 'Pouch name', '@amara'], ['wallet', 'Wallets', '1'], ['person', 'Saved addresses', '4'], ['currency', 'Display currency', 'NGN'], ['language', 'Language', 'English'], ['appearance', 'Appearance', 'Match device']]],
-    ['Security', [['passkey', 'Passkeys and recovery', '2 passkeys'], ['faceid', 'App lock', 'On'], ['notifications', 'Notifications', '']]],
+    ['Account', [['you', 'Pouch name', '@amara'], ['person', 'Saved addresses', '4'], ['currency', 'Display currency', 'NGN'], ['language', 'Language', 'English'], ['appearance', 'Appearance', 'Match device']]],
+    ['Security', [['passkey', 'Keys and recovery', 'Set up'], ['faceid', 'App lock', 'On'], ['notifications', 'Notifications', '']]],
     ['About', [['globe', 'Country and disclosures', 'Nigeria'], ['help', 'Help and support', ''], ['signout', 'Sign out', ''], ['delete', 'Delete my data', '']]]];
   const setList = (gs = setGroups) => gs.map(([g, items]) => `<p class="sec-title">${g}</p>${card(items.map(a => set(...a)).join(''))}`).join('') + (gs.at(-1)[0] === 'About' ? `<p class="center" style="margin:10px 0 0">${h.BUILT}</p>` : '');
   const profile = `<div class="hstack" style="padding:4px 0 6px">${av('A', 7, 52)}<span class="grow"><b style="font-size:1.125rem">@amara</b><br><span class="addr">0x7a3F…9C21</span></span><button class="btn" style="min-height:36px">Edit</button></div>`;
   const set1 = phone(`<div class="scr scr-pad">${bar('<span class="sp"></span>', 'Settings')}<div class="body stack gap-2">${profile}${setList(setGroups.slice(0, 3))}</div>${tabbar('you')}</div>`);
   const getPaidBody = `<p class="muted" style="margin:0">What arrives when someone pays you with Pouch, and the default for new requests.</p>
-    ${card(`<a class="row">${radio(true)}<span class="tk">$</span><span class="row-main"><b>Cash</b><small>US dollars (USDC)</small></span></a><a class="row">${radio(false)}<span class="tk">${I('chart')}</span><span class="row-main"><b>A stock</b><small>Choose which</small></span></a>`)}
+    ${card(`<a class="row">${radio(true)}<span class="tk">$</span><span class="row-main"><b>Cash</b><small>Digital dollars: USDG, USDC or USDT0</small></span></a><a class="row">${radio(false)}<span class="tk">${I('chart')}</span><span class="row-main"><b>A stock</b><small>Choose which</small></span></a>`)}
     <div class="hstack" style="gap:8px;flex-wrap:wrap;opacity:.45">${['AAPL', 'NVDA', 'TSLA', 'MSFT'].map(t => `<span class="chip">${tk(t, 'tk-sm')}${t}</span>`).join('')}</div>
     <label class="between small" style="padding:4px 2px;gap:16px"><span><b>When markets are closed, I also accept the stock they pay with</b><br><span class="muted">So you get paid right away instead of waiting for a price.</span></span>${sw(false)}</label>
     <div class="banner small">${I('info')}<span>If someone sends you $50, you get <b>$50.00 in cash</b>. A request can still ask for something else.</span></div>`;
@@ -257,28 +249,28 @@ export function round2(h) {
     <p class="tiny muted" style="margin:0">Drag to reorder, or use the arrow keys after selecting a row. Pouch suggests from the top and you can always change it per payment.</p>
     <p class="sec-title">Never spend</p>${card(`<a class="row"><span class="tk">${I('lock')}</span><span class="row-main"><b>MSFT</b><small>Long-term hold</small></span><button class="btn btn-ghost" style="min-height:32px">Remove</button></a><a class="row"><span class="tk">${I('add')}</span><span class="row-main"><b>Add a stock</b></span></a>`)}`;
   const set3 = phone(`<div class="scr scr-pad">${bar(back, 'Spending')}<div class="body stack gap-3">${spendBody}</div></div>`);
-  const secBody = `${card(`<div class="card-head"><span>Passkeys</span><span>Add</span></div>` + row(`<span class="tk">${I('phone')}</span>`, 'This iPhone', 'Created 11 Dec · used today', '') + row(`<span class="tk">${I('laptop')}</span>`, 'MacBook', 'Backup · added 11 Dec', ''))}
-    <div class="banner small">${I('success')}<span>Recovery is set: either passkey can get you back in.</span></div>
+  const secBody = `${card(`<div class="card-head"><span>Quantum-safe keys</span></div>` + row(`<span class="tk">${I('passkey')}</span>`, 'Everyday key', 'ML-DSA-65 · unlocked by your passkey', 'Replace') + row(`<span class="tk">${I('key')}</span>`, 'Recovery code', 'SLH-DSA · saved 11 Dec', 'Replace'))}
+    <div class="banner small">${I('success')}<span>If you lose your passkey, your recovery code replaces the key after 3 days. This key can cancel a recovery you didn’t start.</span></div>
     <label class="between" style="padding:2px"><span><b>App lock</b><br><small class="muted">Face ID to open Pouch. Every payment still needs your passkey.</small></span>${sw(true)}</label>
     <div class="disc-card">${I('safe')}<span>Pouch support never asks you to send money, share a code or sign anything.</span></div>`;
-  const set4 = phone(`<div class="scr scr-pad">${bar(back, 'Passkeys and recovery')}<div class="body stack gap-3">${secBody}</div></div>`);
+  const set4 = phone(`<div class="scr scr-pad">${bar(back, 'Keys and recovery')}<div class="body stack gap-3">${secBody}</div></div>`);
   const set5 = phone(`<div class="scr scr-pad dim">${bar('<span class="sp"></span>', 'Settings')}<div class="body stack gap-2">${setList(setGroups.slice(3))}</div></div><div class="f-scrim"></div>
     <div class="f-sheet"><i class="grab"></i><b style="font-size:1.25rem">Delete my Pouch data?</b>
     <div class="disc-card" style="background:var(--color-bg-control)">${I('delete')}<span><b>Deleted:</b> your profile, Pouch name, settings, saved addresses, and requests.</span></div>
-    <div class="disc-card" style="background:var(--color-bg-control)">${I('wallet')}<span><b>Not touched:</b> your wallet and everything in it.</span></div>
-    <p class="small muted" style="margin:0">Your stocks and cash stay onchain under your passkey. You can open the wallet again later, in Pouch or any Base wallet. This can’t be undone.</p>
+    <div class="disc-card" style="background:var(--color-bg-control)">${I('wallet')}<span><b>Not touched:</b> your account and everything in it.</span></div>
+    <p class="small muted" style="margin:0">Your stocks and cash stay onchain under your keys. You can open the account again later with your passkey or recovery code. This can’t be undone.</p>
     ${btn('Delete my data', 'btn-danger btn-lg btn-block', 'delete')}${btn('Keep my data', 'btn-ghost btn-block')}</div>`);
   const setNav = on => `<div class="stack gap-2">${profile}${setGroups.map(([g, items]) => `<p class="sec-title">${g}</p>${card(items.map(a => set(...a).replace('<a class="row">', a[1] === on ? '<a class="row hl">' : '<a class="row">')).join(''))}`).join('')}</div>`;
   const setTab = tablet(`${rail('you')}<div class="scr with-rail scr-pad"><div class="body" style="padding-top:16px"><h1 class="title">Settings</h1><div class="cols" style="grid-template-columns:330px 1fr;gap:28px;height:100%"><div style="overflow:hidden">${setNav('When I get paid').replace(/<p class="sec-title">About<\/p>[\s\S]*$/, '</div>')}</div><div class="stack gap-3"><h2 class="title" style="font-size:1.6rem">When I get paid</h2>${getPaidBody}</div></div></div></div>`);
   const setDesk = desktop('/settings/spending', `${side('settings')}<div class="page with-side"><div class="page-in" style="max-width:1040px"><h1 class="title">Settings</h1><div class="cols" style="grid-template-columns:320px 1fr;gap:32px">
     <div>${setNav('Spending').replace(/<p class="sec-title">Security<\/p>[\s\S]*$/, '</div>')}</div><div class="panel" style="gap:14px"><h3 style="font-size:1.25rem">Spending</h3>${spendBody}</div></div></div></div>`);
   const flow11 = flowSec(11, 'settings', 'Settings',
-    'The rules Pouch follows on Amara’s behalf: what to receive, what to spend first, what never to spend, and how the wallet is protected. Each setting says what it changes in one sentence, with an example where money is involved.',
+    'The rules Pouch follows on Amara’s behalf: what to receive, what to spend first, what never to spend, and how the account is protected. Each setting says what it changes in one sentence, with an example where money is involved.',
     [shot(set1, '1 · Settings', 'Grouped by what they affect: payments first, then account and security. Each row shows its current value.'),
      shot(set2, '2 · When I get paid', 'Cash or a stock, the closed-market option, and a worked example of what arrives.'),
      shot(set3, '3 · Spending', 'Cash first, a reorderable spending order (keyboard too) and a never-spend list.'),
-     shot(set4, '4 · Passkeys and recovery', 'Devices, recovery status, app lock, and the support promise repeated where it matters.'),
-     shot(set5, '5 · Delete my data', 'States exactly what is deleted and what isn’t: the wallet and its funds stay with Amara.')],
+     shot(set4, '4 · Keys and recovery', 'The everyday key, the recovery code, app lock, and the support promise repeated where it matters.'),
+     shot(set5, '5 · Delete my data', 'States exactly what is deleted and what isn’t: the account and its funds stay with Amara.')],
     [shot(setTab, 'List and detail', 'Settings list on the left, the open setting on the right.')],
     [shot(setDesk, 'Settings', 'The same two-pane layout inside the app sidebar.')]);
 

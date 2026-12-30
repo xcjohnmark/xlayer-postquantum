@@ -1,9 +1,21 @@
-import { CASH, quantumAccountAbi, type RelayPayment, type RelaySale, STOCKS, toWire } from "@app/shared";
+import {
+  accountAddress,
+  accountCode,
+  CASH,
+  FACTORY_ADDRESS,
+  IMPLEMENTATION_ADDRESS,
+  quantumAccountAbi,
+  type RelayPayment,
+  type RelaySale,
+  STOCKS,
+  toWire,
+} from "@app/shared";
 import { encodeErrorResult } from "viem";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 
 const TOO_MUCH_STOCK = encodeErrorResult({ abi: quantumAccountAbi, errorName: "TooMuchStock", args: [2n, 1n] });
+const CODE = accountCode(IMPLEMENTATION_ADDRESS);
 const FEE_TO = "0x0000000000000000000000000000000000fee501";
 const env = {
   APP_ORIGIN: "https://app.example",
@@ -72,7 +84,7 @@ describe("relayer", () => {
     return { ...signed, sale };
   };
   it("sells only a listed stock in its own pool, and says when the price moved", async () => {
-    const asked = node({ eth_getCode: "0x60", eth_call: new Error(TOO_MUCH_STOCK) });
+    const asked = node({ eth_getCode: CODE, eth_call: new Error(TOO_MUCH_STOCK) });
     const code = async (b: RelaySale) => (await post(toWire(b), env, "sell")).body.error?.code;
     expect(await code(saleBody({ pool: STOCKS[1]?.pool as `0x${string}` }))).toBe("TOKEN_NOT_ALLOWED");
     expect(await code(saleBody({ cash: CASH.usdt0 }))).toBe("TOKEN_NOT_ALLOWED");
@@ -94,8 +106,36 @@ describe("relayer", () => {
   });
 
   it("never submits a payment the contract would refuse, and says why", async () => {
-    const asked = node({ eth_getCode: "0x60", eth_call: new Error("0x5cd5d233") }); // BadSignature()
+    const asked = node({ eth_getCode: CODE, eth_call: new Error("0x5cd5d233") }); // BadSignature()
     expect((await post(toWire(body()))).body.error?.code).toBe("SIGNATURE_INVALID");
+    expect(asked).not.toContain("eth_sendRawTransaction");
+  });
+
+  it("recovers only real Pouch accounts, and creates one only from its own keys", async () => {
+    const [signerHash, recoveryHash] = [body().signerHash, body().recoveryHash];
+    const account = accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS, signerHash, recoveryHash);
+    const start = {
+      account,
+      recoveryHash,
+      newSignerHash: signerHash,
+      recoveryNonce: 0n,
+      deadline: 2_000_000_000n,
+      publicKey: `0x${"04".repeat(32)}`,
+      signature: `0x${"05".repeat(7856)}`,
+    };
+    const code = async (b: object, route: string) => (await post(toWire(b), env, route)).body.error?.code;
+    let asked = node({ eth_getCode: "0x60", eth_call: "0x" });
+    expect(await code(start, "recovery/start")).toBe("NOT_FOUND");
+    expect(await code({ account }, "recovery/finish")).toBe("NOT_FOUND");
+    expect(await code({ ...body(), account }, "pay")).toBe("NOT_FOUND");
+    expect(asked).not.toContain("eth_call");
+    // Not onchain yet: it needs the keys that make this very address.
+    asked = node({ eth_getCode: "0x", eth_call: new Error("0x5cd5d233") });
+    expect(await code(start, "recovery/start")).toBe("NOT_FOUND");
+    expect(await code({ ...start, signerHash: recoveryHash }, "recovery/start")).toBe("NOT_FOUND");
+    expect(asked).not.toContain("eth_call");
+    expect(await code({ ...start, signerHash }, "recovery/start")).toBe("SIGNATURE_INVALID");
+    expect(asked).toContain("eth_call");
     expect(asked).not.toContain("eth_sendRawTransaction");
   });
 

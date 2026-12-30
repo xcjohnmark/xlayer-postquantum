@@ -7,6 +7,7 @@
 import {
   type Address,
   accountAddress,
+  accountCode,
   CASH,
   checkAddress,
   FACTORY_ADDRESS,
@@ -15,7 +16,10 @@ import {
   pouchFee,
   quantumAccountAbi,
   quantumAccountFactoryAbi,
+  RelayFinishSchema,
   RelayPaymentSchema,
+  RelayRecoveryKeySchema,
+  RelayRecoverySchema,
   RelaySaleSchema,
   STOCKS,
   XLAYER_CHAIN_ID,
@@ -28,7 +32,11 @@ import {
   createPublicClient,
   createWalletClient,
   defineChain,
+  encodeFunctionData,
+  type Hex,
   http,
+  keccak256,
+  multicall3Abi,
 } from "viem";
 import { type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
 import type { Env } from "./env";
@@ -36,6 +44,7 @@ import type { Env } from "./env";
 const MAX_BODY = 20_000;
 const MAX_GAS = 1_500_000n;
 const ACCOUNT_ERRORS = quantumAccountAbi.filter((x) => x.type === "error");
+const MULTICALL3 = "0xca11bde05977b3631167028862be2a173976ca11";
 const TOKENS = new Set<string>([...Object.values(CASH), ...STOCKS.flatMap((s) => [s.token, s.xStock])]);
 
 class Refused extends Error {
@@ -76,6 +85,10 @@ function reverted(e: unknown): Refused {
   if (name === "TooMuchStock" || name === "TooLittleCash") {
     return new Refused("PRICE_MOVED", "The price moved while you were confirming. Nothing was sold. Please try again.");
   }
+  if (name === "RecoveryNotReady") {
+    return new Refused("NOT_READY", "The 3-day wait isn't over yet.", 409);
+  }
+  if (name === "NoPendingRecovery") return new Refused("NOT_FOUND", "There's no recovery under way for this account.");
   if (r) return new Refused("INSUFFICIENT_SPENDABLE", "This account can't make that payment. Check its balance.");
   return new Refused("NETWORK", "X Layer couldn't be reached. No money has moved.", 502);
 }
@@ -100,52 +113,128 @@ function checkFee(env: Env, o: { amount: bigint; fee: bigint; feeTo: Address }):
   }
 }
 
-async function pay(request: Request, env: Env): Promise<{ txHash: string }> {
-  const { signerHash, recoveryHash, payment, publicKey, signature } = await body(RelayPaymentSchema, request);
+interface Keys {
+  signerHash: Hex;
+  recoveryHash: Hex;
+}
+
+const derived = (k: Keys) => accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS, k.signerHash, k.recoveryHash);
+
+async function pay(request: Request, env: Env): Promise<Sent> {
+  const { account, signerHash, recoveryHash, payment, publicKey, signature } = await body(RelayPaymentSchema, request);
   if (!TOKENS.has(payment.token)) throw new Refused("TOKEN_NOT_ALLOWED", "Pouch can't send that token.");
   checkFee(env, payment);
   const signed = [payment, publicKey, signature] as const;
-  return deliver(env, accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS, signerHash, recoveryHash), {
-    first: { functionName: "createAndPay", args: [signerHash, recoveryHash, ...signed] },
+  return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
+    first: viaFactory("createAndPay", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "pay", args: signed },
   });
 }
 
-async function sell(request: Request, env: Env): Promise<{ txHash: string }> {
-  const { signerHash, recoveryHash, sale, publicKey, signature } = await body(RelaySaleSchema, request);
+async function sell(request: Request, env: Env): Promise<Sent> {
+  const { account, signerHash, recoveryHash, sale, publicKey, signature } = await body(RelaySaleSchema, request);
   const stock = STOCKS.find((s) => s.token === sale.stock);
   if (!stock || stock.pool !== sale.pool || CASH[stock.poolCash] !== sale.cash) {
     throw new Refused("TOKEN_NOT_ALLOWED", "Pouch can't sell that token.");
   }
   checkFee(env, sale);
   const signed = [sale, publicKey, signature] as const;
-  return deliver(env, accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS, signerHash, recoveryHash), {
-    first: { functionName: "createAndSell", args: [signerHash, recoveryHash, ...signed] },
+  return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
+    first: viaFactory("createAndSell", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "sellAndPay", args: signed },
   });
 }
 
+async function startRecovery(request: Request, env: Env): Promise<Sent> {
+  const b = await body(RelayRecoverySchema, request);
+  const start = {
+    functionName: "startRecovery",
+    args: [b.newSignerHash, b.recoveryNonce, b.deadline, b.publicKey, b.signature],
+  };
+  const { signerHash, recoveryHash } = b;
+  return deliver(env, b.account, {
+    ...(signerHash ? { first: createThen(b.account, { signerHash, recoveryHash }, start) } : {}),
+    later: start,
+  });
+}
+
+/** Anyone may finish a recovery once its wait is over: the contract checks the time and uses the key already chosen. */
+async function finishRecovery(request: Request, env: Env): Promise<Sent> {
+  const { account } = await body(RelayFinishSchema, request);
+  return deliver(env, account, { later: { functionName: "finishRecovery", args: [] } });
+}
+
+async function replaceRecoveryKey(request: Request, env: Env): Promise<Sent> {
+  const b = await body(RelayRecoveryKeySchema, request);
+  const account = b.account ?? derived(b);
+  // The everyday key is kept: the new signer is the hash of the key that signed.
+  const set = {
+    functionName: "setKeys",
+    args: [keccak256(b.publicKey), b.newRecoveryHash, b.nonce, b.deadline, b.publicKey, b.signature],
+  };
+  return deliver(env, account, { first: createThen(account, b, set), later: set });
+}
+
+interface Sent {
+  txHash: string;
+}
 interface Call {
   functionName: string;
   args: readonly unknown[];
 }
+type Target = Call & { address: Address; abi: Abi };
 
-/** Submits through the factory while the account doesn't exist yet, and to the account itself afterwards. */
-async function deliver(env: Env, account: Address, calls: { first: Call; later: Call }): Promise<{ txHash: string }> {
+// The account's errors reach us through the factory, so its ABI is needed to read them.
+const viaFactory = (functionName: string, args: readonly unknown[]): Target => ({
+  address: FACTORY_ADDRESS,
+  abi: [...quantumAccountFactoryAbi, ...ACCOUNT_ERRORS] as Abi,
+  functionName,
+  args,
+});
+
+/** Creates the account and makes a call to it in one transaction; if either fails, neither happens. */
+function createThen(account: Address, keys: Keys, next: Call): Target | undefined {
+  if (derived(keys).toLowerCase() !== account) return undefined;
+  const create = encodeFunctionData({
+    abi: quantumAccountFactoryAbi,
+    functionName: "createAccount",
+    args: [keys.signerHash, keys.recoveryHash],
+  });
+  const then = encodeFunctionData({ abi: quantumAccountAbi as Abi, ...next });
+  const calls = [
+    { target: FACTORY_ADDRESS, allowFailure: false, callData: create },
+    { target: account, allowFailure: false, callData: then },
+  ];
+  return { address: MULTICALL3, abi: multicall3Abi as Abi, functionName: "aggregate3", args: [calls] };
+}
+
+/** Submits `first` while the account doesn't exist yet, and `later` to the account itself afterwards. */
+async function deliver(env: Env, account: Address, calls: { first?: Target | undefined; later: Call }): Promise<Sent> {
   const chain = xlayer(env.RPC_URL);
   const transport = http(env.RPC_URL, { timeout: 15_000 });
   const reader = createPublicClient({ chain, transport });
   const relayer: PrivateKeyAccount = privateKeyToAccount(env.RELAYER_PRIVATE_KEY as `0x${string}`);
   try {
-    const exists = await reader.getCode({ address: account });
-    const target = exists
+    const code = await reader.getCode({ address: account });
+    // Never spend gas on a contract that only claims to be an account.
+    const ours = code?.toLowerCase() === accountCode(IMPLEMENTATION_ADDRESS).toLowerCase();
+    const target = ours
       ? { address: account, abi: quantumAccountAbi as Abi, ...calls.later }
-      : // The account's errors reach us through the factory, so its ABI is needed to read them.
-        { address: FACTORY_ADDRESS, abi: [...quantumAccountFactoryAbi, ...ACCOUNT_ERRORS] as Abi, ...calls.first };
+      : code
+        ? undefined
+        : calls.first;
+    if (!target) throw new Refused("NOT_FOUND", "That isn't a Pouch account, or it isn't on X Layer yet.", 404);
     const request = { ...target, account: relayer };
     // The simulation runs the real signature check, so nothing invalid costs us gas. It comes before the estimate
     // because only a call keeps the contract's reason when it refuses.
-    await reader.simulateContract(request);
+    await reader.simulateContract(request).catch((e: unknown) => {
+      // Two calls in one keep only "call failed". Here that can only be the key change: creating the account can't fail.
+      const bundled = target.address === MULTICALL3 && e instanceof BaseError;
+      if (bundled && e.walk((x) => x instanceof ContractFunctionRevertedError)) {
+        throw new Refused("SIGNATURE_INVALID", "X Layer refused this code or key. Nothing has changed.");
+      }
+      throw e;
+    });
     const gas = await reader.estimateContractGas(request);
     if (gas > MAX_GAS) throw new Refused("TOO_COSTLY", "This payment costs too much to deliver.");
     const wallet = createWalletClient({ chain, transport, account: relayer });
@@ -154,6 +243,14 @@ async function deliver(env: Env, account: Address, calls: { first: Call; later: 
     throw e instanceof Refused ? e : reverted(e);
   }
 }
+
+const POST: Record<string, (request: Request, env: Env) => Promise<Sent>> = {
+  "/v1/relay/pay": pay,
+  "/v1/relay/sell": sell,
+  "/v1/relay/recovery/start": startRecovery,
+  "/v1/relay/recovery/finish": finishRecovery,
+  "/v1/relay/recovery/key": replaceRecoveryKey,
+};
 
 /**
  * The issuer's price for one share. Their API doesn't answer browsers, so it is passed on here. The wallet compares it
@@ -191,12 +288,13 @@ export default {
       if (request.method === "GET" && pathname.startsWith("/v1/relay/price/")) {
         return reply(await price(pathname.slice("/v1/relay/price/".length)));
       }
-      if (request.method === "POST" && (pathname === "/v1/relay/pay" || pathname === "/v1/relay/sell")) {
+      const route = request.method === "POST" && Object.hasOwn(POST, pathname) ? POST[pathname] : undefined;
+      if (route) {
         const key = request.headers.get("cf-connecting-ip") ?? "local";
         if (env.LIMITER && !(await env.LIMITER.limit({ key })).success) {
           throw new Refused("LIMIT_REACHED", "Too many payments at once. Try again in a minute.", 429);
         }
-        return reply(await (pathname === "/v1/relay/pay" ? pay : sell)(request, env));
+        return reply(await route(request, env));
       }
       throw new Refused("NOT_FOUND", "Nothing here.", 404);
     } catch (e) {

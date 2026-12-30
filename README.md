@@ -11,9 +11,11 @@ You hold stock. The person you pay gets exact dollars. Pouch sells just enough s
 - **Pay:** the recipient always gets dollars, from your cash or by selling a wrapped xStock.
 - **Send:** moves the stock or cash itself.
 - **Sell:** turns stock into your own cash.
+- **Activity:** money in and out, read from X Layer itself, with a receipt for each payment.
+- **Recovery:** a saved code replaces a lost key after 3 days. The owner is warned, and can stop it.
 - **Price protection:** you sign the most stock a sale may take. The app refuses to sell when the pool is more than 2% from the issuer's price.
 
-Not built yet: the recovery screen, Activity, Buy, payment links and most of Settings.
+Not built yet: Buy, payment links and most of Settings.
 
 ## How post-quantum signing is used
 
@@ -49,5 +51,3 @@ npm run build:web
 ## What was reused
 
 Pouch began as a project by the same author for another chain, which never launched. The brand, the interface components and some shared unit maths come from it. The quantum-safe accounts, the contracts, the relayer, the xStocks support and the payment screens were built for X Layer during the hackathon.
-
-Some documents in `docs/` still describe the earlier version and are being rewritten.

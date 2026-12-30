@@ -1,9 +1,10 @@
 "use client";
 
-import { QueryClient, useQuery } from "@tanstack/react-query";
+import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { Address } from "viem";
-import { isLive, readAssets } from "./chain";
+import { loadOlder, readActivity } from "./activity";
+import { isLive, readAssets, readKeys } from "./chain";
 import { loadAccount, type StoredAccount } from "./vault";
 
 /**
@@ -40,3 +41,28 @@ export const useLive = () =>
     queryFn: isLive,
     staleTime: (q) => (q.state.data ? Number.POSITIVE_INFINITY : 15_000),
   });
+
+/** The account's keys on X Layer, so a recovery nobody asked for is noticed. */
+export const useKeys = (address: Address | undefined) =>
+  useQuery({
+    queryKey: ["keys", address ?? "none"],
+    queryFn: () => readKeys(address as Address),
+    enabled: !!address,
+    refetchInterval: 60_000,
+  });
+
+export function useActivity(address: Address | undefined) {
+  const queries = useQueryClient();
+  const queryKey = ["activity", address ?? "none"];
+  const feed = useQuery({
+    queryKey,
+    queryFn: () => readActivity(address as Address),
+    enabled: !!address,
+    refetchInterval: 15_000,
+  });
+  const older = useMutation({
+    mutationFn: () => loadOlder(address as Address),
+    onSuccess: (data) => queries.setQueryData(queryKey, data),
+  });
+  return { feed, older };
+}

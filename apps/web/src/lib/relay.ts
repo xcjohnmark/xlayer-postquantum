@@ -3,6 +3,9 @@ import {
   CASH,
   hashPayment,
   hashSale,
+  hashSetKeys,
+  hashStartRecovery,
+  keyHash,
   type Payment,
   PouchApiError,
   type PqKey,
@@ -11,24 +14,28 @@ import {
   RelayInfoSchema,
   type RelayPayment,
   RelayPriceSchema,
+  type RelayRecovery,
+  type RelayRecoveryKey,
   RelayResultSchema,
   type RelaySale,
+  recoveryFromSeed,
   type Sale,
   signDigest,
+  signRecoveryDigest,
   stockByToken,
   toWire,
 } from "@app/shared";
 import * as v from "valibot";
 import { bytesToHex, type Hex, parseEventLogs } from "viem";
 import { API_URL } from "./api";
-import { client, readNonce, readRate } from "./chain";
+import { client, type KeyState, readKeys, readNonce, readRate } from "./chain";
 import { quoteSale, SaleRefused } from "./sale";
 import type { StoredAccount } from "./vault";
 
 async function call<S extends v.GenericSchema>(
   schema: S,
   path: string,
-  body?: RelayPayment | RelaySale,
+  body?: RelayPayment | RelaySale | RelayRecovery | RelayRecoveryKey | { account: Address },
 ): Promise<v.InferOutput<S>> {
   const init = body ? { method: "POST", headers: { "content-type": "application/json" }, body: toWire(body) } : {};
   const res = await fetch(`${API_URL}${path}`, init).catch(() => {
@@ -98,15 +105,21 @@ export async function prepareSale(
   }
 }
 
-export async function submitOrder(account: StoredAccount, order: Order, key: PqKey): Promise<Hex> {
-  const { signerHash, recoveryHash, address } = account;
-  const digest = order.kind === "sale" ? hashSale(address, order.sale) : hashPayment(address, order.payment);
-  const signed = {
+function signedBy(account: StoredAccount, key: PqKey, digest: Hex) {
+  const { address, signerHash, recoveryHash, recovered } = account;
+  return {
+    ...(recovered ? { account: address } : {}),
     signerHash,
     recoveryHash,
     publicKey: bytesToHex(key.publicKey),
     signature: signDigest(key, digest),
   };
+}
+
+export async function submitOrder(account: StoredAccount, order: Order, key: PqKey): Promise<Hex> {
+  const { address } = account;
+  const digest = order.kind === "sale" ? hashSale(address, order.sale) : hashPayment(address, order.payment);
+  const signed = signedBy(account, key, digest);
   const { txHash } =
     order.kind === "sale"
       ? await call(RelayResultSchema, "/v1/relay/sell", { ...signed, sale: order.sale })
@@ -119,4 +132,70 @@ export async function confirmPayment(account: Address, paymentId: Hex, txHash: H
   const receipt = await client.waitForTransactionReceipt({ hash: txHash, pollingInterval: 1_000, timeout: 60_000 });
   const paid = parseEventLogs({ abi: quantumAccountAbi, eventName: "Paid", logs: receipt.logs });
   return paid.some((l) => l.address.toLowerCase() === account && l.args.paymentId === paymentId);
+}
+
+/*//////////////////////////////////////////////////////////////
+                            RECOVERY
+//////////////////////////////////////////////////////////////*/
+
+const ONE_HOUR = 3_600n;
+const deadline = async () => (await client.getBlock()).timestamp + ONE_HOUR;
+
+/** Waits for the transaction, then says what the account itself now holds. */
+async function settled(account: Address, txHash: Hex): Promise<KeyState | null> {
+  await client.waitForTransactionReceipt({ hash: txHash, pollingInterval: 1_000, timeout: 60_000 });
+  return readKeys(account);
+}
+
+/** Starts the 3-day replacement, signed by the recovery key. Signing takes a few seconds. */
+export async function startRecovery(next: StoredAccount, seed: Uint8Array, lostSignerHash: Hex | null) {
+  const { address: account, signerHash: newSignerHash, recoveryHash } = next;
+  const [keys, until] = await Promise.all([readKeys(account), deadline()]);
+  const recoveryNonce = keys?.recoveryNonce ?? 0n;
+  const recovery = recoveryFromSeed(seed);
+  const signature = signRecoveryDigest(
+    recovery,
+    hashStartRecovery(account, { newSignerHash, recoveryNonce, deadline: until }),
+  );
+  recovery.secretKey.fill(0);
+  const { txHash } = await call(RelayResultSchema, "/v1/relay/recovery/start", {
+    account,
+    ...(lostSignerHash ? { signerHash: lostSignerHash } : {}),
+    recoveryHash,
+    newSignerHash,
+    recoveryNonce,
+    deadline: until,
+    publicKey: bytesToHex(recovery.publicKey),
+    signature,
+  });
+  return settled(account, txHash);
+}
+
+export async function finishRecovery(account: Address) {
+  const { txHash } = await call(RelayResultSchema, "/v1/relay/recovery/finish", { account });
+  return settled(account, txHash);
+}
+
+/** Read before the confirm press, because a passkey prompt must follow its press at once. */
+export async function prepareRecoveryKey(account: Address) {
+  const [nonce, until] = await Promise.all([readNonce(account), deadline()]);
+  return { nonce, deadline: until };
+}
+
+/** Replaces the recovery key and stops any recovery under way. True once the account itself says so. */
+export async function replaceRecoveryKey(
+  account: StoredAccount,
+  key: PqKey,
+  newRecoveryHash: Hex,
+  at: { nonce: bigint; deadline: bigint },
+): Promise<boolean> {
+  const digest = hashSetKeys(account.address, {
+    signerHash: keyHash(key.publicKey),
+    recoveryHash: newRecoveryHash,
+    ...at,
+  });
+  const body = { ...signedBy(account, key, digest), newRecoveryHash, ...at };
+  const { txHash } = await call(RelayResultSchema, "/v1/relay/recovery/key", body);
+  const keys = await settled(account.address, txHash);
+  return keys?.recoveryHash === newRecoveryHash && keys.recoveryReadyAt === 0n;
 }

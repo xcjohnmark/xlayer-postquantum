@@ -35,7 +35,7 @@ export function formatNetworkFee(usdMicros: bigint): string {
 
 /**
  * Shares for display (R4): raw × multiplier, then cut (never rounded up) to `maxDecimals`.
- * product.md §9.4: 9.95 raw XYZc at multiplier 1.02 shows "10.149", never "9.95".
+ * product.md §9.4: 9.95 wrapped XYZx at multiplier 1.02 shows "10.149", never "9.95".
  */
 export function formatShares(raw: bigint, multiplierWad: bigint, maxDecimals = 3): string {
   const shares = sharesFromRaw(raw, multiplierWad); // 18 decimals

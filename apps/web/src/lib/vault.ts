@@ -14,7 +14,7 @@ import {
   recoveryFromSeed,
   signerFromSeed,
 } from "@app/shared";
-import { bytesToHex, type Hex, hexToBytes } from "viem";
+import { bytesToHex, concatHex, type Hex, hexToBytes } from "viem";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
@@ -23,6 +23,8 @@ interface Base {
   address: Address;
   signerHash: Hex;
   recoveryHash: Hex;
+  /** Set when the key was replaced by recovery, so the address no longer follows from the keys: which factory made it. */
+  recovered?: Address;
 }
 export type StoredAccount = Base &
   ({ method: "passkey"; credentialId: Hex } | { method: "password"; salt: Hex; iv: Hex; sealed: Hex });
@@ -65,9 +67,27 @@ export function parseRecoveryCode(code: string): Uint8Array | null {
   return /^[0-9a-fA-F]{96}$/.test(hex) ? hexToBytes(`0x${hex}`) : null;
 }
 
-/** The address matters as much as the code: both are needed to recover an account. */
-export const recoveryFile = (address: string, code: string): string =>
-  `Pouch recovery\n\nAccount (X Layer): ${address}\nRecovery code: ${code}\n\nAnyone with this code can start replacing your key. Keep it offline and private.\n`;
+/**
+ * Everything needed to recover: the code, the address, and the everyday key's ID. The ID matters only while the account
+ * has never paid: until then it isn't on X Layer, and creating it needs that ID.
+ */
+export const recoveryFile = (a: { address: string; signerHash: string }, code: string): string =>
+  `Pouch recovery\n\nAccount (X Layer): ${a.address}\nKey ID: ${a.signerHash}\nRecovery code: ${code}\n\nAnyone with this code can start replacing your key. Keep it offline and private.\n`;
+
+export interface RecoveryKit {
+  seed: Uint8Array | null;
+  address: Address | null;
+  signerHash: Hex | null;
+}
+
+/** Reads whatever was saved: the whole recovery file, or just the code typed by hand. */
+export function parseRecoveryKit(text: string): RecoveryKit {
+  const address = /\b0x[0-9a-fA-F]{40}\b/.exec(text)?.[0].toLowerCase() as Address | undefined;
+  const signerHash = /\b0x[0-9a-fA-F]{64}\b/.exec(text)?.[0].toLowerCase() as Hex | undefined;
+  const rest = text.replace(/\b0x[0-9a-fA-F]+\b/g, "");
+  const code = /\b[0-9a-fA-F]{4}(?:[\s-]*[0-9a-fA-F]{4}){23}\b/.exec(rest)?.[0] ?? "";
+  return { seed: parseRecoveryCode(code), address: address ?? null, signerHash: signerHash ?? null };
+}
 
 /*//////////////////////////////////////////////////////////////
                              SEALING
@@ -157,15 +177,15 @@ async function getPasskey(credentialId?: Hex): Promise<{ credential: PublicKeyCr
   return { credential, seed: await seedFromPrf(secret) };
 }
 
-async function createPasskey(recoveryHash: Hex): Promise<{ credentialId: Hex; seed: Uint8Array }> {
+async function createPasskey(handle: Hex): Promise<{ credentialId: Hex; seed: Uint8Array }> {
   if (typeof PublicKeyCredential === "undefined") throw new VaultError("PASSKEY_UNSUPPORTED", NO_PRF);
   const credential = (await ask(
     navigator.credentials.create({
       publicKey: {
         challenge: random(32),
         rp: { id: window.location.hostname, name: "Pouch" },
-        // The passkey carries the recovery key's hash, so a synced passkey alone finds the account on a new device.
-        user: { id: own(hexToBytes(recoveryHash)), name: "Pouch on X Layer", displayName: "Pouch on X Layer" },
+        // The passkey carries what is needed to find the account, so a synced passkey alone opens it on a new device.
+        user: { id: own(hexToBytes(handle)), name: "Pouch on X Layer", displayName: "Pouch on X Layer" },
         pubKeyCredParams: [
           { type: "public-key", alg: -7 },
           { type: "public-key", alg: -257 },
@@ -203,13 +223,37 @@ export async function createWithPassword(recoveryHash: Hex, password: string): P
   return { ...base(seed, recoveryHash), method: "password", ...(await seal(seed, password)) };
 }
 
+/** A new everyday key for an existing account. It works only once the account's recovery to this key has finished. */
+export async function newKeyFor(address: Address, recoveryHash: Hex, password?: string): Promise<StoredAccount> {
+  const known = { v: 1, address, recoveryHash, recovered: FACTORY_ADDRESS } as const;
+  const hashOf = (seed: Uint8Array) => keyHash(signerFromSeed(seed).publicKey);
+  if (password === undefined) {
+    const { credentialId, seed } = await createPasskey(concatHex([recoveryHash, address]));
+    return { ...known, signerHash: hashOf(seed), method: "passkey", credentialId };
+  }
+  const seed = random(32);
+  return { ...known, signerHash: hashOf(seed), method: "password", ...(await seal(seed, password)) };
+}
+
 /** Opens an account made on another device, from its synced passkey. */
 export async function openWithPasskey(): Promise<StoredAccount> {
   const { credential, seed } = await getPasskey();
-  const handle = (credential.response as AuthenticatorAssertionResponse).userHandle;
-  if (handle?.byteLength !== 32) throw new VaultError("WRONG_PASSKEY", "That passkey isn't for a Pouch account.");
   const credentialId = bytesToHex(new Uint8Array(credential.rawId));
-  return { ...base(seed, bytesToHex(new Uint8Array(handle))), method: "passkey", credentialId };
+  const handle = (credential.response as AuthenticatorAssertionResponse).userHandle;
+  const id = bytesToHex(new Uint8Array(handle ?? new ArrayBuffer(0)));
+  const recoveryHash = id.slice(0, 66) as Hex;
+  // 32 bytes: the recovery key's hash. 52 bytes: that and the address, for a key made by recovery.
+  if (handle?.byteLength === 32) return { ...base(seed, recoveryHash), method: "passkey", credentialId };
+  if (handle?.byteLength !== 52) throw new VaultError("WRONG_PASSKEY", "That passkey isn't for a Pouch account.");
+  return {
+    v: 1,
+    address: `0x${id.slice(66)}`,
+    signerHash: keyHash(signerFromSeed(seed).publicKey),
+    recoveryHash,
+    recovered: FACTORY_ADDRESS,
+    method: "passkey",
+    credentialId,
+  };
 }
 
 /** Rebuilds the everyday key for one signature. Call it straight from the press: browsers require that for passkeys. */
@@ -226,22 +270,37 @@ export async function unlock(account: StoredAccount, password?: string): Promise
   return key;
 }
 
-export function saveAccount(account: StoredAccount): void {
+/** `recovering` holds a new key that is waiting for its recovery to finish. It can't spend yet. */
+type Slot = "account" | "recovering";
+const slotKey = (slot: Slot) => (slot === "account" ? STORE : `${STORE}.recovering`);
+
+export function saveAccount(account: StoredAccount, slot: Slot = "account"): void {
   try {
-    localStorage.setItem(STORE, JSON.stringify(account));
+    localStorage.setItem(slotKey(slot), JSON.stringify(account));
   } catch {
     throw new VaultError("STORAGE", "This browser won't save your account. Turn off private browsing and try again.");
   }
 }
 
-export function loadAccount(): StoredAccount | null {
+export function loadAccount(slot: Slot = "account"): StoredAccount | null {
   try {
-    const a = JSON.parse(localStorage.getItem(STORE) ?? "null") as StoredAccount | null;
+    const a = JSON.parse(localStorage.getItem(slotKey(slot)) ?? "null") as StoredAccount | null;
     if (a?.v !== 1) return null;
     // An address made for an earlier version of the contracts must never be shown as somewhere to send money.
+    if (a.recovered) return a.recovered === FACTORY_ADDRESS ? a : null;
     const now = accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS, a.signerHash, a.recoveryHash).toLowerCase();
     return now === a.address ? a : null;
   } catch {
     return null;
   }
+}
+
+/** The recovered key becomes this browser's account. */
+export function finishRecovering(account: StoredAccount): void {
+  saveAccount(account);
+  localStorage.removeItem(slotKey("recovering"));
+}
+
+export function forgetRecovering(): void {
+  localStorage.removeItem(slotKey("recovering"));
 }

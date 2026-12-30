@@ -3,17 +3,24 @@ import fc from "fast-check";
 import { hexToBytes } from "viem";
 import { describe, expect, it } from "vitest";
 import * as mlDsa from "xlayer-pqc/ml-dsa";
+import { matchKit, progress } from "../src/components/RecoverScreen";
+import { keyAlert } from "../src/components/SecurityScreen";
 import { maxSendable, typedRaw, usable } from "../src/components/SendScreen";
 import { type Asset, homeStocks, poolPriceE8 } from "../src/lib/chain";
 import { quoteSale } from "../src/lib/sale";
 import {
   createWithPassword,
   formatRecoveryCode,
+  newKeyFor,
   newRecovery,
   parseRecoveryCode,
+  parseRecoveryKit,
+  recoveryFile,
   seedFromPrf,
   unlock,
 } from "../src/lib/vault";
+
+const ZERO = `0x${"00".repeat(32)}` as const;
 
 describe("key vault", () => {
   it("a password account unlocks to the same key, signs, and refuses a wrong password", async () => {
@@ -50,6 +57,71 @@ describe("key vault", () => {
     expect(code.split(" ")).toHaveLength(24);
     expect(parseRecoveryCode(` ${code.toLowerCase()}\n`)).toEqual(seed);
     expect(parseRecoveryCode(code.slice(1))).toBeNull();
+  });
+});
+
+describe("recovery", () => {
+  const recovery = newRecovery();
+  const file = async () => {
+    const account = await createWithPassword(recovery.hash, "correct horse battery");
+    return { account, text: recoveryFile(account, recovery.code) };
+  };
+  const problem = (work: () => unknown) => {
+    try {
+      work();
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+
+  it("reads the whole saved file, or a code typed by hand", async () => {
+    const { account, text } = await file();
+    const seed = parseRecoveryCode(recovery.code);
+    expect(parseRecoveryKit(text)).toEqual({ seed, address: account.address, signerHash: account.signerHash });
+    expect(parseRecoveryKit(text.replaceAll("\n", "\r\n")).seed).toEqual(seed);
+    expect(parseRecoveryKit(recovery.code.toLowerCase().replaceAll(" ", "\n"))).toEqual({
+      seed,
+      address: null,
+      signerHash: null,
+    });
+    expect(parseRecoveryKit(recovery.code.slice(5)).seed).toBeNull();
+    expect(parseRecoveryKit("").seed).toBeNull();
+  });
+
+  it("accepts only the code that belongs to the account, whether or not it is onchain yet", async () => {
+    const { account, text } = await file();
+    const kit = parseRecoveryKit(text);
+    expect(matchKit(kit, { recoveryHash: recovery.hash })).toMatchObject({ lostSignerHash: null });
+    expect(matchKit(kit, null)).toMatchObject({ address: account.address, lostSignerHash: account.signerHash });
+    expect(problem(() => matchKit(kit, { recoveryHash: account.signerHash }))).toMatch("doesn't belong");
+    expect(problem(() => matchKit({ ...kit, address: CASH.usdc }, null))).toMatch("doesn't belong");
+    expect(problem(() => matchKit({ ...kit, signerHash: null }, null))).toMatch("key ID");
+  });
+
+  it("follows a recovery by what the account says, and warns the owner about it", async () => {
+    const { account } = await file();
+    const next = await newKeyFor(account.address, recovery.hash, "another long password");
+    expect(next).toMatchObject({ address: account.address, recoveryHash: recovery.hash });
+    const keys = {
+      signerHash: account.signerHash,
+      recoveryHash: recovery.hash,
+      nonce: 0n,
+      recoveryNonce: 1n,
+      pendingSignerHash: next.signerHash,
+      recoveryReadyAt: 1_000n,
+      chainTime: 999n,
+    };
+    const idle = { ...keys, pendingSignerHash: ZERO, recoveryReadyAt: 0n };
+    expect(progress(next, keys)).toBe("waiting");
+    expect(progress(next, { ...keys, chainTime: 1_000n })).toBe("ready");
+    expect(progress(next, idle)).toBe("none");
+    expect(progress(next, null)).toBe("none");
+    expect(progress(next, { ...idle, signerHash: next.signerHash })).toBe("done");
+    expect(keyAlert(account, keys)).toBe("recovering");
+    expect(keyAlert(account, idle)).toBeNull();
+    expect(keyAlert(account, null)).toBeNull();
+    expect(keyAlert(account, { ...idle, signerHash: next.signerHash })).toBe("replaced");
+    expect(keyHash((await unlock(next, "another long password")).publicKey)).toBe(next.signerHash);
   });
 });
 

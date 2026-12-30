@@ -1,7 +1,7 @@
-import { Placeholder } from "../../../components/Placeholder";
+import { RecoverScreen } from "../../../components/RecoverScreen";
 
-export const metadata = { title: "Set up recovery" };
+export const metadata = { title: "Recover your account" };
 
 export default function Page() {
-  return <Placeholder path="/onboarding/recovery" />;
+  return <RecoverScreen />;
 }

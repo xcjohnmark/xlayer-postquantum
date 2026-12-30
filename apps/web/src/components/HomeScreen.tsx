@@ -3,6 +3,7 @@
 import { homeStocks } from "../lib/chain";
 import { useAccount, useAssets } from "../lib/queries";
 import { type HomeData, HomeView } from "./HomeView";
+import { SecurityAlert } from "./SecurityScreen";
 import { maxFromSale, maxSendable, usable } from "./SendScreen";
 
 export function HomeScreen() {
@@ -19,5 +20,11 @@ export function HomeScreen() {
     data = { kind: "ready", spendableUsdcRaw: spendable, cashUsdcRaw: cash, stocks: homeStocks(assets.data) };
   } else if (assets.error) data = { kind: "error" };
   else data = { kind: "loading" };
-  return <HomeView data={data} onRetry={() => void assets.refetch()} />;
+  return (
+    <HomeView
+      data={data}
+      onRetry={() => void assets.refetch()}
+      notice={account ? <SecurityAlert account={account} /> : null}
+    />
+  );
 }

@@ -46,7 +46,7 @@ describe("holdings rows (brand.md §9)", () => {
     );
   });
   it("show the shares alone for a token that is not on the allowlist", () => {
-    expect(line("0xb200000000000000000000c85a31389d71f3ecfb")).toBe(
+    expect(line("0x00000000000000000000000000000000000000aa")).toBe(
       '<small>21.40<span class="visually-hidden"> shares</span></small>',
     );
   });
@@ -137,7 +137,7 @@ describe("status, buttons and receipts", () => {
     expect(html(<Button icon={iconCheck} aria-label="Done" />)).toContain('class="btn    btn-icon"');
   });
 
-  it("links a receipt to Basescan in a new tab without an opener", () => {
+  it("links a receipt to OKLink in a new tab without an opener", () => {
     const tx = `0x${"ab".repeat(32)}` as const;
     const out = html(
       <Receipt who="@kofi" headline="Sent to @kofi" amount="$45.48" status="Sent" rows={[]} txHash={tx} />,

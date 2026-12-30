@@ -51,7 +51,7 @@
   --duration-base: 220ms;  /* fades, small moves, number roll */
   --duration-sheet: 360ms; /* sheets and dialogs in */
   --duration-exit: 200ms;  /* everything out is faster than in */
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* Base's one curve: state changes (press, toggle, chip, input, row) */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* state changes (press, toggle, chip, input, row) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* things that arrive: toasts, banners, number roll */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);

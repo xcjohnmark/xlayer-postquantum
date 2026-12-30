@@ -1,6 +1,6 @@
 /**
  * Spend planner, delivery resolution and quote bounds (technical.md §12.2–12.3; product.md §2.4, §4.2.5, §5.3, §5.4;
- * plan 3.6). Suggestions only: the user can change every source before confirming, and the router enforces the bounds.
+ * plan 3.6). Suggestions only: the user can change every source before confirming, and the account enforces what they signed.
  * Amounts are USDC raw (6 decimals) unless named otherwise.
  */
 
@@ -9,7 +9,7 @@ import type { MarketState, Tier } from "./market";
 import { BPS, maxInWithTolerance, minOutWithSlippage, pouchFee, valueUsdcRaw } from "./units";
 
 export const MIN_CONVERSION_USDC = 1_000_000n; // $1.00
-export const MIN_SEND_USDC = 10_000n; // $0.01 equivalent (technical.md §9.5a)
+export const MIN_SEND_USDC = 10_000n; // $0.01 equivalent (technical.md §9.5)
 export const MAX_IN_TOLERANCE_BPS = 50n;
 export const SLIPPAGE_LIVE_BPS = 50n;
 export const SLIPPAGE_CLOSED_BPS = 100n;
@@ -18,7 +18,7 @@ export const FIRST_PAYMENT_CONFIRM_USDC = 250_000_000n; // $250
 export interface StockHolding {
   token: Address;
   raw: bigint;
-  /** Reference price (NAV), USD per whole token, 8 decimals. */
+  /** Reference price, USD per wrapped token, 8 decimals. */
   priceE8: bigint;
   state: MarketState;
   tier: Tier;
@@ -42,7 +42,7 @@ export interface PlanInput {
   settings: SpendSettings;
   afterHoursConsent: boolean;
   feeBps: bigint;
-  /** min(router maxLegUsdc, tier limit): the most any one stock leg may raise. */
+  /** The most any one stock leg may raise: the stock's safe size, or the user's tier limit if that is lower. */
   perLegCapUsdc?: bigint;
   /** The user's per-payment limit for their tier (product.md §10.3). */
   perPaymentLimitUsdc?: bigint;

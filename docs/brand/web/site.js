@@ -159,7 +159,7 @@ function payScreen(st) {
       <div class="line"><span>You pay</span><b>${usd(q.amount)}</b></div>
       <div class="line" data-k="sell"><span>Sell</span><b>${sh(q.sell, true)} ${st.pay.from} at ${usd(q.price)}</b></div>
       <div class="line"><span>Pouch fee · 0.5%</span><b>${usd(q.fee)}</b></div>
-      <div class="line"><span>Network fee</span><b>Under $0.01</b></div></div>
+      <div class="line"><span>Network fee</span><b>Paid by Pouch</b></div></div>
       <div class="keep"><span>You keep</span><b>${sh(q.keep)} ${st.pay.from}<small>${usd(valueOf(st.pay.from, q.keep))}</small></b></div></div>
     ${ahNotice(st, st.pay.from, 'pay')}
   </div>
@@ -189,7 +189,7 @@ function sendScreen(st) {
     ${ahNotice(st, s.from, 'send')}
   </div>
   <div class="cta"><button class="btn btn-primary btn-block btn-lg" data-act="${expired ? 'requote' : 'confirm'}" ${!expired && !needOk ? 'disabled' : ''}>${expired ? 'Get a new quote' : 'Send ' + usd(s.amount)}</button>
-    <p class="note">${timer(st)} · Network fee under $0.01</p></div>
+    <p class="note">${timer(st)} · Pouch pays the network fee</p></div>
   ${sheet(st, '@kofi', s.amount)}</div>`;
 }
 
@@ -206,7 +206,7 @@ function working(st) {
   const steps = [`Selling ${r.sold} ${r.from}`, `Sending to ${r.who}`, 'Confirming onchain'];
   return `<div class="app on">${capTop(st, r.kind === 'pay' ? 'Paying' : 'Sending', false)}<div style="height:8px"></div></header>
   <div class="body" style="justify-content:center"><div class="panel panel-pad" style="display:grid;gap:18px">
-    <div class="cascade">${tk(r.from)}<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="tk" style="background:var(--color-network-base);color:#fff">$</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="avatar" data-c="${r.c}">${r.who.replace('@', '')[0].toUpperCase()}</span></div>
+    <div class="cascade">${tk(r.from)}<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="tk" style="background:var(--color-accent-solid);color:var(--color-accent-on-solid)">$</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="avatar" data-c="${r.c}">${r.who.replace('@', '')[0].toUpperCase()}</span></div>
     <div class="steps">${steps.map((s, i) => `<div class="step" data-state="${i < st.step ? 'done' : i === st.step ? 'now' : 'todo'}"><span class="dot">${i < st.step ? ic('check') : ''}</span>${s}</div>`).join('')}</div>
   </div></div></div>`;
 }
@@ -219,7 +219,7 @@ function confirmed(st) {
     <span class="money money-lg">${usdParts(r.amount)}</span><span class="chip chip-paid">${ic('check')}Confirmed · 2 s</span></div>
     <div class="panel"><div class="preview">
       <div class="line"><span>Sold</span><b>${r.sold} ${r.from}</b></div><div class="line"><span>They got</span><b>${r.gets}</b></div>
-      <div class="line"><span>Pouch fee</span><b>${usd(r.fee)}</b></div><div class="line"><span>Basescan</span><b style="color:var(--color-text-secondary)">Not in the simulator</b></div></div>
+      <div class="line"><span>Pouch fee</span><b>${usd(r.fee)}</b></div><div class="line"><span>OKLink</span><b style="color:var(--color-text-secondary)">Not in the simulator</b></div></div>
       <div class="keep"><span>You keep</span><b>${r.keep} ${r.from}</b></div></div></div>
   <div class="cta"><button class="btn btn-primary btn-block btn-lg" data-act="home">Done</button></div></div>`;
 }

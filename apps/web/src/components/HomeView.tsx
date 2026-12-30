@@ -43,7 +43,18 @@ export function holdingLine(token: string, shares: ReactNode): ReactNode {
 }
 
 /** Home (brand.md §10.2): the cap holds the market chip, Scan, notifications, Spendable and the four tiles. */
-export function HomeView({ data, market, onRetry }: { data: HomeData; market?: MarketNow; onRetry?: () => void }) {
+export function HomeView({
+  data,
+  market,
+  onRetry,
+  notice,
+}: {
+  data: HomeData;
+  market?: MarketNow;
+  onRetry?: () => void;
+  /** Something about the account that can't wait. */
+  notice?: ReactNode;
+}) {
   return (
     <>
       <Cap {...(market ? { state: market.state } : {})}>
@@ -73,7 +84,8 @@ export function HomeView({ data, market, onRetry }: { data: HomeData; market?: M
         </div>
       </Cap>
       <div className="content">
-        <div className="content-in">
+        <div className="content-in stack-panels">
+          {notice}
           <div className="home">
             {data.kind === "ready" ? <Holdings data={data} /> : null}
             {data.kind === "signed-out" ? (

@@ -14,7 +14,7 @@ export type RawAmount = Brand<bigint, "RawAmount">;
 export type UsdcRaw = Brand<bigint, "UsdcRaw">;
 /** USD in micro-dollars (6 decimals, the same scale as USDC). */
 export type UsdMicros = Brand<bigint, "UsdMicros">;
-/** USD per whole token, 8 decimals (Chainlink NAV, multiplier included). */
+/** USD per wrapped token, 8 decimals (as Chainlink prices it, multiplier included). */
 export type PriceE8 = Brand<bigint, "PriceE8">;
 /** Shares per token, 18 decimals. */
 export type MultiplierWad = Brand<bigint, "MultiplierWad">;

@@ -1,5 +1,5 @@
 /**
- * US equity session calendar (technical.md §7.1, §7.4; plan 3.5.1). Chainlink's tokenized-equity feeds run 24/5:
+ * US equity session calendar (technical.md §7.1, §7.4; plan 3.5.1). US stock prices, the issuer's and Chainlink's, move 24/5:
  * pre-market 04:00–09:30 ET, regular 09:30–16:00, post-market 16:00–20:00 and overnight 20:00–04:00. A trading day D
  * therefore runs from 20:00 ET on the evening before D to 20:00 ET on D. Weekends and NYSE holidays have no session.
  *

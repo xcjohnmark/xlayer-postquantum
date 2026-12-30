@@ -192,7 +192,7 @@ describe("QuantumAccount on X Layer mainnet state", () => {
     ["SPYx", "METAx"],
     ["METAx", "SPYx"],
     ["MSFTx", "SPYx"],
-  ])("sells %s in its real pool to pay a shop exactly $5", async (ticker, holder) => {
+  ])("sells %s in its real pool to pay a shop exactly 5 dollars", async (ticker, holder) => {
     const stock = STOCKS.find((s) => s.ticker === ticker);
     const from = STOCKS.find((s) => s.ticker === holder);
     if (!stock || !from) throw new Error("not configured");
@@ -268,7 +268,7 @@ describe("QuantumAccount on X Layer mainnet state", () => {
   it.each([
     ["TSLAx", "AAPLx"],
     ["SPYx", "METAx"],
-  ])("buys $5 of %s in its real pool and keeps it", async (ticker, holder) => {
+  ])("buys 5 dollars of %s in its real pool and keeps it", async (ticker, holder) => {
     const stock = STOCKS.find((s) => s.ticker === ticker);
     const from = STOCKS.find((s) => s.ticker === holder);
     if (!stock || !from) throw new Error("not configured");

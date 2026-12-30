@@ -37,8 +37,7 @@ const TierS = v.picklist([1, 2]);
 export const HealthSchema = v.object({
   ok: v.boolean(),
   version: v.string(),
-  router: v.nullable(Addr),
-  routerAbiHash: v.string(),
+  factory: v.nullable(Addr),
   rpcHeadAgeSec: v.nullable(Int),
 });
 

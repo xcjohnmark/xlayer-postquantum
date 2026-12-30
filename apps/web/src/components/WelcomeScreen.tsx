@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { iconPasskey } from "../icons/generated";
+import { readKeys } from "../lib/chain";
 import {
   createWithPasskey,
   createWithPassword,
@@ -10,17 +12,15 @@ import {
   newRecovery,
   openWithPasskey,
   type Recovery,
-  recoveryFile,
   type StoredAccount,
   saveAccount,
   VaultError,
 } from "../lib/vault";
 import { Button } from "./Button";
-import { CopyButton } from "./CopyButton";
 import { Field } from "./Field";
-import { Address } from "./Recipient";
+import { RecoveryCode } from "./RecoveryCode";
 
-const MIN_PASSWORD = 12;
+export const MIN_PASSWORD = 12;
 
 /**
  * Creates the account: a quantum-safe everyday key behind a passkey (or a password), then the recovery code. The account
@@ -63,6 +63,17 @@ export function WelcomeScreen() {
     router.replace("/home");
   };
 
+  const open = async () => {
+    const account = await openWithPasskey();
+    const keys = await readKeys(account.address);
+    if (keys?.pendingSignerHash === account.signerHash) {
+      saveAccount(account, "recovering");
+      router.replace("/onboarding/recovery");
+    } else if (keys ? keys.signerHash !== account.signerHash : account.recovered) {
+      throw new VaultError("WRONG_PASSKEY", "That passkey doesn't open this account any more.");
+    } else finish(account);
+  };
+
   if (made && recovery) {
     return (
       <div className="flow stack-panels">
@@ -71,17 +82,7 @@ export function WelcomeScreen() {
           If you lose your passkey or password, this code can replace your key after a 3-day wait. Pouch doesn't have a
           copy and can't show it again.
         </p>
-        <section className="card card-pad stack-panels">
-          <p className="addr recovery-code">{recovery.code}</p>
-          <p className="muted">
-            Account: <Address address={made.address} />
-          </p>
-        </section>
-        <CopyButton text={recoveryFile(made.address, recovery.code)} label="Copy code and account" />
-        <label className="check-line">
-          <input type="checkbox" checked={kept} onChange={(e) => setKept(e.target.checked)} />
-          <span>I've saved both somewhere private</span>
-        </label>
+        <RecoveryCode recovery={recovery} account={made} kept={kept} onKept={setKept} />
         {error ? <ErrorNote text={error} /> : null}
         <Button
           variant="primary"
@@ -142,9 +143,12 @@ export function WelcomeScreen() {
       <Button block onClick={() => setUsePassword(!usePassword)}>
         {usePassword ? "Use a passkey instead" : "Use a password instead"}
       </Button>
-      <Button variant="ghost" block disabled={busy} onClick={() => run(async () => finish(await openWithPasskey()))}>
+      <Button variant="ghost" block disabled={busy} onClick={() => run(open)}>
         I already have a Pouch passkey
       </Button>
+      <Link className="btn btn-ghost btn-block" href="/onboarding/recovery">
+        I lost my passkey or password
+      </Link>
     </div>
   );
 }

@@ -16,7 +16,7 @@ const hueDist = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 36
 const STATUS = { success: 152, danger: 25, warning: 60 };
 // Red cannot reach APCA Lc 60 on dark without turning pink, so loss stops at Lc 50 and always carries the minus sign and the down arrow.
 const SPROP = { success: 0.9, danger: 1, warning: 0.95 }, SLC = { success: 60, danger: 50, warning: 60 };
-const REF = { 'Base blue': 262.9, 'AI-default indigo': 277.1 };
+const REF = { 'Tech blue': 262.9, 'AI-default indigo': 277.1 };
 
 const SKIES = {
   dawn: [['#1B1236', 0], ['#5A2C70', .40], ['#D9735A', .80], ['#F2C9A4', 1]],
@@ -47,7 +47,7 @@ const D = [
     idea: 'Ember’s warm black plus one material accent: soft champagne brass on the main button and the selected tab. Feels like a private bank card. Warning moves to orange so brass never reads as a warning.',
     h: 60, c: 0.010, L: LW, text1: oklch(0.955, 0.014, 80), fill: { L: 0.80, C: 0.075, h: 86 } },
   { id: 'C', name: 'Slate', ref: 'Mercury: cool blue-black surfaces in clear steps',
-    idea: 'Cool slate black with crisp off-white. Precise and businesslike. The tint leans steel (hue 240), kept clear of Base blue and the AI-default indigo.',
+    idea: 'Cool slate black with crisp off-white. Precise and businesslike. The tint leans steel (hue 240), kept clear of tech blue and the AI-default indigo.',
     h: 240, c: 0.014, L: { page: .17, surface: .215, raised: .25, control: .29, pressed: .33, sep: .27, border: .34 }, text1: oklch(0.955, 0.006, 240), fill: 'text1' },
   { id: 'D', name: 'True black', ref: 'KAST and Revolut: pure black, neutral greys, a white pill',
     idea: 'Pure black, neutral greys and a white pill. The most contrast and the best on OLED screens, but the starkest and least warm of the four.',
@@ -304,7 +304,7 @@ ${D.map(section).join('')}
   <div class="rules">
     <p><b>Money colors, retuned for dark</b>Gain green (hue 152), loss red (hue 25) and warning orange (hue 60) are lightened until each reaches 4.6:1 on cards and sheets. They always come with ▲, ▼ or an icon, never color alone. Text must pass WCAG 2 (the legal bar) and aims for APCA Lc 60, because WCAG 2 overrates light text on dark. Red is the one exception: it can’t reach Lc 60 on dark without turning pink, so loss stops at Lc 50 and leans on the − sign and ▼.</p>
     <p><b>Pending is neutral</b>A pending payment uses secondary text and a clock, not amber, so warning keeps one meaning.</p>
-    <p><b>No blue, no purple</b>No accent sits near Base blue (hue 263) or the AI-default indigo (hue 277). Phantom's lavender and Robinhood's neon chartreuse are what we avoid.</p>
+    <p><b>No blue, no purple</b>No accent sits near tech blue (hue 263) or the AI-default indigo (hue 277). Phantom's lavender and Robinhood's neon chartreuse are what we avoid.</p>
   </div>
   <p class="note" style="margin-top:18px">Not verified: the grain texture over the sky (22% overlay) and the phone scrim were not measured. Gain and loss follow Western convention here; markets that read red as up get their own tokens later.</p>
 </section>

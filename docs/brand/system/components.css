@@ -269,14 +269,7 @@
   .main { padding-left: var(--sidebar); }
 }
 
-/* Built on Base. Official SVGs from Base's brand kit (assets/base), used unaltered: blue, white or black only,
-   no shadow, gradient or transparency, clear space of at least the Square's own size around the lockup. */
-.base-sq { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: -0.125em; }
-.built-on-base { display: inline-flex; align-items: center; gap: 0.5em; font-size: var(--text-body-sm); color: var(--color-text-secondary); text-decoration: none; }
-.built-on-base .base-sq { width: 1.125em; height: 1.125em; }
-.chip .base-sq { width: 0.875rem; height: 0.875rem; }
-
-/* The X Layer edition signs off in words only: we hold no official X Layer mark. */
+/* "Built on X Layer" is words only: Pouch has no licence to use an X Layer mark. */
 .built-on { font-size: var(--text-body-sm); color: var(--color-text-secondary); }
 
 /* App shell layout: Home's cap and content columns (moved here from shell.html so the app and the demos share one copy) */
