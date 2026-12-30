@@ -1,0 +1,32 @@
+{
+  "name": "xlayer-postquantum",
+  "private": true,
+  "description": "Spend tokenized stocks and stablecoins on X Layer from an account only post-quantum signatures can move.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "vendor/xlayer-sdk/pqc/js"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -b packages/shared && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",
+    "test": "vitest run",
+    "test:contracts": "cd contracts && forge test",
+    "test:live": "vitest run -c tests/live/vitest.config.ts",
+    "lint": "biome check . && node scripts/lint/amounts.mjs",
+    "format": "biome format --write .",
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "abi:export": "node scripts/export-abi.mjs",
+    "build:web": "npm run build -w @app/web && node scripts/lint/bundle-secrets.mjs apps/web/out"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^22.20.8",
+    "fast-check": "^4.11.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

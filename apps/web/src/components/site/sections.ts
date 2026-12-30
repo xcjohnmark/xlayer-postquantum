@@ -1,0 +1,7 @@
+/** The page's sections, linked from the header and the footer. */
+export const SECTIONS = [
+  { href: "#how", label: "How it works" },
+  { href: "#quantum", label: "Quantum-safe" },
+  { href: "#shops", label: "Get paid" },
+  { href: "#faq", label: "FAQ" },
+] as const;

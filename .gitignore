@@ -1,0 +1,43 @@
+# Dependencies and build output
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Secrets: never commit these. Use `.env.example` for names only.
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.keystore
+
+# Cloudflare / Wrangler local state
+.wrangler/
+
+# Foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31337/
+contracts/broadcast/**/dry-run/
+
+# Python
+__pycache__/
+
+# Editors and OS
+.obsidian/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+
+# Next.js generates this on every build
+next-env.d.ts
+
+# The local fork stack (scripts/stack): generated config, throwaway test keys, logs
+.stack/

@@ -1,0 +1,170 @@
+// Pure helpers for the static export's post-build step (plan 8.5): the per-page CSP with the hashes of Next's inline
+// scripts (decision 8.5.3), the `_headers` file for Cloudflare Pages (8.5.2) and the shell-only service worker (8.5.1).
+import { createHash } from "node:crypto";
+
+export const sha256b64 = (text) => createHash("sha256").update(text, "utf8").digest("base64");
+
+/** Inline `<script>` and `<style>` bodies, plus markup the CSP would block and Pouch never emits on purpose. */
+export function inlineBlocks(html) {
+  const scripts = [];
+  const styles = [];
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    // A script with src is covered by 'self'; an empty inline script never runs (HTML "prepare the script element").
+    if (/\ssrc\s*=/i.test(m[1]) || m[2] === "") continue;
+    // Data blocks (JSON) are never executed, so they need no hash.
+    const type = /\stype\s*=\s*["']?([^"'\s>]+)/i.exec(m[1])?.[1]?.toLowerCase();
+    if (type && !["text/javascript", "module", "application/javascript"].includes(type)) continue;
+    scripts.push(m[2]);
+  }
+  for (const m of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) styles.push(m[1]);
+  const markup = html.replace(/<script\b[\s\S]*?<\/script>/gi, "").replace(/<style\b[\s\S]*?<\/style>/gi, "");
+  const blocked = [];
+  if (/<[a-z][^>]*\sstyle\s*=/i.test(markup)) blocked.push("a style attribute");
+  if (/<[a-z][^>]*\son[a-z]+\s*=/i.test(markup)) blocked.push("an inline event handler");
+  if (/javascript:/i.test(markup)) blocked.push("a javascript: URL");
+  return { scripts, styles, blocked };
+}
+
+export const PERMISSIONS_POLICY = [
+  "camera=(self)", // QR scanning (technical.md §16.2); everything else off
+  "microphone=()",
+  "geolocation=()",
+  "payment=()",
+  "usb=()",
+  "serial=()",
+  "hid=()",
+  "bluetooth=()",
+  "midi=()",
+  "display-capture=()",
+  "accelerometer=()",
+  "gyroscope=()",
+  "magnetometer=()",
+  "browsing-topics=()",
+].join(", ");
+
+/**
+ * technical.md §16.2. Any extra origins join connect-src and frame-src with the
+ * wallet layer (Stage 9), checked against what those SDKs actually load.
+ */
+/** @param {{ scripts?: string[], styles?: string[], apiOrigin: string, rpcOrigin?: string }} input */
+export function contentSecurityPolicy({ scripts = [], styles = [], apiOrigin, rpcOrigin }) {
+  const hashes = (bodies) => [...new Set(bodies.map((b) => `'sha256-${sha256b64(b)}'`))].join(" ");
+  const src = (name, base, bodies) => [name, base, hashes(bodies)].filter(Boolean).join(" ");
+  return [
+    "default-src 'self'",
+    src("script-src", "'self'", scripts),
+    src("style-src", "'self'", styles),
+    "img-src 'self' data:",
+    "font-src 'self'",
+    ["connect-src 'self'", apiOrigin, rpcOrigin].filter(Boolean).join(" "),
+    "frame-src 'none'",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "require-trusted-types-for 'script'",
+    "trusted-types default pouch-sw", // src/lib/trustedTypes.ts
+  ].join("; ");
+}
+
+export const COMMON_HEADERS = {
+  "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+  "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": PERMISSIONS_POLICY,
+  "X-Frame-Options": "DENY",
+};
+
+// Cloudflare Pages limits (developers.cloudflare.com/pages/configuration/headers): 100 rules, 2,000 characters a line.
+export const MAX_RULES = 100;
+export const MAX_LINE = 2_000;
+
+/**
+ * The `_headers` file. `/*` carries the common headers and the 404 page's CSP; each page detaches that CSP (`!`) and
+ * sets its own, because two CSP values on one response would both be enforced.
+ * @param {{ fallbackCsp: string, pages: { path: string, csp: string }[] }} input
+ */
+export function headersFile({ fallbackCsp, pages }) {
+  const lines = ["/*", ...Object.entries(COMMON_HEADERS).map(([k, v]) => `  ${k}: ${v}`)];
+  lines.push(`  Content-Security-Policy: ${fallbackCsp}`, "");
+  for (const p of pages) {
+    lines.push(p.path, "  ! Content-Security-Policy", `  Content-Security-Policy: ${p.csp}`, "");
+  }
+  lines.push("/_next/static/*", "  Cache-Control: public, max-age=31536000, immutable", "");
+  lines.push("/sw.js", "  Cache-Control: no-cache", "");
+  const text = lines.join("\n");
+  const rules = lines.filter((l) => l.startsWith("/")).length;
+  if (rules > MAX_RULES) throw new Error(`_headers has ${rules} rules; Cloudflare Pages allows ${MAX_RULES}`);
+  const long = lines.find((l) => l.length > MAX_LINE);
+  if (long) throw new Error(`_headers line over ${MAX_LINE} characters: ${long.slice(0, 80)}…`);
+  return text;
+}
+
+export const OFFLINE_PATH = "/offline";
+
+/**
+ * The service worker (plan 8.5.1): precaches the shell and serves the offline page when a navigation fails. It never
+ * touches another origin, so API data with balances is never cached, and it never answers a non-GET request.
+ */
+export function serviceWorker({ version, precache }) {
+  return `// Generated by apps/web/scripts/postbuild.mjs. Caches only the app shell (plan 8.5.1), never API data.
+const CACHE = ${JSON.stringify(`pouch-shell-${version}`)};
+const PRECACHE = ${JSON.stringify(precache)};
+const OFFLINE = ${JSON.stringify(OFFLINE_PATH)};
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(PRECACHE))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE).then((hit) => hit || Response.error())));
+    return;
+  }
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(caches.match(request).then((hit) => hit || fetch(request)));
+  }
+});
+`;
+}
+
+/**
+ * Next 16's client prefetches a route segment as `x/__next.x.y.__PAGE__.txt`, while the static export writes it as
+ * `x/__next.x/y/__PAGE__.txt`. Returns the name the client asks for (forward slashes), or null for other files.
+ */
+export function prefetchAlias(rel) {
+  const p = rel.replace(/\\/g, "/");
+  const i = p.indexOf("__next.");
+  if (i < 0) return null;
+  const rest = p.slice(i + "__next.".length);
+  if (!rest.includes("/")) return null;
+  return `${p.slice(0, i)}__next.${rest.replace(/\//g, ".")}`;
+}
+
+/** A page's served path from its file under out/: index.html → /, a/b.html → /a/b. */
+export function servedPath(relHtml) {
+  const p = relHtml.replace(/\\/g, "/").replace(/\.html$/, "");
+  if (p === "index") return "/";
+  return `/${p.replace(/\/index$/, "")}`;
+}

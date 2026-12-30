@@ -1,0 +1,20 @@
+{
+  "name": "@app/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pouch relayer: a Cloudflare Worker that pays the network fee for payments the wallet has already signed.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@app/shared": "*",
+    "valibot": "^1.6.0",
+    "viem": "^2.58.13"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}

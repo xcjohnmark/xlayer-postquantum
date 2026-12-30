@@ -1,0 +1,16 @@
+# Pouch relayer. Set the key with `npx wrangler secret put RELAYER_PRIVATE_KEY`: a wallet made for this, holding a little OKB.
+name = "pouch-xlayer-relayer"
+main = "src/index.ts"
+compatibility_date = "2026-08-15"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+APP_ORIGIN = "http://localhost:3000"
+RPC_URL = "https://rpc.xlayer.tech"
+FEE_TO = ""
+
+# At most 10 payments a minute from one address.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }

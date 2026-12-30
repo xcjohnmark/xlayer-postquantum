@@ -1,0 +1,114 @@
+import { CASH, quantumAccountAbi, type RelayPayment, type RelaySale, STOCKS, toWire } from "@app/shared";
+import { encodeErrorResult } from "viem";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import worker from "../src/index";
+
+const TOO_MUCH_STOCK = encodeErrorResult({ abi: quantumAccountAbi, errorName: "TooMuchStock", args: [2n, 1n] });
+const FEE_TO = "0x0000000000000000000000000000000000fee501";
+const env = {
+  APP_ORIGIN: "https://app.example",
+  RPC_URL: "https://rpc.example",
+  FEE_TO,
+  RELAYER_PRIVATE_KEY: `0x${"11".repeat(32)}`,
+};
+const body = (over: Partial<RelayPayment["payment"]> = {}): RelayPayment => ({
+  signerHash: `0x${"01".repeat(32)}`,
+  recoveryHash: `0x${"02".repeat(32)}`,
+  payment: {
+    token: CASH.usdg,
+    to: "0x0000000000000000000000000000000000540b01",
+    amount: 1_000_000n,
+    fee: 5_000n,
+    feeTo: FEE_TO,
+    paymentId: `0x${"03".repeat(32)}`,
+    nonce: 0n,
+    deadline: 2_000_000_000n,
+    ...over,
+  },
+  publicKey: `0x${"04".repeat(1952)}`,
+  signature: `0x${"05".repeat(3309)}`,
+});
+const post = async (payload: string, e: typeof env & { LIMITER?: object } = env, route = "pay") => {
+  const request = new Request(`https://api.example/v1/relay/${route}`, { method: "POST", body: payload });
+  const res = await worker.fetch(request, e as never);
+  return { status: res.status, body: (await res.json()) as { txHash?: string; error?: { code: string } } };
+};
+
+/** A node that answers each method, and records what was asked. */
+function node(answers: Record<string, unknown>) {
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+    const { id, method } = JSON.parse(init.body) as { id: number; method: string };
+    asked.push(method);
+    const a = answers[method];
+    return Response.json(
+      a instanceof Error
+        ? { jsonrpc: "2.0", id, error: { code: 3, message: "execution reverted", data: a.message } }
+        : { jsonrpc: "2.0", id, result: a },
+    );
+  });
+  return asked;
+}
+afterEach(() => vi.unstubAllGlobals());
+
+describe("relayer", () => {
+  it("refuses unreadable, oversized, unknown-token and underpaid payments before touching the chain", async () => {
+    const asked = node({});
+    expect((await post("{")).body.error?.code).toBe("BAD_REQUEST");
+    expect((await post("x".repeat(20_001))).status).toBe(413);
+    expect((await post(toWire({ ...body(), signature: "0x00" }))).body.error?.code).toBe("BAD_REQUEST");
+    expect((await post(toWire(body({ token: FEE_TO })))).body.error?.code).toBe("TOKEN_NOT_ALLOWED");
+    expect((await post(toWire(body({ fee: 4_999n })))).body.error?.code).toBe("FEE_TOO_LOW");
+    expect((await post(toWire(body({ feeTo: CASH.usdc })))).body.error?.code).toBe("FEE_TOO_LOW");
+    expect(asked).toEqual([]);
+  });
+
+  const saleBody = (over: Partial<RelaySale["sale"]> = {}): RelaySale => {
+    const { payment, ...signed } = body();
+    const { token: _, ...rest } = payment;
+    const s = STOCKS[0];
+    if (!s) throw new Error("no stocks");
+    const sale = { ...rest, stock: s.token, maxSold: 1n, pool: s.pool, cash: CASH[s.poolCash], ...over };
+    return { ...signed, sale };
+  };
+  it("sells only a listed stock in its own pool, and says when the price moved", async () => {
+    const asked = node({ eth_getCode: "0x60", eth_call: new Error(TOO_MUCH_STOCK) });
+    const code = async (b: RelaySale) => (await post(toWire(b), env, "sell")).body.error?.code;
+    expect(await code(saleBody({ pool: STOCKS[1]?.pool as `0x${string}` }))).toBe("TOKEN_NOT_ALLOWED");
+    expect(await code(saleBody({ cash: CASH.usdt0 }))).toBe("TOKEN_NOT_ALLOWED");
+    expect(await code(saleBody({ stock: CASH.usdg }))).toBe("TOKEN_NOT_ALLOWED");
+    expect(await code(saleBody({ fee: 4_999n }))).toBe("FEE_TOO_LOW");
+    expect(asked).toEqual([]);
+    expect(await code(saleBody())).toBe("PRICE_MOVED");
+    expect(asked).not.toContain("eth_sendRawTransaction");
+  });
+
+  it("passes on the issuer's price exactly, cut to 8 decimals, for listed stocks only", async () => {
+    const get = async (t: string) =>
+      (await worker.fetch(new Request(`https://api.example/v1/relay/price/${t}`), env as never)).json();
+    vi.stubGlobal("fetch", async () => new Response('{"quote":340.123456789}'));
+    expect(await get("AAPLx")).toEqual({ shareE8: "34012345678" });
+    expect(await get("../x")).toMatchObject({ error: { code: "NOT_FOUND" } });
+    vi.stubGlobal("fetch", async () => new Response("{}"));
+    expect(await get("AAPLx")).toMatchObject({ error: { code: "UNPRICED" } });
+  });
+
+  it("never submits a payment the contract would refuse, and says why", async () => {
+    const asked = node({ eth_getCode: "0x60", eth_call: new Error("0x5cd5d233") }); // BadSignature()
+    expect((await post(toWire(body()))).body.error?.code).toBe("SIGNATURE_INVALID");
+    expect(asked).not.toContain("eth_sendRawTransaction");
+  });
+
+  it("isn't open until a fee address is set, and limits callers", async () => {
+    node({});
+    expect((await post(toWire(body()), { ...env, FEE_TO: "" })).status).toBe(503);
+    const LIMITER = { limit: async () => ({ success: false }) };
+    expect((await post(toWire(body()), { ...env, LIMITER })).status).toBe(429);
+  });
+
+  it("answers browsers from the wallet's origin only", async () => {
+    const res = await worker.fetch(new Request("https://api.example/v1/relay"), env as never);
+    expect(res.headers.get("access-control-allow-origin")).toBe("https://app.example");
+    expect(await res.json()).toEqual({ ok: true, feeTo: FEE_TO });
+  });
+});

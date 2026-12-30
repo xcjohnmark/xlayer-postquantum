@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="paid-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D2747"/><stop offset=".45" stop-color="#2A66AE"/><stop offset=".8" stop-color="#5E9FDB"/><stop offset="1" stop-color="#9CCAF0"/></linearGradient>
+    <radialGradient id="paid-g" cx=".5" cy=".95" r=".6"><stop offset="0" stop-color="#9CCAF0" stop-opacity=".55"/><stop offset="1" stop-color="#9CCAF0" stop-opacity="0"/></radialGradient>
+    <filter id="paid-n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+    <clipPath id="paid-c"><circle cx="80" cy="80" r="64"/></clipPath>
+  </defs>
+  <circle cx="80" cy="80" r="64" fill="url(#paid-s)"/>
+  <g clip-path="url(#paid-c)"><rect width="160" height="160" fill="url(#paid-g)"/><rect width="160" height="160" filter="url(#paid-n)"/></g>
+  <circle cx="80" cy="80" r="63.5" fill="none" stroke="#fff" stroke-opacity=".14"/>
+  <g transform="translate(52 50) scale(.21875)" fill="#EDF1F4"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></g>
+</svg>

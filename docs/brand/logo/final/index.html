@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pouch · Logo files</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  body { margin: 0; background: #F4F5F7; color: #15162B; font: 400 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1100px; margin: 0 auto; padding: 48px 24px 96px; }
+  h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 8px; font-weight: 650; }
+  h2 { font-size: 1.125rem; margin: 48px 0 12px; font-weight: 650; }
+  p { color: #5A5D78; margin: 0 0 8px; max-width: 68ch; }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+  figure { margin: 0; display: grid; gap: 8px; justify-items: center; }
+  figcaption { font-size: 12px; color: #5A5D78; font-family: ui-monospace, monospace; }
+  .tile { display: grid; place-items: center; border-radius: 14px; padding: 20px; }
+  .light { background: #fff; } .dark { background: #121326; }
+  .sky { background: linear-gradient(in oklab 180deg, #110D24 0%, #46205A 38%, #BE456A 76%, #EFA27E 100%); }
+  img { display: block; }
+  .ios { border-radius: 22.5%; }
+  .round { border-radius: 50%; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pouch logo files</h1>
+  <p>Master SVGs for the C3 tilted pouch. Every image below is the actual file in this folder, not a copy.</p>
+
+  <h2>Symbol</h2>
+  <div class="row">
+    <figure><div class="tile light"><img src="pouch-symbol-ink.svg" width="120" height="120" alt="Pouch symbol, ink"></div><figcaption>pouch-symbol-ink.svg</figcaption></figure>
+    <figure><div class="tile dark"><img src="pouch-symbol-white.svg" width="120" height="120" alt="Pouch symbol, white"></div><figcaption>pouch-symbol-white.svg</figcaption></figure>
+    <figure><div class="tile sky"><img src="pouch-symbol-lit.svg" width="120" height="120" alt="Pouch symbol, lit"></div><figcaption>pouch-symbol-lit.svg</figcaption></figure>
+    <figure><div class="tile light"><img src="pouch-symbol-ink.svg" width="16" height="16" alt=""><img src="pouch-symbol-ink.svg" width="24" height="24" alt="" style="margin-top:8px"><img src="pouch-symbol-ink.svg" width="32" height="32" alt="" style="margin-top:8px"></div><figcaption>16 · 24 · 32px</figcaption></figure>
+  </div>
+
+  <h2>Wordmark and lockup (wordmark is a draft)</h2>
+  <div class="row">
+    <figure><div class="tile light"><img src="pouch-wordmark-ink.svg" height="64" alt="pouch wordmark"></div><figcaption>pouch-wordmark-ink.svg</figcaption></figure>
+    <figure><div class="tile light"><img src="pouch-lockup-ink.svg" height="56" alt="Pouch lockup"></div><figcaption>pouch-lockup-ink.svg</figcaption></figure>
+    <figure><div class="tile dark"><img src="pouch-lockup-white.svg" height="56" alt="Pouch lockup, white"></div><figcaption>pouch-lockup-white.svg</figcaption></figure>
+    <figure><div class="tile light"><img src="pouch-lockup-ink.svg" height="24" alt=""></div><figcaption>lockup at 24px tall</figcaption></figure>
+  </div>
+
+  <h2>App icons (1024 × 1024, shown with the platform mask)</h2>
+  <div class="row">
+    <figure><img class="ios" src="pouch-app-icon-dawn.svg" width="120" height="120" alt="App icon, dawn"><figcaption>dawn</figcaption></figure>
+    <figure><img class="ios" src="pouch-app-icon-day.svg" width="120" height="120" alt="App icon, day"><figcaption>day</figcaption></figure>
+    <figure><img class="ios" src="pouch-app-icon-dusk.svg" width="120" height="120" alt="App icon, dusk"><figcaption>dusk (default)</figcaption></figure>
+    <figure><img class="ios" src="pouch-app-icon-night.svg" width="120" height="120" alt="App icon, night"><figcaption>night</figcaption></figure>
+    <figure><img class="round" src="pouch-app-icon-maskable.svg" width="120" height="120" alt="Maskable app icon"><figcaption>maskable, circle crop</figcaption></figure>
+    <figure><img class="ios" src="pouch-app-icon-dusk.svg" width="60" height="60" alt=""><figcaption>60px</figcaption></figure>
+  </div>
+
+  <h2>Favicon</h2>
+  <div class="row">
+    <figure><div class="tile light"><img src="favicon.svg" width="16" height="16" alt="Favicon"></div><figcaption>16px on light</figcaption></figure>
+    <figure><div class="tile dark"><img src="favicon.svg" width="16" height="16" alt=""></div><figcaption>16px on dark</figcaption></figure>
+    <figure><div class="tile light"><img src="favicon.svg" width="32" height="32" alt=""></div><figcaption>32px</figcaption></figure>
+  </div>
+</main>
+</body>
+</html>

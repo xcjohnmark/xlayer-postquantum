@@ -1,0 +1,3 @@
+# Paths with an id are served by one static page that reads the id in the browser (plan 8.3.3; src/routes.ts REWRITES).
+/pay/:id      /pay-link  200
+/stocks/:token  /stock   200

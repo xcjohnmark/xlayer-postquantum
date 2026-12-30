@@ -1,0 +1,129 @@
+/** What the wallet reads from X Layer itself: balances, prices for display, and whether payments are live. */
+
+import {
+  type Address,
+  CASH,
+  FACTORY_ADDRESS,
+  perSharePriceE8,
+  quantumAccountAbi,
+  STOCKS,
+  type StockConfig,
+  sharesFromRaw,
+  valueUsdcRaw,
+  WAD,
+  XLAYER_CHAIN_ID,
+} from "@app/shared";
+import { createPublicClient, defineChain, erc20Abi, http, parseAbi } from "viem";
+
+export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL ?? "https://rpc.xlayer.tech";
+
+const xlayer = defineChain({
+  id: XLAYER_CHAIN_ID,
+  name: "X Layer",
+  nativeCurrency: { name: "OKB", symbol: "OKB", decimals: 18 },
+  rpcUrls: { default: { http: [RPC_URL] } },
+  contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
+});
+export const client = createPublicClient({ chain: xlayer, transport: http(RPC_URL, { timeout: 15_000 }) });
+
+const poolAbi = parseAbi([
+  "function slot0() view returns (uint160 sqrtPriceX96, int24 tick, uint16 a, uint16 b, uint16 c, uint8 d, bool e)",
+]);
+const vaultAbi = parseAbi(["function convertToAssets(uint256 shares) view returns (uint256)"]);
+
+export interface Asset {
+  token: Address;
+  kind: "cash" | "stock";
+  /** "USDC", or the xStocks ticker "AAPLx". */
+  ticker: string;
+  /** Tells apart the plain and wrapped forms of one stock. */
+  note?: "wrapped";
+  /** The wrapped token this stock is listed under. */
+  stock?: Address;
+  raw: bigint;
+  /** Shares per token (18 decimals); 1.0 for cash and plain xStocks. */
+  multiplierWad: bigint;
+  valueUsdcRaw: bigint | null;
+}
+
+const CASH_LABEL = { usdg: "USDG", usdc: "USDC", usdt0: "USDT0" } as const;
+
+/**
+ * USD per whole wrapped stock (1e8) from a Uniswap v3 pool's current price. The pool pairs an 18-decimal stock with
+ * 6-decimal cash, and either may be token0. For display only: a pool's momentary price can be moved.
+ */
+export function poolPriceE8(sqrtPriceX96: bigint, stock: Address, cash: Address): bigint | null {
+  if (sqrtPriceX96 <= 0n) return null;
+  const square = sqrtPriceX96 * sqrtPriceX96;
+  const scale = 10n ** 20n;
+  const price = cash < stock ? (scale << 192n) / square : (scale * square) >> 192n;
+  return price > 0n ? price : null;
+}
+
+export async function readAssets(account: Address): Promise<Asset[]> {
+  const cash = Object.entries(CASH) as [keyof typeof CASH, Address][];
+  const balance = (address: Address) =>
+    ({ address, abi: erc20Abi, functionName: "balanceOf", args: [account] }) as const;
+  const [cashRaw, wrapped, plain, rates, slots] = await Promise.all([
+    client.multicall({ allowFailure: false, contracts: cash.map(([, a]) => balance(a)) }),
+    client.multicall({ allowFailure: false, contracts: STOCKS.map((s) => balance(s.token)) }),
+    client.multicall({ allowFailure: false, contracts: STOCKS.map((s) => balance(s.xStock)) }),
+    client.multicall({
+      allowFailure: false,
+      contracts: STOCKS.map(
+        (s) => ({ address: s.token, abi: vaultAbi, functionName: "convertToAssets", args: [WAD] }) as const,
+      ),
+    }),
+    client.multicall({
+      contracts: STOCKS.map((s) => ({ address: s.pool, abi: poolAbi, functionName: "slot0" }) as const),
+    }),
+  ]);
+  const out: Asset[] = cash.map(([key, token], i) => {
+    const raw = cashRaw[i] as bigint;
+    return { token, kind: "cash", ticker: CASH_LABEL[key], raw, multiplierWad: WAD, valueUsdcRaw: raw };
+  });
+  STOCKS.forEach((s, i) => {
+    const multiplierWad = rates[i] as bigint;
+    const slot = slots[i];
+    const price = slot?.status === "success" ? poolPriceE8(slot.result[0], s.token, CASH[s.poolCash]) : null;
+    const worth = (raw: bigint, priceE8: bigint | null) => (priceE8 === null ? null : valueUsdcRaw(raw, priceE8));
+    const share = price === null ? null : perSharePriceE8(price, multiplierWad);
+    const common = { kind: "stock", ticker: s.ticker, stock: s.token } as const;
+    const p = plain[i] as bigint;
+    const w = wrapped[i] as bigint;
+    out.push({ ...common, token: s.xStock, raw: p, multiplierWad: WAD, valueUsdcRaw: worth(p, share) });
+    out.push({ ...common, token: s.token, note: "wrapped", raw: w, multiplierWad, valueUsdcRaw: worth(w, price) });
+  });
+  return out;
+}
+
+/** What a sale needs from the chain now: shares per wrapped token, and the pool's price for one wrapped token. */
+export async function readRate(s: StockConfig): Promise<{ multiplierWad: bigint; poolE8: bigint | null }> {
+  const [multiplierWad, slot] = await Promise.all([
+    client.readContract({ address: s.token, abi: vaultAbi, functionName: "convertToAssets", args: [WAD] }),
+    client.readContract({ address: s.pool, abi: poolAbi, functionName: "slot0" }),
+  ]);
+  return { multiplierWad, poolE8: poolPriceE8(slot[0], s.token, CASH[s.poolCash]) };
+}
+
+/** One line per stock for Home: the plain and wrapped forms added together. */
+export function homeStocks(assets: readonly Asset[]) {
+  return STOCKS.map((s) => {
+    const held = assets.filter((a) => a.stock === s.token && a.raw > 0n);
+    const priced = held.every((a) => a.valueUsdcRaw !== null);
+    return {
+      token: s.token,
+      ticker: s.ticker,
+      sharesAmount: held.reduce((n, a) => n + sharesFromRaw(a.raw, a.multiplierWad), 0n),
+      valueUsdcRaw: priced ? held.reduce((n, a) => n + (a.valueUsdcRaw ?? 0n), 0n) : null,
+    };
+  }).filter((s) => s.sharesAmount > 0n);
+}
+
+/** Whether the accounts' contract exists. Until then an account's address must not be given out. */
+export const isLive = async (): Promise<boolean> => !!(await client.getCode({ address: FACTORY_ADDRESS }));
+
+export async function readNonce(account: Address): Promise<bigint> {
+  if (!(await client.getCode({ address: account }))) return 0n;
+  return client.readContract({ address: account, abi: quantumAccountAbi, functionName: "nonce" });
+}

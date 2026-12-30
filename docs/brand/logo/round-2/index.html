@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pouch · Logo round 2</title>
+<style>
+  :root {
+    --board: #F4F5F7;
+    --ink: #15162B;
+    --ink-2: #5A5D78;
+    --app-dark: #121326;
+    --sky-dawn:  linear-gradient(in oklab 180deg, #1B1236 0%, #5A2C70 40%, #D9735A 80%, #F2C9A4 100%);
+    /* Day sky ends at a mid blue now, so a white mark keeps its bottom edge */
+    --sky-day:   linear-gradient(in oklab 180deg, #0D2747 0%, #2A66AE 48%, #5E9FDB 86%, #9CCAF0 100%);
+    --sky-dusk:  linear-gradient(in oklab 180deg, #110D24 0%, #46205A 38%, #BE456A 76%, #EFA27E 100%);
+    --sky-night: linear-gradient(in oklab 180deg, #07081A 0%, #171A45 42%, #353C8C 80%, #7880CC 100%);
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  body { margin: 0; background: var(--board); color: var(--ink); font: 400 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 48px 24px 96px; }
+  header { max-width: 62ch; margin-bottom: 40px; }
+  h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 8px; font-weight: 650; }
+  h2 { font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.01em; margin: 72px 0 8px; font-weight: 650; }
+  p { margin: 0 0 8px; color: var(--ink-2); text-wrap: pretty; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 20px; }
+  .card { background: #fff; border-radius: 20px; padding: 8px; box-shadow: 0 0 0 1px rgba(21,22,43,.06), 0 2px 6px -2px rgba(21,22,43,.06); }
+  .hero { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; display: grid; place-items: center; color: #fff; background: var(--sky-dusk); }
+  .hero::after, .icon::after { content: ""; position: absolute; inset: 0; background: var(--grain); mix-blend-mode: overlay; opacity: .55; pointer-events: none; }
+  .hero svg { width: 168px; height: 168px; position: relative; z-index: 1; }
+  .num { position: absolute; top: 12px; left: 14px; font-size: 13px; color: rgba(255,255,255,.72); z-index: 1; font-variant-numeric: tabular-nums; }
+  .body { padding: 14px 12px 8px; }
+  .name { font-weight: 600; font-size: 1.0625rem; margin: 0 0 2px; color: var(--ink); }
+  .idea { font-size: 14px; margin: 0 0 14px; }
+  .sizes { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+  .strip { border-radius: 10px; display: flex; align-items: center; justify-content: space-around; padding: 10px 8px; gap: 6px; }
+  .strip.light { background: var(--board); color: var(--ink); }
+  .strip.dark { background: var(--app-dark); color: #fff; }
+  .icon { position: relative; width: 64px; height: 64px; border-radius: 15px; overflow: hidden; display: grid; place-items: center; color: #fff; background: var(--sky-dusk); flex-shrink: 0; }
+  .icon svg { width: 70%; height: 70%; position: relative; z-index: 1; }
+  .icon.s56 { width: 56px; height: 56px; border-radius: 13px; }
+  .matrix { display: grid; grid-template-columns: 72px repeat(8, 56px); gap: 12px 14px; align-items: center; overflow-x: auto; padding: 4px 0 8px; }
+  .matrix .label { font-size: 13px; color: var(--ink-2); }
+  .matrix .colnum { font-size: 12px; color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+  .sky-dawn { background: var(--sky-dawn); } .sky-day { background: var(--sky-day); }
+  .sky-dusk { background: var(--sky-dusk); } .sky-night { background: var(--sky-night); }
+  .lockups { display: grid; gap: 12px; }
+  .lockup { display: flex; align-items: center; gap: 10px; padding: 20px 24px; border-radius: 14px; background: #fff; color: var(--ink); font-weight: 750; font-size: 34px; letter-spacing: -0.03em; }
+  .lockup.dark { background: var(--app-dark); color: #fff; }
+  .lockup svg { width: 40px; height: 40px; }
+  .note { font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- Symbol library, 100×100 grid. White = shape, black = cut. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Shared parts -->
+    <path id="body" d="M50 32C56 32 60 32.5 63 34C77 40 88 54 88 70.5C88 85.5 72 93 50 93C28 93 12 85.5 12 70.5C12 54 23 40 37 34C40 32.5 44 32 50 32Z"/>
+    <path id="tie" d="M36 25.5C30.5 23.5 30.5 15 37 14C40 13.5 42 15 44 15.6C46 10.6 54 10.6 56 15.6C58 15 60 13.5 63 14C69.5 15 69.5 23.5 64 25.5C58 28.2 42 28.2 36 25.5Z"/>
+
+    <!-- 1 Classic: plump body, three-lobed tie, clean gap -->
+    <mask id="k1" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <use href="#body" fill="#fff"/><use href="#tie" fill="#fff"/>
+    </mask>
+    <!-- 2 Gathered: one piece, pinched neck flaring into a ruffle -->
+    <mask id="k2" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <path fill="#fff" d="M44.5 34C41.5 31 41 28.5 42.5 26.5C36.5 25 31.5 19.5 35 14.5C38 11.5 43 15 46 13.6C48 10.8 52 10.8 54 13.6C57 15 62 11.5 65 14.5C68.5 19.5 63.5 25 57.5 26.5C59 28.5 58.5 31 55.5 34C60 34 61 34 63 35C77 41 88 55 88 71C88 86 72 93 50 93C28 93 12 86 12 71C12 55 23 41 37 35C39 34 40 34 44.5 34Z"/>
+    </mask>
+    <!-- 3 Bow: two cloth ends tied in a knot -->
+    <mask id="k3" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <use href="#body" fill="#fff"/>
+      <g transform="translate(0 -3.5)">
+        <path fill="#fff" d="M47.5 29.5C41 29 32 25 27.5 15.5C36.5 14.5 45 19 49 25.5Z"/>
+        <path fill="#fff" d="M52.5 29.5C59 29 68 25 72.5 15.5C63.5 14.5 55 19 51 25.5Z"/>
+        <ellipse cx="50" cy="27.5" rx="6.5" ry="5.5" fill="#fff"/>
+      </g>
+    </mask>
+    <!-- 4 Tilted: the classic, leaning, a bit of personality -->
+    <mask id="k4" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <g transform="rotate(-9 50 60)"><use href="#body" fill="#fff"/><use href="#tie" fill="#fff"/></g>
+    </mask>
+    <!-- 5 Coin: a coin rising out of the pouch, ready to spend -->
+    <mask id="k5" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <g transform="translate(-4 2)"><use href="#body" fill="#fff"/><use href="#tie" fill="#fff"/></g>
+      <circle cx="80" cy="15" r="7.5" fill="#fff"/>
+    </mask>
+    <!-- 6 Mochi: squat and extra full, a tiny tie -->
+    <mask id="k6" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <path fill="#fff" d="M50 45C64 45 76 44.5 83 53C92 64 90 88 50 88C10 88 8 64 17 53C24 44.5 36 45 50 45Z"/>
+      <g transform="translate(50 36) scale(.82) translate(-50 -22)"><use href="#tie" fill="#fff"/></g>
+    </mask>
+    <!-- 7 Drawstring: the cord hangs down the side and ends in a bead -->
+    <mask id="k7" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <use href="#body" fill="#fff"/><use href="#tie" fill="#fff"/>
+      <path d="M57 35.5C66 42 70 51 66 60" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="65" cy="64.5" r="4.6" fill="#000"/>
+    </mask>
+  </defs>
+</svg>
+
+<!-- 8 Soft render: same silhouette as 1, lit like a real object. For the app icon and hero, never below 32px. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="lit" cx="38%" cy="34%" r="75%">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".55" stop-color="#F4F1F8"/>
+      <stop offset="1" stop-color="#C9C2D8"/>
+    </radialGradient>
+    <radialGradient id="litTie" cx="40%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D3CDE0"/>
+    </radialGradient>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0B0820" flood-opacity=".35"/>
+    </filter>
+  </defs>
+</svg>
+
+<main>
+  <header>
+    <h1>Logo, round 2: the pouch</h1>
+    <p>Same direction as your reference: a plump, soft body with a tied top and a small gap between them. The proportions and the tie are our own. The tie has three lobes, and the body is a round sack that narrows toward the tie, so Pouch reads as its own mark.</p>
+    <p>Marks 1–7 are flat, one color, and must hold up at 16px. Mark 8 is mark 1 rendered soft and lit, for the app icon and hero moments. On a home screen it gives the depth your reference has, and the flat version takes over at small sizes.</p>
+  </header>
+
+  <div class="grid" id="cards"></div>
+
+  <h2>Any hour: every mark on every sky</h2>
+  <p>The day sky now ends at a mid blue, so the bottom of a white mark stays visible. In round 1 it disappeared.</p>
+  <div class="matrix" id="matrix"></div>
+
+  <h2>Next to the name</h2>
+  <p class="note">The name is set in a plain system font for scale only. The real wordmark will be drawn to match the pouch's curves.</p>
+  <div class="lockups" id="lockups"></div>
+</main>
+
+<script>
+  const marks = [
+    { n: 1, name: "Classic",    idea: "Plump body, a three-lobed tie, and a clean gap. The simplest version of the idea." },
+    { n: 2, name: "Gathered",   idea: "One piece: the neck pinches in and flares into a ruffle. Reads like real fabric." },
+    { n: 3, name: "Bow",        idea: "Two cloth ends tied in a knot. More gift-like and a little playful." },
+    { n: 4, name: "Tilted",     idea: "The classic, leaning slightly. Feels alive and friendly; less of a stamp." },
+    { n: 5, name: "Coin",       idea: "A coin rising out of the pouch. Your stock, ready to spend." },
+    { n: 6, name: "Mochi",      idea: "Squat and extra full, with a tiny tie. The softest and cutest of the set." },
+    { n: 7, name: "Drawstring", idea: "The cord hangs down the side and ends in a bead. Detail that rewards a closer look." },
+    { n: 8, name: "Soft (lit)", idea: "Mark 1, lit like a real object. For the app icon and hero; the flat version takes over below 32px.", soft: true },
+  ];
+  const flat = (n, label) =>
+    `<svg viewBox="0 0 100 100" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><rect width="100" height="100" fill="currentColor" mask="url(#k${n})"/></svg>`;
+  const soft = (label) =>
+    `<svg viewBox="0 0 100 100" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><g filter="url(#drop)"><use href="#body" fill="url(#lit)"/><use href="#tie" fill="url(#litTie)"/></g></svg>`;
+  const svg = (m, label, small) => (m.soft && !small) ? soft(label) : flat(m.soft ? 1 : m.n, label);
+  const sized = (m, px) => `<span style="display:inline-grid;width:${px}px;height:${px}px">${svg(m, null, px < 32)}</span>`;
+
+  document.getElementById("cards").innerHTML = marks.map(m => `
+    <article class="card">
+      <div class="hero"><span class="num">${String(m.n).padStart(2, "0")}</span>${svg(m, `Mark ${m.n}, ${m.name}`)}</div>
+      <div class="body">
+        <p class="name">${m.n}. ${m.name}</p>
+        <p class="idea">${m.idea}</p>
+        <div class="sizes">
+          <div class="strip light">${sized(m, 64)}${sized(m, 32)}${sized(m, 16)}</div>
+          <div class="strip dark">${sized(m, 64)}${sized(m, 32)}${sized(m, 16)}</div>
+          <div class="icon">${svg(m)}</div>
+        </div>
+      </div>
+    </article>`).join("");
+
+  const skies = ["dawn", "day", "dusk", "night"];
+  document.getElementById("matrix").innerHTML =
+    `<span></span>` + marks.map(m => `<span class="colnum">${m.n}</span>`).join("") +
+    skies.map(s => `<span class="label">${s[0].toUpperCase() + s.slice(1)}</span>` +
+      marks.map(m => `<div class="icon s56 sky-${s}">${svg(m)}</div>`).join("")).join("");
+
+  document.getElementById("lockups").innerHTML = [1, 4, 6].map(n => {
+    const m = marks[n - 1];
+    return `<div class="lockup">${flat(n)}pouch</div>`;
+  }).join("") + `<div class="lockup dark">${flat(1)}pouch</div>`;
+</script>
+</body>
+</html>

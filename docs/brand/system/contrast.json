@@ -1,0 +1,684 @@
+{
+  "dark": [
+    {
+      "label": "Main text on page",
+      "fg": "#EDF1F4",
+      "bg": "#0A1015",
+      "ratio": 16.84,
+      "lc": 98,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Main text on card",
+      "fg": "#EDF1F4",
+      "bg": "#141A1F",
+      "ratio": 15.44,
+      "lc": 97,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Main text on sheet",
+      "fg": "#EDF1F4",
+      "bg": "#1C2328",
+      "ratio": 14,
+      "lc": 96,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Secondary text on page",
+      "fg": "#ABB8C1",
+      "bg": "#0A1015",
+      "ratio": 9.43,
+      "lc": 63,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Secondary text on card",
+      "fg": "#ABB8C1",
+      "bg": "#141A1F",
+      "ratio": 8.65,
+      "lc": 62,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Secondary text on button / input",
+      "fg": "#ABB8C1",
+      "bg": "#242D33",
+      "ratio": 6.91,
+      "lc": 59,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": false
+    },
+    {
+      "label": "Primary button label",
+      "fg": "#0A1015",
+      "bg": "#EDF1F4",
+      "ratio": 16.84,
+      "lc": 97,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Secondary button label",
+      "fg": "#EDF1F4",
+      "bg": "#242D33",
+      "ratio": 12.34,
+      "lc": 94,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Destructive button label",
+      "fg": "#0A1015",
+      "bg": "#F5968F",
+      "ratio": 8.78,
+      "lc": 61,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Gain on card",
+      "fg": "#39CF74",
+      "bg": "#141A1F",
+      "ratio": 8.65,
+      "lc": 62,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Loss on card",
+      "fg": "#FF7B74",
+      "bg": "#141A1F",
+      "ratio": 6.96,
+      "lc": 52,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": false
+    },
+    {
+      "label": "Warning on its banner",
+      "fg": "#FCA14E",
+      "bg": "#312011",
+      "ratio": 7.69,
+      "lc": 60,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Gain on its chip",
+      "fg": "#39CF74",
+      "bg": "#142A1A",
+      "ratio": 7.52,
+      "lc": 60,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Loss on its chip",
+      "fg": "#FF7B74",
+      "bg": "#371B19",
+      "ratio": 6.25,
+      "lc": 50,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": false
+    },
+    {
+      "label": "Text on \"quote changed\" flash",
+      "fg": "#EDF1F4",
+      "bg": "#172A37",
+      "ratio": 13,
+      "lc": 95,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Input edge on card",
+      "fg": "#757D83",
+      "bg": "#141A1F",
+      "ratio": 4.19,
+      "lc": 32,
+      "need": 3,
+      "lcNeed": 30,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Focus ring on page",
+      "fg": "#EDF1F4",
+      "bg": "#0A1015",
+      "ratio": 16.84,
+      "lc": 98,
+      "need": 3,
+      "lcNeed": 30,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Primary button against page",
+      "fg": "#EDF1F4",
+      "bg": "#0A1015",
+      "ratio": 16.84,
+      "lc": 98,
+      "need": 3,
+      "lcNeed": 30,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Off-white on the dawn sky (brightest point)",
+      "fg": "#EDF1F4",
+      "bg": "#80456E",
+      "ratio": 6.17,
+      "lc": 79,
+      "need": 3,
+      "lcNeed": 45,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Off-white on the day sky (brightest point)",
+      "fg": "#EDF1F4",
+      "bg": "#24599A",
+      "ratio": 6.22,
+      "lc": 80,
+      "need": 3,
+      "lcNeed": 45,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Off-white on the dusk sky (brightest point)",
+      "fg": "#EDF1F4",
+      "bg": "#933A66",
+      "ratio": 6.09,
+      "lc": 79,
+      "need": 3,
+      "lcNeed": 45,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Off-white on the night sky (brightest point)",
+      "fg": "#EDF1F4",
+      "bg": "#48509F",
+      "ratio": 6.32,
+      "lc": 80,
+      "need": 3,
+      "lcNeed": 45,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 1 initial",
+      "fg": "#EDF1F4",
+      "bg": "#564D2B",
+      "ratio": 7.42,
+      "lc": 84,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 2 initial",
+      "fg": "#EDF1F4",
+      "bg": "#45532B",
+      "ratio": 7.32,
+      "lc": 84,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 3 initial",
+      "fg": "#EDF1F4",
+      "bg": "#2F5550",
+      "ratio": 7.29,
+      "lc": 84,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 4 initial",
+      "fg": "#EDF1F4",
+      "bg": "#2F545A",
+      "ratio": 7.29,
+      "lc": 84,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 5 initial",
+      "fg": "#EDF1F4",
+      "bg": "#2E5169",
+      "ratio": 7.4,
+      "lc": 84,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 6 initial",
+      "fg": "#EDF1F4",
+      "bg": "#554077",
+      "ratio": 7.75,
+      "lc": 85,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 7 initial",
+      "fg": "#EDF1F4",
+      "bg": "#653A68",
+      "ratio": 7.84,
+      "lc": 85,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 8 initial",
+      "fg": "#EDF1F4",
+      "bg": "#713654",
+      "ratio": 7.84,
+      "lc": 85,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    }
+  ],
+  "light": [
+    {
+      "label": "Main text on page",
+      "fg": "#11181E",
+      "bg": "#F3F6F9",
+      "ratio": 16.5,
+      "lc": 99,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Main text on card",
+      "fg": "#11181E",
+      "bg": "#FFFFFF",
+      "ratio": 17.9,
+      "lc": 105,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Main text on sheet",
+      "fg": "#11181E",
+      "bg": "#FFFFFF",
+      "ratio": 17.9,
+      "lc": 105,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Secondary text on page",
+      "fg": "#5E6B75",
+      "bg": "#F3F6F9",
+      "ratio": 5.05,
+      "lc": 72,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Secondary text on card",
+      "fg": "#5E6B75",
+      "bg": "#FFFFFF",
+      "ratio": 5.47,
+      "lc": 77,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Secondary text on button / input",
+      "fg": "#5E6B75",
+      "bg": "#E8ECF0",
+      "ratio": 4.61,
+      "lc": 66,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Primary button label",
+      "fg": "#FFFFFF",
+      "bg": "#11181E",
+      "ratio": 17.9,
+      "lc": 107,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Secondary button label",
+      "fg": "#11181E",
+      "bg": "#E8ECF0",
+      "ratio": 15.08,
+      "lc": 93,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Destructive button label",
+      "fg": "#FFFFFF",
+      "bg": "#CD262E",
+      "ratio": 5.37,
+      "lc": 80,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Gain on card",
+      "fg": "#1E7C44",
+      "bg": "#FFFFFF",
+      "ratio": 5.22,
+      "lc": 76,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Loss on card",
+      "fg": "#C82F33",
+      "bg": "#FFFFFF",
+      "ratio": 5.37,
+      "lc": 75,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Warning on its banner",
+      "fg": "#9E5A10",
+      "bg": "#F9EEE5",
+      "ratio": 4.69,
+      "lc": 67,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Gain on its chip",
+      "fg": "#1E7C44",
+      "bg": "#DDF8E3",
+      "ratio": 4.63,
+      "lc": 67,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Loss on its chip",
+      "fg": "#C82F33",
+      "bg": "#F9EDEC",
+      "ratio": 4.69,
+      "lc": 66,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Text on \"quote changed\" flash",
+      "fg": "#11181E",
+      "bg": "#D7EBFA",
+      "ratio": 14.62,
+      "lc": 91,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Input edge on card",
+      "fg": "#858D94",
+      "bg": "#FFFFFF",
+      "ratio": 3.37,
+      "lc": 61,
+      "need": 3,
+      "lcNeed": 30,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Focus ring on page",
+      "fg": "#11181E",
+      "bg": "#F3F6F9",
+      "ratio": 16.5,
+      "lc": 99,
+      "need": 3,
+      "lcNeed": 30,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Primary button against page",
+      "fg": "#11181E",
+      "bg": "#F3F6F9",
+      "ratio": 16.5,
+      "lc": 99,
+      "need": 3,
+      "lcNeed": 30,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Off-white on the dawn sky (brightest point)",
+      "fg": "#EDF1F4",
+      "bg": "#80456E",
+      "ratio": 6.17,
+      "lc": 79,
+      "need": 3,
+      "lcNeed": 45,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Off-white on the day sky (brightest point)",
+      "fg": "#EDF1F4",
+      "bg": "#24599A",
+      "ratio": 6.22,
+      "lc": 80,
+      "need": 3,
+      "lcNeed": 45,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Off-white on the dusk sky (brightest point)",
+      "fg": "#EDF1F4",
+      "bg": "#933A66",
+      "ratio": 6.09,
+      "lc": 79,
+      "need": 3,
+      "lcNeed": 45,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Off-white on the night sky (brightest point)",
+      "fg": "#EDF1F4",
+      "bg": "#48509F",
+      "ratio": 6.32,
+      "lc": 80,
+      "need": 3,
+      "lcNeed": 45,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 1 initial",
+      "fg": "#11181E",
+      "bg": "#DFD19D",
+      "ratio": 11.72,
+      "lc": 78,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 2 initial",
+      "fg": "#11181E",
+      "bg": "#C6DAA8",
+      "ratio": 11.93,
+      "lc": 79,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 3 initial",
+      "fg": "#11181E",
+      "bg": "#9CE1D7",
+      "ratio": 12.07,
+      "lc": 80,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 4 initial",
+      "fg": "#11181E",
+      "bg": "#9ADEEA",
+      "ratio": 11.94,
+      "lc": 79,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 5 initial",
+      "fg": "#11181E",
+      "bg": "#B6D6ED",
+      "ratio": 11.79,
+      "lc": 78,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 6 initial",
+      "fg": "#11181E",
+      "bg": "#D5CAED",
+      "ratio": 11.51,
+      "lc": 77,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 7 initial",
+      "fg": "#11181E",
+      "bg": "#E9C2EB",
+      "ratio": 11.41,
+      "lc": 76,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    },
+    {
+      "label": "Avatar 8 initial",
+      "fg": "#11181E",
+      "bg": "#EEC3D6",
+      "ratio": 11.43,
+      "lc": 77,
+      "need": 4.5,
+      "lcNeed": 60,
+      "pass": true,
+      "lcPass": true
+    }
+  ],
+  "skies": {
+    "dawn": {
+      "keptTop": 0.53,
+      "brightest": "#80456E"
+    },
+    "day": {
+      "keptTop": 0.39,
+      "brightest": "#24599A"
+    },
+    "dusk": {
+      "keptTop": 0.63,
+      "brightest": "#933A66"
+    },
+    "night": {
+      "keptTop": 0.86,
+      "brightest": "#48509F"
+    }
+  }
+}

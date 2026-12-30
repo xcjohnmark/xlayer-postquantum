@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pouch · Logo round 1</title>
+<style>
+  :root {
+    --board: #F4F5F7;
+    --ink: #15162B;
+    --ink-2: #5A5D78;
+    --line: #E2E4EA;
+    --app-light: #FFFFFF;
+    --app-dark: #121326;
+    /* Skies: night → saturated → pale, read top to bottom */
+    --sky-dawn:  linear-gradient(in oklab 180deg, #1B1236 0%, #5A2C70 38%, #E0795B 74%, #F8DEC0 100%);
+    --sky-day:   linear-gradient(in oklab 180deg, #0D2747 0%, #2C6CB4 40%, #8DC3EF 78%, #EAF4FC 100%);
+    --sky-dusk:  linear-gradient(in oklab 180deg, #110D24 0%, #46205A 36%, #C2466B 72%, #F4AE84 100%);
+    --sky-night: linear-gradient(in oklab 180deg, #07081A 0%, #171A45 42%, #353C8C 78%, #8790D6 100%);
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  body {
+    margin: 0; background: var(--board); color: var(--ink);
+    font: 400 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1240px; margin: 0 auto; padding: 48px 24px 96px; }
+  header { max-width: 62ch; margin-bottom: 40px; }
+  h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 8px; font-weight: 650; }
+  h2 { font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.01em; margin: 72px 0 8px; font-weight: 650; }
+  p { margin: 0 0 8px; color: var(--ink-2); text-wrap: pretty; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 20px; }
+  .card { background: #fff; border-radius: 20px; padding: 8px; box-shadow: 0 0 0 1px rgba(21,22,43,.06), 0 2px 6px -2px rgba(21,22,43,.06); }
+  .hero { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; display: grid; place-items: center; color: #fff; background: var(--sky-dusk); }
+  .hero::after, .icon::after { content: ""; position: absolute; inset: 0; background: var(--grain); mix-blend-mode: overlay; opacity: .55; pointer-events: none; }
+  .hero svg { width: 132px; height: 132px; position: relative; z-index: 1; }
+  .num { position: absolute; top: 12px; left: 14px; font-size: 13px; color: rgba(255,255,255,.72); z-index: 1; font-variant-numeric: tabular-nums; }
+  .body { padding: 14px 12px 8px; }
+  .name { font-weight: 600; font-size: 1.0625rem; margin: 0 0 2px; }
+  .idea { font-size: 14px; margin: 0 0 14px; }
+  .sizes { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: stretch; }
+  .strip { border-radius: 10px; display: flex; align-items: center; justify-content: space-around; padding: 10px 8px; gap: 6px; }
+  .strip.light { background: var(--board); color: var(--ink); }
+  .strip.dark { background: var(--app-dark); color: #fff; }
+  .icon { position: relative; width: 64px; height: 64px; border-radius: 15px; overflow: hidden; display: grid; place-items: center; color: #fff; background: var(--sky-dusk); flex-shrink: 0; }
+  .icon svg { width: 60%; height: 60%; position: relative; z-index: 1; }
+  .icon.s56 { width: 56px; height: 56px; border-radius: 13px; }
+
+  .matrix { display: grid; grid-template-columns: 72px repeat(10, 56px); gap: 12px 14px; align-items: center; overflow-x: auto; padding: 4px 0 8px; }
+  .matrix .label { font-size: 13px; color: var(--ink-2); }
+  .matrix .colnum { font-size: 12px; color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+  .sky-dawn  { background: var(--sky-dawn); }
+  .sky-day   { background: var(--sky-day); }
+  .sky-dusk  { background: var(--sky-dusk); }
+  .sky-night { background: var(--sky-night); }
+</style>
+</head>
+<body>
+
+<!-- Symbol library: every mark is drawn on a 100×100 grid, white = shape, black = cut -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 1 Slot -->
+    <mask id="k1" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <rect x="20" y="12" width="22" height="76" rx="3" fill="#fff"/>
+      <path d="M38 12H54A28 28 0 0 1 54 68H38Z" fill="#fff"/>
+      <path d="M42 31H54A9 9 0 0 1 54 49H42Z" fill="#000"/>
+      <rect x="42" y="0" width="8" height="33" fill="#000"/>
+    </mask>
+    <!-- 2 Coin -->
+    <mask id="k2" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <rect x="18" y="12" width="22" height="76" rx="3" fill="#fff"/>
+      <circle cx="58" cy="40" r="28" fill="#fff"/>
+      <circle cx="58" cy="40" r="16" fill="#000"/>
+      <circle cx="58" cy="40" r="7.5" fill="#fff"/>
+    </mask>
+    <!-- 3 Horizon -->
+    <mask id="k3" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <rect x="18" y="12" width="22" height="76" rx="3" fill="#fff"/>
+      <circle cx="58" cy="40" r="28" fill="#fff"/>
+      <path d="M40 36.5H71A4 4 0 0 1 71 44.5H40Z" fill="#000"/>
+    </mask>
+    <!-- 4 Split -->
+    <mask id="k4" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <rect x="18" y="12" width="22" height="76" rx="3" fill="#fff"/>
+      <path d="M36 12H56A28 28 0 0 1 56 68H36Z" fill="#fff"/>
+      <path d="M40 31H56A9 9 0 0 1 56 49H40Z" fill="#000"/>
+      <path d="M12 77L46 65V72L12 84Z" fill="#000"/>
+    </mask>
+    <!-- 5 Soft -->
+    <mask id="k5" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <rect x="18" y="10" width="26" height="80" rx="13" fill="#fff"/>
+      <circle cx="56" cy="40" r="30" fill="#fff"/>
+      <circle cx="57" cy="41" r="10" fill="#000"/>
+    </mask>
+    <!-- 6 Pouch -->
+    <mask id="k6" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <rect x="36" y="9" width="28" height="9" rx="4.5" fill="#fff"/>
+      <path d="M30 23H70C82 23 88 40 88 58C88 78 74 91 50 91C26 91 12 78 12 58C12 40 18 23 30 23Z" fill="#fff"/>
+      <rect x="35" y="38" width="11" height="40" rx="2" fill="#000"/>
+      <path d="M44 38H54A13 13 0 0 1 54 64H44Z" fill="#000"/>
+      <path d="M46 45H53A6 6 0 0 1 53 57H46Z" fill="#fff"/>
+    </mask>
+    <!-- 7 Pocket -->
+    <mask id="k7" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <rect x="20" y="12" width="22" height="76" rx="3" fill="#fff"/>
+      <path d="M38 12H80Q83 12 83 15V48Q83 52 79.5 54.5L63 65Q59.5 67 56 65.5L38 58Z" fill="#fff"/>
+      <path d="M42 29H65V42L55.5 47L42 42Z" fill="#000"/>
+    </mask>
+    <!-- 8 Slice -->
+    <mask id="k8" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <rect x="18" y="12" width="22" height="76" rx="3" fill="#fff"/>
+      <circle cx="58" cy="40" r="28" fill="#fff"/>
+      <path d="M58 40L68.4 1.4L100 0V29.6L96.6 29.6Z" fill="#000"/>
+    </mask>
+    <!-- 9 Tile -->
+    <mask id="k9" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <rect x="10" y="10" width="80" height="80" rx="26" fill="#fff"/>
+      <rect x="31" y="24" width="14" height="52" rx="2" fill="#000"/>
+      <path d="M43 24H55A16 16 0 0 1 55 56H43Z" fill="#000"/>
+      <path d="M45 33H55A7 7 0 0 1 55 47H45Z" fill="#fff"/>
+    </mask>
+    <!-- 10 Ribbon -->
+    <mask id="k10" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#000"/>
+      <path d="M30 80V38A20 20 0 1 1 56.8 56.8" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
+    </mask>
+  </defs>
+</svg>
+
+<main>
+  <header>
+    <h1>Logo, round 1: ten ideas for the P</h1>
+    <p>Each mark makes one claim about Pouch. They're shown big on the dusk sky, then at the sizes where a logo actually lives: 64, 32 and 16 pixels on the light app surface and on dark, plus as an app icon.</p>
+    <p>The test that matters most is 16px. A mark that turns to mush in a browser tab doesn't make it to round 2.</p>
+  </header>
+
+  <div class="grid" id="cards"></div>
+
+  <h2>Any hour: every mark on every sky</h2>
+  <p>The brand idea is that the sky tells the time. A good mark has to hold on the bright day sky as well as at night.</p>
+  <div class="matrix" id="matrix"></div>
+</main>
+
+<script>
+  const marks = [
+    { n: 1,  name: "Slot",    idea: "A slot at the top of the bowl. You drop money into your pouch." },
+    { n: 2,  name: "Coin",    idea: "Something kept safe inside: a coin sits in the counter." },
+    { n: 3,  name: "Horizon", idea: "The bowl is a sun on a horizon line. Pouch works at any hour." },
+    { n: 4,  name: "Split",   idea: "A small piece breaks off and the rest stays. Spend a little, keep the rest." },
+    { n: 5,  name: "Soft",    idea: "Inflated and friendly, like a full pouch. All weight, no edges." },
+    { n: 6,  name: "Pouch",   idea: "A literal tied pouch with the P cut out of it." },
+    { n: 7,  name: "Pocket",  idea: "The bowl is a jeans pocket: flat top, pointed bottom." },
+    { n: 8,  name: "Slice",   idea: "A full circle with one slice taken. You spend a portion of your stock, never all of it." },
+    { n: 9,  name: "Tile",    idea: "The P carved out of the app-icon shape itself. Built for the home screen." },
+    { n: 10, name: "Ribbon",  idea: "One heavy stroke that curls back on itself. A single move: tap and pay." },
+  ];
+  const svg = (n, label) =>
+    `<svg viewBox="0 0 100 100" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><rect width="100" height="100" fill="currentColor" mask="url(#k${n})"/></svg>`;
+  const sized = (n, px) => `<span style="display:inline-grid;width:${px}px;height:${px}px">${svg(n)}</span>`;
+
+  document.getElementById("cards").innerHTML = marks.map(m => `
+    <article class="card">
+      <div class="hero"><span class="num">${String(m.n).padStart(2, "0")}</span>${svg(m.n, `Mark ${m.n}, ${m.name}`)}</div>
+      <div class="body">
+        <p class="name">${m.n}. ${m.name}</p>
+        <p class="idea">${m.idea}</p>
+        <div class="sizes">
+          <div class="strip light">${sized(m.n, 64)}${sized(m.n, 32)}${sized(m.n, 16)}</div>
+          <div class="strip dark">${sized(m.n, 64)}${sized(m.n, 32)}${sized(m.n, 16)}</div>
+          <div class="icon">${svg(m.n)}</div>
+        </div>
+      </div>
+    </article>`).join("");
+
+  const skies = ["dawn", "day", "dusk", "night"];
+  document.getElementById("matrix").innerHTML =
+    `<span></span>` + marks.map(m => `<span class="colnum">${m.n}</span>`).join("") +
+    skies.map(s => `<span class="label">${s[0].toUpperCase() + s.slice(1)}</span>` +
+      marks.map(m => `<div class="icon s56 sky-${s}">${svg(m.n)}</div>`).join("")).join("");
+</script>
+</body>
+</html>

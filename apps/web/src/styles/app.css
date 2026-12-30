@@ -1,0 +1,259 @@
+/* App-level styles on top of the design system (docs/brand/system, imported in src/app/layout.tsx).
+   Only what the reference CSS leaves to the app: font family names, the cap's first-paint sky, screen titles and
+   loading states. The shell layout and the link reset live in components.css. Components use the system's classes;
+   nothing here redefines a token's value. */
+
+/* Fontsource registers the variable fonts as "<Family> Variable" (brand.md §5.1). */
+:root {
+  --font-display: "Fraunces Variable", "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Geist Variable", "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+}
+
+html {
+  background: var(--color-bg-page);
+}
+a {
+  color: inherit;
+}
+button {
+  font: inherit;
+}
+
+/* The sky before the app knows the exact market state: public/boot.js guesses it from the clock in New York. */
+html[data-market="pre"] .cap:not([data-state]) {
+  --cap-sky: var(--sky-dawn);
+}
+html[data-market="open"] .cap:not([data-state]) {
+  --cap-sky: var(--sky-day);
+}
+html[data-market="after"] .cap:not([data-state]) {
+  --cap-sky: var(--sky-dusk);
+}
+html[data-market="closed"] .cap:not([data-state]) {
+  --cap-sky: var(--sky-night);
+}
+
+/* A screen's title in the cap (every screen but Home). On desktop it carries the breadcrumb (brand.md §10.2). */
+.cap .crumb {
+  display: none;
+}
+.cap-title {
+  margin-top: var(--space-4);
+}
+@media (min-width: 1024px) {
+  .cap .crumb {
+    display: block;
+    font: var(--weight-medium) var(--text-body-sm) / 1.2 var(--font-sans);
+    color: var(--color-text-on-sky-secondary);
+  }
+  .cap .crumb a {
+    text-decoration: none;
+  }
+}
+
+/* Screens without the cap or the navigation: Welcome, Scan, the pay page, Offline. */
+.bare {
+  min-height: 100dvh;
+  padding: calc(var(--space-6) + env(safe-area-inset-top)) var(--gutter) var(--space-12);
+}
+
+/* Loading values: a skeleton the size of the text it stands for. */
+.skeleton-text {
+  display: inline-block;
+  min-width: 6ch;
+}
+.cap .skeleton {
+  background: var(--color-bg-on-sky);
+  animation: none;
+}
+
+/* ---------- P0 component details the screens draw with screens.css. Copied (or written to match the screens) until the
+   design session moves them into components.css; then these go. */
+
+/* Addresses: monospace, first and last four marked (R10). */
+.addr {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  letter-spacing: 0.01em;
+  color: var(--color-text-secondary);
+  word-break: break-all;
+}
+.addr b {
+  color: var(--color-text-primary);
+  font-weight: var(--weight-strong);
+}
+
+/* Recipient card and the "they receive" note. */
+.resolved {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-card);
+}
+.resolved .row {
+  min-height: 0;
+  padding: 0;
+}
+.resolved .chip {
+  min-height: 1.375rem;
+  margin-left: var(--space-1);
+}
+.deliver {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  font-size: var(--text-body-sm);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-control);
+}
+.hint {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-body-sm);
+}
+
+/* A money flow is capped at 560px and centred; inside a stack it still takes the full width up to that cap. */
+.stack-panels > .flow {
+  width: 100%;
+}
+
+/* Status steps are an ordered list. */
+ol.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Label-and-value lines (passkey sheet, receipt). */
+.kv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) 0;
+  font-size: var(--text-body-sm);
+}
+.kv > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.kv dt {
+  color: var(--color-text-secondary);
+}
+.kv dd {
+  margin: 0;
+  font-weight: var(--weight-medium);
+  text-align: right;
+}
+
+/* The big amount above the keypad; the unit sits inside the number. */
+.amount-big {
+  text-align: center;
+  padding: var(--space-3) 0 var(--space-1);
+}
+.amount-big .money {
+  font-size: var(--text-amount-xl);
+  display: block;
+}
+.amount-big .hint {
+  justify-content: center;
+  margin-top: var(--space-2);
+}
+.unit {
+  font: 400 0.42em var(--font-sans);
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+  margin-left: 0.25em;
+}
+
+/* QR code art fills its white card. */
+.qr-art {
+  display: block;
+  width: 13rem;
+  height: auto;
+}
+
+/* Sheets use the native modal dialog: reset the browser's dialog box, keep components.css's sheet. */
+:where(dialog.sheet) {
+  top: auto;
+  width: auto;
+  margin: 0;
+  border: 0;
+  max-width: none;
+  color: inherit;
+}
+dialog.sheet::backdrop {
+  background: var(--color-scrim);
+}
+.pk-disc {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-bg-control);
+}
+.sheet-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  text-align: center;
+}
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* Receipt header: who, the amount, the status. */
+.receipt-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+.receipt-head .avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.375rem;
+}
+
+/* The recovery code: groups wrap whole, so it can be copied by hand. */
+.recovery-code {
+  word-spacing: var(--space-2);
+  line-height: 1.8;
+  user-select: all;
+}
+
+.check-line {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.input select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  outline: none;
+}
+
+/* The field draws the focus ring, so the control inside it doesn't draw a second one. */
+.input :is(input, select):focus-visible {
+  outline: none;
+}

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pouch · Base remix: glyphs, motion, illustration, gradients</title>
+<link rel="stylesheet" href="../system/tokens.colors.css">
+<link rel="stylesheet" href="../system/tokens.foundations.css">
+<link rel="stylesheet" href="../system/components.css">
+<style>
+  body { margin: 0; background: var(--color-bg-page); color: var(--color-text-primary); font-family: var(--font-sans); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 56px 32px 96px; }
+  h1 { font-family: var(--font-display); font-weight: 400; font-size: 3rem; margin: 0 0 12px; letter-spacing: -0.01em; }
+  h2 { font-family: var(--font-display); font-weight: 400; font-size: 2rem; margin: 64px 0 6px; }
+  .lede { color: var(--color-text-secondary); max-width: 760px; line-height: 1.55; margin: 0; }
+  .rule { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 20px; max-width: 900px; }
+  .rule div { background: var(--color-bg-card); border-radius: var(--radius-md); padding: 14px 16px; font-size: 14px; line-height: 1.5; color: var(--color-text-secondary); }
+  .rule b { color: var(--color-text-primary); display: block; margin-bottom: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile { background: var(--color-bg-card); border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; }
+  .stage { position: relative; height: 300px; display: grid; place-items: center; overflow: hidden; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cap { padding: 14px 18px 18px; font-size: 14px; line-height: 1.5; color: var(--color-text-secondary); }
+  .cap b { color: var(--color-text-primary); display: block; font-size: 15px; margin-bottom: 2px; }
+  .replay { position: absolute; right: 12px; bottom: 12px; z-index: 2; min-height: 32px; font-size: 13px; padding: 0 12px; }
+  .dm { display: block; overflow: visible; }
+  .row { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .coin { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 14px; background: var(--color-bg-control); color: var(--color-text-primary); box-shadow: inset 0 0 0 1px var(--color-border); }
+  .coin.cash { background: var(--color-accent-solid); color: var(--color-accent-on-solid); }
+  .arrow { color: var(--color-text-secondary); }
+  .chip .base-sq { width: 0.875rem; height: 0.875rem; }
+  .sky-text { position: relative; z-index: 1; text-align: center; color: var(--color-text-on-sky); }
+  .sky-text .amt { font-family: var(--font-display); font-size: 3.25rem; line-height: 1; }
+  .note { margin-top: 48px; font-size: 13px; color: var(--color-text-secondary); max-width: 860px; line-height: 1.55; }
+  @media (max-width: 900px) { .grid, .grid.two, .rule { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Base remix</h1>
+  <p class="lede">Base builds everything from one unit: the Square. Its glyphs sit in squares, its motion is squares moving, its illustrations are square mosaics, and its gradients are pixelated. Pouch takes the same method with its own unit: <b style="color:var(--color-text-primary)">the dot</b>, a coin in the pouch. Same rhythm as Base, without making a single Base Square of our own (Base's guide forbids that, and it would make Pouch look like a Base product). The only real Squares on this page are Base's official file, in the "Confirmed on Base" moment.</p>
+
+  <!-- ============================== GRADIENTS -->
+  <h2>1 · Gradients: dithered sky</h2>
+  <div class="rule"><div><b>Base</b>Soft, blurred colour fields broken into a square pixel grid; never a smooth gradient leading core comms.</div><div><b>Pouch</b>Our four skies, broken into a dot halftone: dots grow with brightness. Hero moments only (welcome, Paid, landing, share cards), never behind numbers.</div></div>
+  <div class="grid">
+    <div class="tile"><div class="stage"><canvas data-halftone="dusk"></canvas><div class="sky-text"><div class="amt">$350<small style="font-size:.45em">.00</small></div><div style="margin-top:8px;font-size:15px">Paid to @chidi</div></div></div><div class="cap"><b>Dusk, dithered</b>The Paid moment. Text sits on the calm top band, where dots are smallest.</div></div>
+    <div class="tile"><div class="stage"><canvas data-halftone="day"></canvas><div class="sky-text"><div style="font-size:15px;opacity:.9">Market open</div><div class="amt" style="font-size:2.5rem;margin-top:6px">$8,431<small style="font-size:.45em">.28</small></div></div></div><div class="cap"><b>Day, dithered</b>Home hero while the market is open.</div></div>
+    <div class="tile"><div class="stage"><canvas data-halftone="night" data-grid="9"></canvas><div class="sky-text"><div style="font-size:15px;opacity:.9">After hours</div><div class="amt" style="font-size:2.5rem;margin-top:6px">24/7 prices</div></div></div><div class="cap"><b>Night, coarse grid</b>Bigger dots for posters and the demo video; the app uses the fine grid.</div></div>
+  </div>
+
+  <!-- ============================== GLYPHS -->
+  <h2>2 · Glyphs: dot matrix</h2>
+  <div class="rule"><div><b>Base</b>Base Sans has square-cut symbols and numbers in squares; Doto, a dotted display face, sets short all-caps labels.</div><div><b>Pouch</b>Our own 5×7 dot-matrix glyphs, drawn from coins (no font, no license question, type stays parked). Short all-caps words and numerals only; never amounts you pay or receive.</div></div>
+  <div class="grid two">
+    <div class="tile"><div class="stage" style="height:240px;display:flex;flex-direction:column;gap:22px"><div data-dm="PAID" data-size="10"></div><div class="row" style="gap:28px"><div data-dm="OPEN" data-size="5" data-tone="gain"></div><div data-dm="CLOSED" data-size="5" data-tone="muted"></div><div data-dm="24/7" data-size="5"></div></div></div><div class="cap"><b>Display words</b>Status moments and labels: PAID, OPEN, CLOSED, 24/7. Lit dots in our text colour; unlit dots faint, like a departure board.</div></div>
+    <div class="tile"><div class="stage" style="height:240px"><div class="row" style="gap:18px"><span data-coin="1"></span><span data-coin="2"></span><span data-coin="3"></span><span style="width:20px"></span><span data-dm="$" data-size="7"></span><span data-dm="0.5%" data-size="5"></span></div></div><div class="cap"><b>Numbers in coins</b>Our answer to Base's numbers-in-squares: step numbers, spending order and the fee badge sit in a coin.</div></div>
+  </div>
+
+  <!-- ============================== ILLUSTRATION -->
+  <h2>3 · Illustration: built from dots</h2>
+  <div class="rule"><div><b>Base</b>Photos and art rebuilt as square mosaics; the Square multiplied into patterns.</div><div><b>Pouch</b>Spots, empty states and the share card drawn as dot fields: the pouch, a chart, a stack of coins. Coloured by a sky, so they belong to the moment.</div></div>
+  <div class="grid">
+    <div class="tile"><div class="stage"><canvas data-dotart="mark" data-sky="dusk"></canvas></div><div class="cap"><b>The pouch, in coins</b>Welcome, splash and share card. The real mark stays vector everywhere else.</div></div>
+    <div class="tile"><div class="stage"><canvas data-dotart="chart" data-sky="day"></canvas></div><div class="cap"><b>A price, in dots</b>Empty state for a stock with no trades yet, and the demo video. Charts with data stay line charts (§8).</div></div>
+    <div class="tile"><div class="stage"><canvas data-dotart="coins" data-sky="dawn"></canvas></div><div class="cap"><b>Stacked coins</b>Replaces the "Paid" and "No stocks yet" spots with one family.</div></div>
+  </div>
+
+  <!-- ============================== MOTION -->
+  <h2>4 · Motion: led by the dot</h2>
+  <div class="rule"><div><b>Base</b>Square-led choreography: squares cascade, burst, flip into mosaics; headlines resolve with a glyph scramble. One curve, cubic-bezier(0.4, 0, 0.2, 1); every sequence under 800 ms.</div><div><b>Pouch</b>The same curve and limits, led by coins and dots. Each move explains something: where money goes, that a payment landed. Reduced motion shows the end state.</div></div>
+  <div class="grid two">
+    <div class="tile"><div class="stage" id="m-burst"><canvas></canvas><button class="btn replay" data-replay="burst">Replay</button></div><div class="cap"><b>Gather (intro)</b>Scattered coins gather into the pouch: the welcome and app launch. 700 ms.</div></div>
+    <div class="tile"><div class="stage" id="m-scramble"><div id="scramble"></div><button class="btn replay" data-replay="scramble">Replay</button></div><div class="cap"><b>Resolve (headline)</b>Dot glyphs flicker and settle into a word, letter by letter: Paid, Sent, Bought. Never on amounts. 640 ms.</div></div>
+    <div class="tile"><div class="stage" id="m-cascade"><div class="row" id="cascade"><span class="coin">NVDA</span><span class="arrow">→</span><span class="coin cash">$</span><span class="arrow">→</span><span class="coin">AAPL</span></div><button class="btn replay" data-replay="cascade">Replay</button></div><div class="cap"><b>Cascade (conversion)</b>The coin you pay with fans into cash, then into the stock they receive. Explains a two-leg payment without words. 600 ms.</div></div>
+    <div class="tile"><div class="stage" id="m-land"><div class="stack center" style="gap:14px;align-items:center"><div data-dm="PAID" data-size="7" id="land-word"></div><span class="chip chip-paid" id="land-chip"><svg class="icon" viewBox="0 0 256 256" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M229.66 77.66l-128 128a8 8 0 0 1-11.32 0l-56-56a8 8 0 0 1 11.32-11.32L96 188.69 218.34 66.34a8 8 0 0 1 11.32 11.32Z"/></svg>Confirmed on <img class="base-sq" id="land-sq" src="../system/assets/base/Base_square_blue.svg" alt="">Base · 2 s</span></div><button class="btn replay" data-replay="land">Replay</button></div><div class="cap"><b>Land (confirmation)</b>The one place a real Base Square moves: it stamps in last, the chain's signature on our moment. 420 ms.</div></div>
+  </div>
+
+  <p class="note">Status: <b>Draft for your pick.</b> Everything here uses Pouch tokens (§4, §6) and Base's motion curve (<code>--ease-standard</code>). Nothing on this page redraws, recolours or animates Base's Square except the official file in "Land", which only scales in. Built by hand in this file; if adopted, the dot-matrix glyphs, halftone and dot-art move into <code>system/</code> as small scripts the app can reuse.</p>
+</div>
+
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
+
+/* ---------- 5x7 dot-matrix glyphs (Pouch's own) ---------- */
+const G = {
+  A:['.###.','#...#','#...#','#####','#...#','#...#','#...#'], B:['####.','#...#','#...#','####.','#...#','#...#','####.'],
+  C:['.###.','#...#','#....','#....','#....','#...#','.###.'], D:['####.','#...#','#...#','#...#','#...#','#...#','####.'],
+  E:['#####','#....','#....','####.','#....','#....','#####'], F:['#####','#....','#....','####.','#....','#....','#....'],
+  G:['.###.','#...#','#....','#.###','#...#','#...#','.####'], H:['#...#','#...#','#...#','#####','#...#','#...#','#...#'],
+  I:['.###.','..#..','..#..','..#..','..#..','..#..','.###.'], K:['#...#','#..#.','#.#..','##...','#.#..','#..#.','#...#'],
+  L:['#....','#....','#....','#....','#....','#....','#####'], M:['#...#','##.##','#.#.#','#.#.#','#...#','#...#','#...#'],
+  N:['#...#','#...#','##..#','#.#.#','#..##','#...#','#...#'], O:['.###.','#...#','#...#','#...#','#...#','#...#','.###.'],
+  P:['####.','#...#','#...#','####.','#....','#....','#....'], R:['####.','#...#','#...#','####.','#.#..','#..#.','#...#'],
+  S:['.####','#....','#....','.###.','....#','....#','####.'], T:['#####','..#..','..#..','..#..','..#..','..#..','..#..'],
+  U:['#...#','#...#','#...#','#...#','#...#','#...#','.###.'], W:['#...#','#...#','#...#','#.#.#','#.#.#','#.#.#','.#.#.'],
+  Y:['#...#','#...#','.#.#.','..#..','..#..','..#..','..#..'],
+  0:['.###.','#...#','#..##','#.#.#','##..#','#...#','.###.'], 1:['..#..','.##..','..#..','..#..','..#..','..#..','.###.'],
+  2:['.###.','#...#','....#','...#.','..#..','.#...','#####'], 3:['#####','...#.','..#..','...#.','....#','#...#','.###.'],
+  4:['...#.','..##.','.#.#.','#..#.','#####','...#.','...#.'], 5:['#####','#....','####.','....#','....#','#...#','.###.'],
+  6:['..##.','.#...','#....','####.','#...#','#...#','.###.'], 7:['#####','....#','...#.','..#..','.#...','.#...','.#...'],
+  8:['.###.','#...#','#...#','.###.','#...#','#...#','.###.'], 9:['.###.','#...#','#...#','.####','....#','...#.','.##..'],
+  '$':['..#..','.####','#.#..','.###.','..#.#','####.','..#..'], '.':['.....','.....','.....','.....','.....','.##..','.##..'],
+  '%':['##...','##..#','...#.','..#..','.#...','#..##','...##'], '/':['.....','....#','...#.','..#..','.#...','#....','.....'],
+  ' ':['.....','.....','.....','.....','.....','.....','.....'],
+};
+const KEYS = Object.keys(G).filter(k => /[A-Z]/.test(k));
+const toneColor = t => t === 'gain' ? css('--color-gain-text') : t === 'muted' ? css('--color-text-secondary') : css('--color-text-primary');
+function dmSVG(text, size = 6, tone, gap = 1.35) {
+  const step = size * gap, cw = 5 * step, adv = cw + step * 1.2;
+  const w = text.length * adv - step * 1.2, h = 7 * step, on = toneColor(tone), off = css('--color-border');
+  let dots = '';
+  [...text].forEach((ch, i) => { const g = G[ch] || G[' ']; for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) {
+    const lit = g[r][c] === '#'; dots += `<circle data-i="${i}" data-r="${r}" data-c="${c}" cx="${i * adv + c * step + step / 2}" cy="${r * step + step / 2}" r="${size / 2}" fill="${lit ? on : off}"/>`; } });
+  return `<svg class="dm" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${text}">${dots}</svg>`;
+}
+document.querySelectorAll('[data-dm]').forEach(el => el.innerHTML = dmSVG(el.dataset.dm, +el.dataset.size || 6, el.dataset.tone));
+document.querySelectorAll('[data-coin]').forEach(el => {
+  el.innerHTML = `<span style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--color-bg-control);box-shadow:inset 0 0 0 1px var(--color-border)">${dmSVG(el.dataset.coin, 4)}</span>`;
+});
+
+/* ---------- skies ---------- */
+const SKY = { dusk: [[0,'#110D24'],[.41,'#46205A'],[.68,'#933A66'],[1,'#E0866A']], day: [[0,'#0D2747'],[.6,'#24599A'],[1,'#9CCAF0']],
+  night: [[0,'#05070C'],[.55,'#121A33'],[1,'#3B4C86']], dawn: [[0,'#1B1530'],[.5,'#6A4A7C'],[1,'#F0B38C']] };
+function fit(cv) { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return [x, r.width, r.height]; }
+function skyGrad(x, h, name) { const g = x.createLinearGradient(0, 0, 0, h); SKY[name].forEach(([o, c]) => g.addColorStop(o, c)); return g; }
+function sampler(name, w, h) { const o = document.createElement('canvas'); o.width = 2; o.height = Math.ceil(h); const c = o.getContext('2d'); c.fillStyle = skyGrad(c, h, name); c.fillRect(0, 0, 2, h);
+  const d = c.getImageData(0, 0, 1, o.height).data; return y => { const i = Math.max(0, Math.min(o.height - 1, Math.round(y))) * 4; return [d[i], d[i + 1], d[i + 2]]; }; }
+const lum = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+
+/* ---------- dithered sky (halftone) ---------- */
+function halftone(cv) {
+  const [x, w, h] = fit(cv), cell = +cv.dataset.grid || 6, at = sampler(cv.dataset.halftone, w, h);
+  x.fillStyle = css('--color-bg-page'); x.fillRect(0, 0, w, h);
+  for (let y = cell / 2; y < h; y += cell) for (let X = cell / 2; X < w; X += cell) {
+    const c = at(y), l = lum(c), jitter = Math.sin(X * 12.9898 + y * 78.233) * 0.08;
+    const r = (cell / 2) * Math.min(1, 0.32 + 0.95 * Math.pow(l + jitter, 0.7));
+    x.fillStyle = `rgb(${c[0]} ${c[1]} ${c[2]})`; x.beginPath(); x.arc(X, y, r, 0, 7); x.fill(); }
+}
+document.querySelectorAll('[data-halftone]').forEach(halftone);
+
+/* ---------- dot art ---------- */
+const MARK = new Path2D('M50 32C56 32 60 32.5 63 34C77 40 88 54 88 70.5C88 85.5 72 93 50 93C28 93 12 85.5 12 70.5C12 54 23 40 37 34C40 32.5 44 32 50 32Z M36 25.5C30.5 23.5 30.5 15 37 14C40 13.5 42 15 44 15.6C46 10.6 54 10.6 56 15.6C58 15 60 13.5 63 14C69.5 15 69.5 23.5 64 25.5C58 28.2 42 28.2 36 25.5Z');
+function markDots(w, h, cell) {
+  const o = document.createElement('canvas'), c = o.getContext('2d'), s = Math.min(w, h) * 0.82 / 100;
+  o.width = w; o.height = h; c.translate(w / 2, h / 2); c.scale(s, s); c.translate(-50, -53); c.translate(50, 62); c.rotate(-8 * Math.PI / 180); c.translate(-50, -62);
+  const pts = []; for (let y = cell / 2; y < h; y += cell) for (let X = cell / 2; X < w; X += cell) pts.push([X, y, c.isPointInPath(MARK, X, y)]);
+  return pts;
+}
+function dotart(cv) {
+  const [x, w, h] = fit(cv), kind = cv.dataset.dotart, cell = 9, at = sampler(cv.dataset.sky, w, h), off = css('--color-border-divider');
+  x.fillStyle = css('--color-bg-card'); x.fillRect(0, 0, w, h);
+  let inside;
+  if (kind === 'mark') { const m = markDots(w, h, cell); inside = (X, y) => m.find(p => Math.abs(p[0] - X) < .5 && Math.abs(p[1] - y) < .5)?.[2]; }
+  if (kind === 'chart') { const line = X => h * (0.62 - 0.28 * (X / w) + 0.07 * Math.sin(X / 23) + 0.05 * Math.sin(X / 9)); inside = (X, y) => y > line(X) - 4 && y < h - 30 ? (y < line(X) + 6 ? 2 : (Math.sin(X * 3.1 + y * 1.7) > (y - line(X)) / (h - line(X)) * 1.6 - 0.6 ? 1 : 0)) : 0; }
+  if (kind === 'coins') { const stacks = [[0.3, 5], [0.5, 8], [0.7, 3]]; inside = (X, y) => stacks.some(([cx, n]) => { const dx = Math.abs(X - w * cx), top = h - 40 - n * 18; return dx < 34 && y > top && y < h - 40 && ((y - top) % 18 < 13); }) ? 1 : 0; }
+  for (let y = cell / 2; y < h; y += cell) for (let X = cell / 2; X < w; X += cell) {
+    const v = inside(X, y); const c = at(h * 0.15 + (y / h) * h * 0.85);
+    x.fillStyle = v ? `rgb(${c[0]} ${c[1]} ${c[2]})` : off; const r = v === 2 ? cell * 0.48 : v ? cell * 0.4 : cell * 0.16;
+    x.beginPath(); x.arc(X, y, r, 0, 7); x.fill(); }
+}
+document.querySelectorAll('[data-dotart]').forEach(dotart);
+
+/* ---------- motion ---------- */
+function burst() {
+  const stage = document.getElementById('m-burst'), cv = stage.querySelector('canvas'), [x, w, h] = fit(cv), cell = 9;
+  const at = sampler('dusk', w, h), pts = markDots(w, h, cell).filter(p => p[2]);
+  const rnd = (a) => (Math.sin(a * 999.1) * 43758.5453) % 1;
+  const dots = pts.map(([X, y], i) => ({ X, y, sx: w / 2 + rnd(i + 1) * w * 0.9, sy: h / 2 + rnd(i + 7) * h * 0.9, d: Math.hypot(X - w / 2, y - h / 2) / Math.hypot(w / 2, h / 2) * 180 }));
+  const ease = t => { /* cubic-bezier(0.4,0,0.2,1) via Newton */ let u = t; for (let k = 0; k < 6; k++) { const bx = 3 * (1 - u) ** 2 * u * 0.4 + 3 * (1 - u) * u * u * 0.2 + u ** 3 - t, dx = 3 * (1 - u) ** 2 * 0.4 + 6 * (1 - u) * u * (0.2 - 0.4) + 3 * u * u * (1 - 0.2); u -= bx / (dx || 1); u = Math.min(1, Math.max(0, u)); } return 3 * (1 - u) * u * u + u ** 3; };
+  const T = 520, t0 = performance.now();
+  const frame = now => { x.fillStyle = css('--color-bg-card'); x.fillRect(0, 0, w, h); let done = true;
+    for (const p of dots) { let t = reduce ? 1 : Math.min(1, Math.max(0, (now - t0 - p.d) / T)); if (t < 1) done = false; const e = ease(t);
+      const c = at(p.y); x.globalAlpha = Math.min(1, e * 1.4); x.fillStyle = `rgb(${c[0]} ${c[1]} ${c[2]})`;
+      x.beginPath(); x.arc(p.sx + (p.X - p.sx) * e, p.sy + (p.y - p.sy) * e, cell * 0.4, 0, 7); x.fill(); }
+    x.globalAlpha = 1; if (!done) requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+}
+function scramble() {
+  const el = document.getElementById('scramble'), word = 'PAID'; el.innerHTML = dmSVG(word, 10);
+  const svg = el.querySelector('svg'), on = toneColor(), off = css('--color-border');
+  const paint = (i, ch) => { const g = G[ch]; svg.querySelectorAll(`circle[data-i="${i}"]`).forEach(c => c.setAttribute('fill', g[c.dataset.r][c.dataset.c] === '#' ? on : off)); };
+  if (reduce) return; const t0 = performance.now();
+  const tick = () => { const t = performance.now() - t0; let live = false;
+    [...word].forEach((ch, i) => { const settle = 220 + i * 140; if (t < settle) { live = true; paint(i, KEYS[Math.floor(Math.random() * KEYS.length)]); } else paint(i, ch); });
+    if (live) setTimeout(tick, 55); };
+  tick();
+}
+function cascade() {
+  const kids = [...document.querySelectorAll('#cascade > *')]; if (reduce) return;
+  kids.forEach((k, i) => k.animate([{ transform: `translateX(${-i * 46}px) scale(${i % 2 ? .6 : .9})`, opacity: i ? 0 : 1 }, { transform: 'none', opacity: 1 }],
+    { duration: 360, delay: i * 60, easing: EASE, fill: 'backwards' }));
+}
+function land() {
+  if (reduce) return;
+  document.getElementById('land-word').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: css('--ease-out') || EASE, fill: 'backwards' });
+  document.getElementById('land-chip').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: 80, easing: EASE, fill: 'backwards' });
+  document.getElementById('land-sq').animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 160, delay: 260, easing: EASE, fill: 'backwards' });
+}
+const RUN = { burst, scramble, cascade, land };
+document.querySelectorAll('[data-replay]').forEach(b => b.addEventListener('click', () => RUN[b.dataset.replay]()));
+Object.values(RUN).forEach(f => f());
+addEventListener('resize', () => { document.querySelectorAll('[data-halftone]').forEach(halftone); document.querySelectorAll('[data-dotart]').forEach(dotart); });
+</script>
+</body>
+</html>
