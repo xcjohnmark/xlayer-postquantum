@@ -43,7 +43,9 @@ async function call<S extends v.GenericSchema>(
 ): Promise<v.InferOutput<S>> {
   const init = body ? { method: "POST", headers: { "content-type": "application/json" }, body: toWire(body) } : {};
   const res = await fetch(`${API_URL}${path}`, init).catch(() => {
-    throw new PouchApiError("OFFLINE", "Pouch couldn't be reached. Check your connection.", 0);
+    // An instruction may have been delivered even though its answer was lost.
+    const next = body ? ", then check Activity before you retry" : "";
+    throw new PouchApiError("OFFLINE", `Pouch couldn't be reached. Check your connection${next}.`, 0);
   });
   const json = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
   if (!res.ok) {

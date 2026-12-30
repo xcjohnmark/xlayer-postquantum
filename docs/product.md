@@ -867,6 +867,7 @@ Home (portfolio chart, Spendable now, holdings) ─┬─ Pay (scan / link / add
 | Amount too small | "The smallest conversion is $1.00." | Send cash or the same stock instead (minimum $0.01) |
 | No internet | "You're offline. Nothing has been sent." | Retry when back online |
 | Payment still pending | "This payment is still being confirmed. We won't send it twice." | Wait; view in Activity |
+| We can't tell whether it was sent | "We couldn't confirm that this was sent. Check Activity before you retry." | View in Activity |
 | Request expired, cancelled or already paid | "This request is no longer open." | Ask the recipient for a new one |
 | Request signature doesn't match | "This request couldn't be verified, so Pouch won't pay it." | Ask the recipient for a new link |
 | Pouch can't deliver payments right now | "Pouch can't send payments right now. No money has moved." | Try again in a few minutes |

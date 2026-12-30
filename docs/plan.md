@@ -138,7 +138,7 @@ Stages are ordered by dependency, and the gates decide when to move on. The one 
 | **8** | Design system and app shell | Brand, components and a secure installable shell | 0 | **Mostly done** |
 | **9** | Accounts, onboarding and home | Create a quantum-safe account and see your money | 8 | **Core and recovery done**; checks on real phones left |
 | **10** | Transaction pipeline: Send and Pay | Honest one-tap payments | 2, 9 | **Built**; waits for mainnet |
-| **11** | Conversions and after-hours | Buy, Sell and Swap, fairly, at any hour | 10 | **Sell built** |
+| **11** | Conversions and after-hours | Buy, Sell and Swap, fairly, at any hour | 10 | **Sell and Swap built** |
 | **12** | Requests, scan and the pay page | Getting paid works end to end | 6, 10 | To build |
 | **13** | Activity, receipts, notifications and settings | A trustworthy record and every control | 10 | **Activity built**; the rest to build |
 | **14** | Market data and charts | Honest charts and change figures | 9 | To build |
@@ -165,7 +165,7 @@ The first release is the hackathon's: a small, honest version of Pouch live on m
 1. **Freeze the account contract** (1.9; the review is done). It comes first because accounts can't be upgraded.
 2. **[Owner] Deploy it and send the first tiny payments** (Stage 2).
 3. **Put the relayer and the app online** (4.7, 8.6).
-4. **Buy** (11.1) and **Swap** (11.3), and the relayer route for `convertAndPay` (4.8).
+4. **Buy** (11.1). Swap, paying from several stocks and their relayer route are built (11.3.1, 4.8.3).
 5. **Request money and the pay link** (6.1, 12.1, 12.3): what brings a second person in.
 6. **Real people, low limits, then submit** (Hackathon track).
 
@@ -209,11 +209,11 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 |---|---|---|---|
 | **Contracts** | **Replaced** | `QuantumAccount`, `QuantumAccountFactory`, `PQVerifier`: pay, sell stock to pay exact dollars, buy, wrap, swap between stocks, pay from several sources, change keys, recover. 67 contract tests; live tests of the account against X Layer's real verifiers, wrappers and pools. Reviewed (`contracts/REVIEW.md`) | The freeze (1.9), deployment, an independent audit |
 | **Rules library** (`packages/shared`) | **Carried over and adapted** | Units, formatting, address safety, payment IDs, trading calendar, market state, planner, errors, webhook signing, typed API client. **New:** post-quantum keys and typed data, relay messages, the account's ABI, and eight stocks with their pools and feeds | Signed requests, preferences and names; 30-minute average maths; reading the Chainlink feeds; two rules that still differ from the spec (3.5.2, 3.5.3) |
-| **API** (`apps/api`) | **Relayer is new; the rest is to port** | A Cloudflare Worker that checks, simulates and delivers signed payments and sales, pays the network fee and passes on the issuer's price; delivers recoveries | Swaps and several sources (4.8.3), database, sign-in, price engine, quotes, compliance, requests, names, indexer, webhooks, push |
-| **Wallet app** (`apps/web`) | **Carried over and connected** | Design system, app shell, offline screen, security headers, landing page. Working screens: Welcome, Home, Receive, Send, Pay, Sell, Stock, Activity with receipts, recovery, Security and a basic Settings list | Buy, Swap, several sources, Request and Scan |
+| **API** (`apps/api`) | **Relayer is new; the rest is to port** | A Cloudflare Worker that checks, simulates and delivers signed payments, sales, swaps and payments from several stocks, pays the network fee and passes on the issuer's price; delivers recoveries | Database, sign-in, price engine, quotes, compliance, requests, names, indexer, webhooks, push |
+| **Wallet app** (`apps/web`) | **Carried over and connected** | Design system, app shell, offline screen, security headers, landing page. Working screens: Welcome, Home, Receive, Send, Pay (from one stock or everything you hold), Sell, Swap, Stock, Activity with receipts, recovery, Security and a basic Settings list | Buy, "Change sources" (10.2.3), Request and Scan |
 | **Brand** (`docs/brand`, `brand.md`) | **Carried over and adapted** | Logo, colour, type, icons, components, 87 screens, website design. Onboarding (recovery code) and the pay page (dollars from any wallet) redrawn for quantum-safe accounts | Rules for an official X Layer mark, if one is wanted |
 | **Specs** | **Rewritten for X Layer** | `product.md`, `technical.md`, this plan, `setup-plan.md` | |
-| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 145 unit tests, 67 contract tests, 58 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
+| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 154 unit tests, 67 contract tests, 58 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
 | **SDK, demo shop** | Not started | Specified in technical §13 | Everything (Stage 15) |
 
 ---
@@ -532,7 +532,7 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 4.8.1 `/v1/relay/pay` and `/sell`: check the token, the pool, the fee and its recipient; simulate the exact call, signature included; send it; never above 1,500,000 gas.
 - [ ] 4.8.2 **Nonces when two payments arrive together:** one place that hands them out, and a retry for a transaction that was never included (T6).
-- [ ] 4.8.3 `convertAndPay` (1.6), with the same checks on every step: listed tokens and pools only, and every `amountOut` against the reference price. No fee is due when nothing leaves the account but a wrap or unwrap.
+- [x] 4.8.3 `convertAndPay` (1.6), with the same checks on every step: listed tokens and pools only, and every `amountOut` against the reference price. No fee is due when nothing leaves the account but a wrap or unwrap.
 - [ ] 4.8.4 The sanctions list and the token's pause state checked before sending, to answer in words.
 - [ ] 4.8.5 An alert when the relayer's OKB is low.
 - [ ] 4.8.6 The app checks the fee address it is given against one built into the app (technical §16.1).
@@ -887,7 +887,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 10.1.4 The relayer delivers and pays the network fee.
 - [x] 10.1.5 "Paid" only on a confirmed receipt with the account's own `Paid` event.
 - [ ] 10.1.6 Compare with Chainlink as well, and check the sequencer, pauses and the sanctions list before signing.
-- [ ] 10.1.7 A payment kept on the device before it is sent: on reopening, check `paid(paymentId)` first; a retry reuses the same ID; no second payment for the same intent.
+- [ ] 10.1.7 A payment kept on the device before it is sent: on reopening, check `paid(paymentId)` first; a retry reuses the same ID; no second payment for the same intent. Do the same check before signing a new payment while an earlier one that failed or got no answer hasn't expired, because anyone can still deliver it.
 - [ ] 10.1.8 Prices refresh every 30 seconds; changed lines are highlighted and confirmed again.
 
 ### Phase 10.2 Send and Pay
@@ -946,7 +946,7 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 11.3 Swap
 
-- [ ] 11.3.1 One stock to another, with the effective rate against the reference rate and one fee, with `convertAndPay` (1.6.3).
+- [x] 11.3.1 One stock to another, with the effective rate against the reference rate and one fee, with `convertAndPay` (1.6.3).
 
 ### Phase 11.4 After-hours
 
@@ -1032,7 +1032,7 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 13.1 Activity
 
 - [x] 13.1.1 **First version from the chain:** past balances and counters show where something happened, then the events there say what. Receipts and "Show older" included. No server needed.
-- [ ] 13.1.4 Show conversions: one line for a swap or a payment from several stocks, from its `Converted` events.
+- [x] 13.1.4 Show conversions: one line for a swap or a payment from several stocks, from its `Converted` events.
 - [ ] 13.1.2 Full history, filters and search from the indexer.
 - [ ] 13.1.3 Only listed assets and Pouch payments appear, so spam and look-alike transfers can't.
 
@@ -1334,4 +1334,5 @@ How Pouch answers each one:
 | 2026-12-30 | Baseline | Brand guide, screens and website design translated; every check passes: 125 unit, 38 contract and 22 live tests, lint, typecheck and web build |
 | 2026-12-30 | 9.4, 13.1.1 | Recovery and Activity screens built, with the relayer routes for them |
 | 2026-12-30 | 1.6, 1.7 | `convertAndPay`: wrapping, swaps and payments from several stocks in one signed instruction, tested against the real wrappers and pools. A lock now stops one instruction from running inside another, which closed a weakness `sellAndPay` also had. The account code changed, so the factory's future address did too |
-| 2026-12-30 | 0.1.3, 1.8 | The account contract reviewed rule by rule, with Slither and against the compiler's known bugs (`contracts/REVIEW.md`). One small fix, so the factory's future address changed again. Three gaps in the wallet and relayer written up there (F2 to F4) |
+| 2026-12-30 | 0.1.3, 1.8 | The account contract reviewed rule by rule, with Slither and against the compiler's known bugs (`contracts/REVIEW.md`). One small fix, so the factory's future address changed again. Four gaps in the wallet and relayer fixed (F2 to F4, F6) |
+| 2026-12-30 | 4.8.3, 11.3.1, 13.1.4 | Swap and paying from everything you hold, from the wallet through the relayer, each shown as one entry in Activity |

@@ -15,8 +15,8 @@ addresses below change with it.
 independent audit.** One is still needed before large amounts (plan 17.7).
 
 **Result.** No way was found to move money without the owner's signature, to take more than was signed, or to run a
-payment twice. One small gap in the contract was fixed (F1). Three gaps were found in the wallet and relayer (F2 to F4).
-Four limits are accepted and written down (A1 to A4).
+payment twice. One small gap in the contract was fixed (F1). Four gaps were found in the wallet and relayer, and
+fixed (F2 to F4, and F6). Four limits are accepted and written down (A1 to A4).
 
 ## 1. Findings
 
@@ -27,6 +27,7 @@ Four limits are accepted and written down (A1 to A4).
 | F3 | Wallet | Anyone may deliver a signed payment. If someone else's delivery lands first, ours fails, and the wallet said "Your money hasn't moved" when it had. Trying again would pay twice (R20) | Medium | **Fixed.** The account's own `paid(paymentId)` decides, and if it can't be read the wallet warns against paying again: `confirm.test.ts` |
 | F4 | Wallet | Recovery instructions were signed an hour ahead; the rule is ten minutes (R16) | Low | **Fixed.** `confirm.test.ts` "a key change is signed at most ten minutes ahead" |
 | F5 | Docs | `technical.md` §16.1 said the wallet shows the fee address. It shows the fee, not the address | Info | Corrected. The check against a built-in address is still to do (plan 4.8.6) |
+| F6 | Relayer, wallet | If the node took a transaction and its answer was lost, the relayer said "No money has moved", which could be false. Someone who believed it could start a new payment and pay twice (R20) | Medium | **Fixed.** Both now say to check Activity first: `relay.test.ts` "never says nothing moved once the payment may have been sent"; `confirm.test.ts` "when an instruction gets no answer" |
 
 ## 2. Accepted limits
 
@@ -70,9 +71,9 @@ part of the rule isn't built yet and has a place in the plan.
 | R17 Only the user's signature moves money | Contract | `testFuzz_noFieldCanBeChanged` for all three instructions, `test_anotherKeyCannotPay`, `test_onlyExactlyOneCountsAsValid`, `test_failsClosedWithoutTheVerifiers`, `testFuzz_keyInstructionsAreExact`; live with real signatures in `quantumAccount.test.ts` |
 | R18 What you see is what you sign | App | One object is shown and signed (`OrderFlow.tsx`); `convert.test.ts` "shows every source before signing" |
 | R19 No approval left behind | Contract | `test_aBadWrapperGetsOneExactApprovalAndKeepsNoClaim`; `testFuzz_whateverIsSigned` checks after every run |
-| R20 Exactly once | Contract, app | `test_aPaymentRunsOnce`, `test_aPaymentIdIsPaidOnceEvenIfSignedAgain`, `test_aSaleRunsOnceAndSharesPaymentIdsWithPay`, `test_runsOnceAndSharesPaymentIds`; F3. **Open:** remembering a payment when the app is closed halfway (plan 10.1.7) |
+| R20 Exactly once | Contract, app | `test_aPaymentRunsOnce`, `test_aPaymentIdIsPaidOnceEvenIfSignedAgain`, `test_aSaleRunsOnceAndSharesPaymentIdsWithPay`, `test_runsOnceAndSharesPaymentIds`; F3, F6. **Open** (plan 10.1.7): remembering a payment when the app is closed halfway, and checking an earlier one that failed or got no answer before signing a new one. Until it expires, at most ten minutes later, anyone can still deliver it |
 | R21 Simulate, then enforce | Contract, app | `relay.test.ts` "never submits a payment the contract would refuse"; `testFuzz_tooLittleGasChangesNothing`: whatever gas the deliverer picks, everything happens or nothing does |
-| R22 Only `Paid` in a receipt counts | App | `confirmPayment` in `apps/web/src/lib/relay.ts`; read by hand |
+| R22 Only the account's word counts | App | `confirm.test.ts` "was it paid?": its own `Paid` event, or its own `paid(paymentId)`; another contract's event doesn't count |
 | R23 No hot key can touch user money | Contract | The contracts have no owner, admin, pause or upgrade path; the relayer only delivers |
 | R24 Keys stay on the server | App | `build.test.ts` "bundle scan (R24)", and the scan in every web build |
 | R25 No personal data leaves | App | Read by hand: the issuer's API is asked by ticker only |

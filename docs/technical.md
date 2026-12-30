@@ -1026,6 +1026,7 @@ sequenceDiagram
 
 - The app shows **Paid** only when a confirmed receipt contains the account's own `Paid` event with this `paymentId`. That takes one to three seconds.
 - Anyone may deliver a signed payment, so ours can fail because another delivery came first. Before saying that nothing moved, the app reads `paid(paymentId)` from the account.
+- Once a transaction may have been sent, no message says that nothing moved. If the answer is lost, the relayer replies `UNCONFIRMED`, and the wallet tells the user to check Activity first.
 - If there is no result within 60 seconds: show **Pending**, keep checking, and block any new payment with the same intent (§11.5).
 
 ### 11.5 Retries and exactly-once

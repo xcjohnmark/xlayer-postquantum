@@ -45,7 +45,10 @@ const body = (over: Partial<RelayPayment["payment"]> = {}): RelayPayment => ({
 const post = async (payload: string, e: typeof env & { LIMITER?: object } = env, route = "pay") => {
   const request = new Request(`https://api.example/v1/relay/${route}`, { method: "POST", body: payload });
   const res = await worker.fetch(request, e as never);
-  return { status: res.status, body: (await res.json()) as { txHash?: string; error?: { code: string } } };
+  return {
+    status: res.status,
+    body: (await res.json()) as { txHash?: string; error?: { code: string; message: string } },
+  };
 };
 
 /** A node that answers each method, and records what was asked. */
@@ -191,6 +194,33 @@ describe("relayer", () => {
     const asked = node({ eth_getCode: CODE, eth_call: new Error("0x5cd5d233") }); // BadSignature()
     expect((await post(toWire(body()))).body.error?.code).toBe("SIGNATURE_INVALID");
     expect(asked).not.toContain("eth_sendRawTransaction");
+  });
+
+  it("never says nothing moved once the payment may have been sent (R20)", async () => {
+    const ready = {
+      eth_getCode: CODE,
+      eth_call: "0x",
+      eth_estimateGas: "0x186a0",
+      eth_chainId: "0xc4",
+      eth_getTransactionCount: "0x0",
+      eth_gasPrice: "0x1",
+      eth_maxPriorityFeePerGas: "0x1",
+      eth_getBlockByNumber: { number: "0x64", baseFeePerGas: "0x1", timestamp: "0x3e8", transactions: [] },
+    };
+    const asked = node(ready);
+    const answered = fetch;
+    // The node takes the transaction, and then its answer never arrives.
+    vi.stubGlobal("fetch", async (url: string, init: { body: string }) => {
+      const answer = await answered(url, init);
+      if (init.body.includes("eth_sendRawTransaction")) throw new TypeError("connection lost");
+      return answer;
+    });
+    const { status, body: said } = await post(toWire(body()));
+    expect(asked.filter((m) => m === "eth_sendRawTransaction")).toHaveLength(1);
+    expect(status).toBe(502);
+    expect(said.error?.code).toBe("UNCONFIRMED");
+    expect(said.error?.message).not.toContain("No money has moved");
+    expect(said.error?.message).toContain("Activity");
   });
 
   it("recovers only real Pouch accounts, and creates one only from its own keys", async () => {

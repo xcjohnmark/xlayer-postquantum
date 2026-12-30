@@ -308,7 +308,11 @@ async function deliver(env: Env, account: Address, calls: { first?: Target | und
     const gas = await reader.estimateContractGas(request);
     if (gas > MAX_GAS) throw new Refused("TOO_COSTLY", "This payment costs too much to deliver.");
     const wallet = createWalletClient({ chain, transport, account: relayer });
-    return { txHash: await wallet.writeContract({ ...request, gas: (gas * 12n) / 10n }) };
+    // A node can take a transaction and lose its answer, so from here on "nothing moved" could be false (R20).
+    const txHash = await wallet.writeContract({ ...request, gas: (gas * 12n) / 10n }).catch(() => {
+      throw new Refused("UNCONFIRMED", "We couldn't confirm that this was sent. Check Activity before you retry.", 502);
+    });
+    return { txHash };
   } catch (e) {
     throw e instanceof Refused ? e : reverted(e);
   }

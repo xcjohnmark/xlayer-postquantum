@@ -1,7 +1,7 @@
 import { accountCode, CASH, IMPLEMENTATION_ADDRESS, quantumAccountAbi } from "@app/shared";
 import { encodeAbiParameters, encodeEventTopics, type Hex } from "viem";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { confirmPayment, prepareRecoveryKey } from "../src/lib/relay";
+import { confirmPayment, finishRecovery, prepareRecoveryKey } from "../src/lib/relay";
 
 const me = "0x00000000000000000000000000000000000000aa";
 const id: Hex = `0x${"07".repeat(32)}`;
@@ -88,4 +88,11 @@ describe("was it paid?", () => {
 it("a key change is signed at most ten minutes ahead (R16)", async () => {
   node({ code: "0x" });
   expect(await prepareRecoveryKey(me)).toEqual({ nonce: 0n, deadline: 1_000n + 600n });
+});
+
+it("when an instruction gets no answer, it says to check Activity, because it may have been delivered (R20)", async () => {
+  vi.stubGlobal("fetch", async () => {
+    throw new TypeError("connection lost");
+  });
+  await expect(finishRecovery(me)).rejects.toThrow(/check Activity/);
 });
