@@ -3,10 +3,14 @@ name = "pouch-xlayer-relayer"
 main = "src/index.ts"
 compatibility_date = "2026-08-15"
 compatibility_flags = ["nodejs_compat"]
+# Needs usepouch.xyz to be a zone in the same Cloudflare account. Wrangler creates the DNS record.
+routes = [{ pattern = "api.usepouch.xyz", custom_domain = true }]
 
 [vars]
-APP_ORIGIN = "http://localhost:3000"
+# `npm run dev` replaces this with http://localhost:3000.
+APP_ORIGIN = "https://usepouch.xyz"
 RPC_URL = "https://rpc.xlayer.tech"
+# Your own X Layer address for the 0.5% fee. While it is empty the relayer refuses every payment.
 FEE_TO = ""
 
 # At most 10 payments a minute from one address.

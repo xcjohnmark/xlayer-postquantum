@@ -46,6 +46,35 @@ npm run test:live
 npm run build:web
 ```
 
+## Deploy
+
+Hosting is Cloudflare's free plan. `usepouch.xyz` must be a zone in the account: add it there, then change its nameservers at the registrar.
+
+**1. Site and wallet** (Cloudflare Pages). This works on its own; payments stay off until steps 2 and 3.
+
+```sh
+npx wrangler login
+npx wrangler pages project create pouch --production-branch main
+npm run deploy:web
+```
+
+Then add `usepouch.xyz` under the project's custom domains.
+
+**2. Contracts** (X Layer mainnet), from a wallet holding a little OKB. `npm run abi:export` after `forge build` must leave `packages/shared/src/abi` unchanged, or the app will look for the factory at the wrong address.
+
+```sh
+cd contracts
+forge build
+forge script script/Deploy.s.sol --rpc-url xlayer --account <keystore name> --broadcast
+```
+
+**3. Relayer** (Cloudflare Worker at `api.usepouch.xyz`). Set `FEE_TO` in `apps/api/wrangler.toml` first. The key belongs to a separate wallet that only pays network fees.
+
+```sh
+npm run deploy:api
+cd apps/api && npx wrangler secret put RELAYER_PRIVATE_KEY
+```
+
 ## What was reused
 
 Pouch began as a project by the same author for another chain, which never launched. The brand, the interface components and some shared unit maths come from it. The quantum-safe accounts, the contracts, the relayer, the xStocks support and the payment screens were built for X Layer during the hackathon.

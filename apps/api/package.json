@@ -5,7 +5,7 @@
   "description": "Pouch relayer: a Cloudflare Worker that pays the network fee for payments the wallet has already signed.",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --var APP_ORIGIN:http://localhost:3000",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit -p ."
   },
