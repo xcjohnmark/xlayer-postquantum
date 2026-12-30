@@ -4,7 +4,7 @@ Spend tokenized stocks on X Layer like cash, from an account protected by post-q
 
 You hold stock. The person you pay gets exact dollars. Pouch sells just enough stock, in the same transaction, to make that happen.
 
-**Status:** in development for the X Layer Post-Quantum Ecosystem Hackathon. Not deployed yet, and not audited. Don't use it with money you can't lose.
+**Status:** in development for the X Layer Post-Quantum Ecosystem Hackathon. The site is live at [usepouch.xyz](https://usepouch.xyz); the contracts and relayer are not deployed yet, so payments are off. Not audited. Don't use it with money you can't lose.
 
 ## What works
 
@@ -62,7 +62,7 @@ Hosting is Cloudflare's free plan. `usepouch.xyz` must be a zone in the account:
 | Deploy command | `npx wrangler deploy` |
 | Root directory | leave empty |
 
-Every push to `main` then deploys. `wrangler.toml` connects `usepouch.xyz` and replaces any other DNS record for that name.
+Every push to `main` then deploys. `wrangler.toml` connects `usepouch.xyz`; if the deploy fails with code 100117, delete the old DNS record for that name first.
 
 **2. Contracts** (X Layer mainnet), from a wallet holding a little OKB (about 0.00015 OKB of gas). The script must print the same factory address as `packages/shared/src/abi/quantumAccount.ts`, or the app will look for it in the wrong place.
 

@@ -77,7 +77,7 @@ These were decided by Pouch's owner and override anything older in either docume
 | L6 | **Domain `usepouch.xyz`**, registered at Pxxl (pxxl.app). Hosting is on Cloudflare (L9) | App at `usepouch.xyz`, API at `api.usepouch.xyz`, pay links at `usepouch.xyz/pay/…`. **Passkeys are bound to this domain, so it must not change** | §10.11, §18.2 |
 | L7 | The owner creates the hosting account and the two wallets | The relayer's key is entered by the owner as a Worker secret; nobody else sees it | §3.4, §9.7 |
 | L8 | **Pouch pays the network fee** | A post-quantum key can't send an X Layer transaction by itself, so the relayer delivers every payment and pays OKB, out of the 0.5% | §4.4, §10.6 |
-| L9 | **No hosting budget: Pouch runs on free tiers ($0/month)**: Cloudflare Pages, Workers and D1 | No always-on processes: the backend runs on request and on a one-minute schedule. Heavy work (charts, balance history) moves to the user's device. Upgrade path: Workers Paid ($5/month) | §3.3, §12, §14, §15, §18.2 |
+| L9 | **No hosting budget: Pouch runs on free tiers ($0/month)**: Cloudflare Workers and D1 | No always-on processes: the backend runs on request and on a one-minute schedule. Heavy work (charts, balance history) moves to the user's device. Upgrade path: Workers Paid ($5/month) | §3.3, §12, §14, §15, §18.2 |
 | L10 | **Quantum-safe by design** | Accounts obey ML-DSA-65 and SLH-DSA signatures only, checked by X Layer's built-in verifiers. No ECDSA key has any authority | §9, §10 |
 
 ---
@@ -222,7 +222,7 @@ There is no wallet-connection library: the wallet **is** the account.
 |---|---|---|
 | **X Layer public RPC** (`rpc.xlayer.tech`, `xlayerrpc.okx.com`) | Reads, simulation, sending | Free, best effort. `eth_getLogs` covers at most 100 blocks a call; `eth_simulateV1` isn't offered |
 | **A keyed RPC provider for X Layer** | Second RPC for launch | ⚠ To be chosen by the owner (T8) |
-| **Cloudflare (free plan)** | Pages, Workers, D1, Queues, DNS for `usepouch.xyz` (L9) | $0. First upgrade: Workers Paid $5/month (§18.2) |
+| **Cloudflare (free plan)** | Workers, D1, Queues, DNS for `usepouch.xyz` (L9) | $0. First upgrade: Workers Paid $5/month (§18.2) |
 | **Pxxl** (pxxl.app) | Domain registrar for `usepouch.xyz` only (L6) | Domain renewal only |
 | **xStocks API** | Tokens, share price, multipliers, halts, trading hours | Free, no key, **no CORS** (server-side only) |
 | **Chainlink** | Price feeds and the sequencer feed on X Layer | Free to read |
@@ -1350,7 +1350,7 @@ Unknown tokens are never fetched or notified (product §10.5).
 | `X-Frame-Options` | `DENY` (older browsers; `frame-ancestors 'none'` for the rest) |
 | `Cache-Control` | `/_next/static/*`: `public, max-age=31536000, immutable`; `/sw.js`: `no-cache` |
 
-> **Decision: build-time hashes.** A Next.js static export puts inline scripts in every page, which `script-src 'self'` blocks. `apps/web/scripts/postbuild.mjs` hashes each page's inline scripts into that page's CSP in `_headers`; `/*` carries the 404 page's CSP and every page rule detaches it (`! Content-Security-Policy`), because two CSP values on one response would both be enforced. Cloudflare Pages allows 100 rules and 2,000 characters a line: the step fails the build past either, and fails it if a page has a style attribute, an inline event handler or a `javascript:` URL. Paths with an id (`/pay/:id`, `/stocks/:token`) are rewritten to one static page each, which keeps the rule count down.
+> **Decision: build-time hashes.** A Next.js static export puts inline scripts in every page, which `script-src 'self'` blocks. `apps/web/scripts/postbuild.mjs` hashes each page's inline scripts into that page's CSP in `_headers`; `/*` carries the CSP of the home and 404 pages and every other page's rule detaches it (`! Content-Security-Policy`), because two CSP values on one response would both be enforced. The home page can't have its own rule: Workers applies rules sorted by path, so `/` would run before `/*`. Cloudflare allows 100 rules and 2,000 characters a line: the step fails the build past either, and fails it if a page has a style attribute, an inline event handler or a `javascript:` URL. Paths with an id (`/pay/:id`, `/stocks/:token`) are rewritten to one static page each, which keeps the rule count down.
 >
 > **Trusted Types.** Turbopack's runtime loads route chunks by setting `script.src` to a plain string. The `default` policy (`apps/web/src/lib/trustedTypes.ts`) accepts only same-origin `/_next/static/…js` URLs without a query, and defines no HTML or script-text rules, so `innerHTML`, script text and every other script URL stay blocked. The `pouch-sw` policy allows `/sw.js` alone. No other policy may be created.
 
@@ -1424,7 +1424,7 @@ Solidity and TypeScript must hash every signed struct the same way. The live tes
 | Environment | Chain | Contracts | Purpose |
 |---|---|---|---|
 | Local | X Layer mainnet, read-only | None deployed: live tests bring their own | Development. The app runs on `localhost:3000`, the Worker on `wrangler dev` |
-| Preview | X Layer mainnet, read-only | n/a | UI previews per branch (Cloudflare Pages) |
+| Preview | X Layer mainnet, read-only | n/a | UI previews per branch (Cloudflare Workers; not switched on yet) |
 | Production | X Layer mainnet | The factory | Users. Until launch, limits are tiny and only the owner's accounts are used |
 
 ### 18.2 Hosting: free tier on Cloudflare (L9)
@@ -1433,7 +1433,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 
 | Part | Free service | Notes |
 |---|---|---|
-| PWA and pay page (`usepouch.xyz`) | **Cloudflare Pages** | Static export; security headers (§16.2) in a `_headers` file (max 100 rules); SPA fallback in `_redirects`. 500 builds/month |
+| PWA and pay page (`usepouch.xyz`) | **Cloudflare Worker** that only serves files (`wrangler.toml` at the root) | Static export; security headers (§16.2) in a `_headers` file (max 100 rules); rewrites in `_redirects`. Cloudflare builds and deploys every push to `main` |
 | API and relayer (`api.usepouch.xyz`) | **Cloudflare Worker** (one Worker) | 100,000 requests/day; 10 ms CPU; 50 outbound requests per invocation |
 | Scheduled jobs | **Cron Triggers** on the same Worker | 3 of the 5 free schedules used (§12.11) |
 | Database | **Cloudflare D1** | 5 GB; location hint **Western Europe** (`weur`), the closest to Africa, Europe, the Middle East and South Asia |
