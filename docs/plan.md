@@ -362,7 +362,7 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 1.9.1 `npm run abi:export`; commit the ABI and the final factory address. *Factory `0x493730b1b8e65fbba7a241252196f386eb112556`; CI fails if the export and the contracts differ.*
 - [ ] 1.9.2 Tag `account-v1`. From here any contract change is a new version with a new address.
-- [ ] 1.9.3 [Owner] Approve deployment.
+- [x] 1.9.3 [Owner] Approve deployment. *Approved on 30 December 2026 for the contracts in commit `04658f6`.*
 
 ### Test cases
 
@@ -1372,3 +1372,4 @@ How Pouch answers each one:
 | 2026-12-30 | 0.2.2, 0.2.3, 8.6.1 | `usepouch.xyz` live on Cloudflare's free plan, updated by every push to `main` |
 | 2026-12-30 | 11.1 | Buy: exact dollars into any listed stock, from any of the three dollars. Two purchases made in the app on a local copy of X Layer |
 | 2026-12-30 | 2.2 | Finished tasks ticked against evidence, and the path to the first release reordered: live first, then safe for others, then requests |
+| 2026-12-30 | 1.9.3 | The owner approved the account contract for deployment, as it is in commit `04658f6`: factory `0x493730b1b8e65fbba7a241252196f386eb112556`. The deployment was rehearsed, sending included, on a local copy of X Layer mainnet; the testnet run (2.1.3) was not done |
