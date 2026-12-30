@@ -16,6 +16,16 @@ export function Phone({ label, size, children }: { label: string; size: "hero" |
   );
 }
 
+/** The same phone with a working screen (the simulator). On small screens the frame goes and the app fills the width. */
+export function LivePhone({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section className="phone phone-sim" aria-label={label}>
+      <span className="island" />
+      <div className="screen">{children}</div>
+    </section>
+  );
+}
+
 /** The phone's own status bar: 9:41, signal, Wi-Fi and battery. */
 export function StatusBar() {
   return (

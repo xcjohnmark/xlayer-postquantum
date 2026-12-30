@@ -1,14 +1,12 @@
 import {
   type Address,
   CASH,
-  type Conversion,
   hashConversion,
   hashPayment,
   hashSale,
   hashSetKeys,
   hashStartRecovery,
   keyHash,
-  type Payment,
   PouchApiError,
   type PqKey,
   pouchFee,
@@ -22,7 +20,6 @@ import {
   RelayResultSchema,
   type RelaySale,
   recoveryFromSeed,
-  type Sale,
   signDigest,
   signRecoveryDigest,
   stockByToken,
@@ -32,7 +29,8 @@ import * as v from "valibot";
 import { bytesToHex, type Hex, parseEventLogs } from "viem";
 import { API_URL } from "./api";
 import { type Asset, client, type KeyState, readKeys, readNonce, readRate } from "./chain";
-import { type Given, inOrder, planPayment, planSwap, type Quote } from "./convert";
+import { inOrder, planPayment, planSwap, type Quote } from "./convert";
+import type { Order } from "./order";
 import { quoteSale, SaleRefused } from "./sale";
 import type { StoredAccount } from "./vault";
 
@@ -59,22 +57,6 @@ async function call<S extends v.GenericSchema>(
 }
 
 const TEN_MINUTES = 600n;
-
-/** What the person is about to sign, fixed before the confirm sheet opens so it shows exactly that. */
-export type Order =
-  | { kind: "payment"; payment: Payment }
-  /** `about` is the stock the pool should take at its current price; `sale.maxSold` is the most it can. */
-  | { kind: "sale"; sale: Sale; about: bigint }
-  /** Several steps, then one payment. `given` is what leaves the account; `swap` is set when stock becomes stock. */
-  | {
-      kind: "conversion";
-      conversion: Conversion;
-      given: readonly Given[];
-      swap?: { about: bigint; costBps: bigint };
-    };
-
-/** The parts every kind has: who gets paid what, and the fee. */
-export const terms = (o: Order) => (o.kind === "sale" ? o.sale : o.kind === "conversion" ? o.conversion : o.payment);
 
 async function once(from: Address) {
   const [info, nonce, block] = await Promise.all([

@@ -111,13 +111,14 @@ Talking points sit in cards.
 
 ### Try it (the simulator)
 - **Frame:** a phone on desktop and tablet; a framed component, full width, on phones.
-- **Sample data:** a pouch holding AAPL, NVDA, TSLA and a little cash. It is labelled "Simulator · sample money, nothing real moves" and has a Reset button.
+- **Sample data:** the same pouch as the page's other phones (10 AAPL, 20 MSFT, 5 TSLA; $6,500 in all), so no number on the page contradicts another. It is labelled "Simulator · sample money, nothing real moves" and has a Reset button.
 - **Paths, with a hint chip outside the frame for each:**
   - Pay Café Mila $24 from a stock;
   - Send to @kofi;
-  - Pay in one stock while they receive another.
+  - Swap TSLA for MSFT.
+- **Decision, 30 December 2026:** the third path was "Pay in one stock while they receive another". The wallet can't do that yet, and the simulator shows only what the app can do. It returns when the app has it.
 - **Market switch:** outside the frame you can switch the market (Open / After hours / Weekend), and the sky and the after-hours consent change to match.
-- **Screens:** the same ones as the app (§10), so every rule stays true. The preview ends in "You keep", after-hours needs consent, and "Confirmed" only appears at the end.
+- **Screens:** the same ones as the app (§10), so every rule stays true. The preview ends in "You keep", after-hours needs consent, and "Confirmed" only appears at the end. "You keep" and the consent box stay in view while the rest of the screen scrolls.
 - **Simulated pieces:** a pretend passkey step and quotes made up locally. It makes no network calls and holds no wallet or funds.
 
 ### Sections, in order
@@ -182,7 +183,7 @@ Gates are named; there are no dates.
 - W1.5 [Owner] Approve the footer's legal line and the FAQ answers.
 
 **W2 · Try it simulator** (gate: Stage 10 Pay and Send screens; Stage 11 after-hours consent)
-- W2.1 A client-only `SimProvider` that stands in for the API client. It renders the real Home, Pay request, Send, passkey sheet, Paying and Receipt components. Quotes use `packages/shared` maths: fee, rounding and the band.
+- W2.1 The rules are a pure state machine (`components/site/simulation.ts`) that calls the app's own quotes (`lib/sale.ts`, `lib/convert.ts`) and builds the app's own order. The confirm sheet's lines come from that order, as in the app. The screens are drawn with the app's components.
 - W2.2 Three task buttons, a market switch (Open / After hours / Weekend), Reset, and the label "Simulator · sample money, nothing real moves".
 - W2.3 Tests:
   - the simulator makes no fetch, XHR, WebSocket or storage writes;

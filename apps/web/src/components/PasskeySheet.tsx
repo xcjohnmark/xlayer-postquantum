@@ -25,22 +25,7 @@ export function KeyValues({ rows }: { rows: readonly KeyValue[] }) {
   );
 }
 
-/**
- * The confirm sheet before the wallet asks for a passkey (brand.md §9.1 Passkey confirm sheet). It repeats only what
- * the wallet will sign: the screen builds `rows` from the decoded calldata (R18), never from the quote alone.
- * `onConfirm` must call the wallet straight away, with nothing awaited first (plan 9.1.7, the popup rule).
- */
-export function PasskeySheet({
-  open,
-  title,
-  rows,
-  confirmLabel = "Confirm with passkey",
-  children,
-  busy,
-  onConfirm,
-  onClose,
-}: {
-  open: boolean;
+interface ConfirmProps {
   title: string;
   rows: readonly KeyValue[];
   confirmLabel?: string;
@@ -49,9 +34,20 @@ export function PasskeySheet({
   busy?: boolean;
   onConfirm: () => void;
   onClose: () => void;
-}) {
+}
+
+/** What the confirm sheet holds: the site's simulator shows it inside its phone. */
+export function PasskeyConfirm({
+  title,
+  rows,
+  confirmLabel = "Confirm with passkey",
+  children,
+  busy,
+  onConfirm,
+  onClose,
+}: ConfirmProps) {
   return (
-    <Sheet open={open} onClose={onClose} label={title}>
+    <>
       <div className="sheet-head">
         <span className="pk-disc">
           <Icon icon={iconPasskey} size="lg" />
@@ -70,6 +66,19 @@ export function PasskeySheet({
           Cancel
         </Button>
       </div>
+    </>
+  );
+}
+
+/**
+ * The confirm sheet before the wallet asks for a passkey (brand.md §9.1 Passkey confirm sheet). It repeats only what
+ * the wallet will sign: the screen builds `rows` from the decoded calldata (R18), never from the quote alone.
+ * `onConfirm` must call the wallet straight away, with nothing awaited first (plan 9.1.7, the popup rule).
+ */
+export function PasskeySheet({ open, ...confirm }: ConfirmProps & { open: boolean }) {
+  return (
+    <Sheet open={open} onClose={confirm.onClose} label={confirm.title}>
+      <PasskeyConfirm {...confirm} />
     </Sheet>
   );
 }

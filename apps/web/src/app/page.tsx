@@ -16,6 +16,7 @@ import { SiteRoot } from "../components/site/SiteRoot";
 import { SkyCards } from "../components/site/SkyCards";
 import { CAFE } from "../components/site/samples";
 import { SECTIONS } from "../components/site/sections";
+import { TryIt } from "../components/site/TryIt";
 import { iconChart, iconCheck, iconKey, iconPasskey, iconSafe } from "../icons/generated";
 
 const TITLE = "Pouch · Spend your stocks like cash";
@@ -61,6 +62,9 @@ export default function Page() {
             <a className="pill pill-solid" href="#how">
               See how it works
             </a>
+            <a className="pill pill-frost" href="#try">
+              Try it here
+            </a>
           </div>
           <HeroPhone />
           <p className="sample-note">Phone screens show sample money.</p>
@@ -92,6 +96,22 @@ export default function Page() {
             </div>
           </div>
           <HowItWorks />
+        </section>
+
+        <section className="blk" id="try">
+          <div className="wrap">
+            <div data-reveal="">
+              <span className="eyebrow">Try it</span>
+              <h2>
+                Spend a stock <em>right here</em>
+              </h2>
+              <p className="lede">
+                A working copy of the app with sample money. Pay a café, send to a friend, switch the market and watch
+                the rules change.
+              </p>
+            </div>
+            <TryIt />
+          </div>
         </section>
 
         <section className="blk" id="quantum">

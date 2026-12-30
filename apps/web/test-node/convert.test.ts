@@ -15,7 +15,7 @@ import {
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { buyableNow, searchStocks } from "../src/components/BuyScreen";
-import { reviewRows } from "../src/components/OrderFlow";
+import { reviewRows } from "../src/components/OrderReview";
 import { maxFromAll } from "../src/components/SendScreen";
 import type { Asset } from "../src/lib/chain";
 import { inOrder, planPayment, planSwap, type Quote, reach } from "../src/lib/convert";

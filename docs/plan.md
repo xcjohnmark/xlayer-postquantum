@@ -241,7 +241,7 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 | **Wallet app** (`apps/web`) | **Carried over and connected** | Design system, app shell, offline screen, security headers, landing page. Live at `usepouch.xyz`. Working screens: Welcome, Home, Receive, Send, Pay (from one stock or everything you hold), Buy, Sell, Swap, Stock, Activity with receipts, recovery, Security and a basic Settings list | "Change sources" (10.2.3), Request, Scan, Add money and most Settings |
 | **Brand** (`docs/brand`, `brand.md`) | **Carried over and adapted** | Logo, colour, type, icons, components, 87 screens, website design. Onboarding (recovery code) and the pay page (dollars from any wallet) redrawn for quantum-safe accounts | Rules for an official X Layer mark, if one is wanted |
 | **Specs** | **Rewritten for X Layer** | `product.md`, `technical.md`, this plan, `setup-plan.md` | |
-| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 159 unit tests, 67 contract tests, 61 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
+| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 174 unit tests, 67 contract tests, 61 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
 | **SDK, demo shop** | Not started | Specified in technical §13 | Everything (Stage 15) |
 
 ---
@@ -1253,7 +1253,7 @@ Step by step in setup-plan Phases 0–2.
 
 ### W2 Try it simulator (needs Stage 10)
 
-- [ ] W2.1 The real screens on sample money, labelled "Simulator · sample money, nothing real moves"; no requests, no storage.
+- [x] W2.1 The real screens on sample money, labelled "Simulator · sample money, nothing real moves"; no requests, no storage. *Pay, Send and Swap, with the app's own quotes, order and confirm sheet. Two things are ahead of the app: the price countdown (10.1.8) and the exact after-hours gap (11.4.2).*
 
 ### W3 Link previews (needs Stage 12)
 

@@ -1,9 +1,10 @@
 "use client";
 
-import { formatUsd, WAD } from "@app/shared";
+import { formatUsd, valueUsdcRaw, WAD } from "@app/shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   iconActivity,
+  iconBack,
   iconCheck,
   iconHome,
   iconNotifications,
@@ -12,6 +13,7 @@ import {
   iconYou,
 } from "../../icons/generated";
 import { displayTicker } from "../../lib/display";
+import type { MarketNow } from "../../lib/market";
 import { Button } from "../Button";
 import { Cap } from "../Cap";
 import { holdingLine } from "../HomeView";
@@ -21,15 +23,55 @@ import { Money, Shares } from "../Money";
 import { QUICK_ACTIONS } from "../QuickActions";
 import { QuoteTimer } from "../QuoteTimer";
 import { Avatar } from "../Recipient";
-import { SpendPreview, YouKeep } from "../SpendPreview";
+import { type PreviewLine, SpendPreview, YouKeep } from "../SpendPreview";
 import { ConfirmedChip, StatusSteps } from "../Status";
 import { StatusBar } from "./Phone";
-import { CAFE, KOFI, type SamplePayment, sampleHome, soldForDisplay } from "./samples";
+import {
+  CAFE,
+  HELD,
+  KOFI,
+  type SampleHome,
+  type SamplePayment,
+  type SampleStock,
+  sampleHome,
+  soldForDisplay,
+} from "./samples";
 
-// The app's screens in the site's phones (plan W1.3): the app's own components, with sample money and no live controls.
-// Links and buttons are drawn with the same classes on spans, so the site never prefetches the app's screens.
+// The app's screens in the site's phones (plan W1.3, W2.1): the app's own components, with sample money. The hero and
+// "How it works" show them as still pictures; the simulator passes handlers, which turn the same drawings into controls.
+// Nothing here links into the app, so the site never prefetches its screens.
 
-const OPEN = { state: "open", label: "Market open" } as const;
+export const OPEN: MarketNow = { state: "open", label: "Market open" };
+
+/** A real button when there is something to do, and the same drawing on a span when there isn't. */
+function Tap({
+  onTap,
+  className,
+  label,
+  current,
+  children,
+}: {
+  onTap?: (() => void) | undefined;
+  className?: string | undefined;
+  /** For a button that shows only an icon. */
+  label?: string;
+  /** The tab you are on. */
+  current?: boolean;
+  children: ReactNode;
+}) {
+  if (!onTap) return <span className={className}>{children}</span>;
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label={label}
+      aria-current={current ? "page" : undefined}
+      onClick={onTap}
+    >
+      {children}
+    </button>
+  );
+}
 
 /** Counts a USDC amount to its new value over 900 ms. The first value shows at once. */
 function useCount(target: bigint): bigint {
@@ -58,51 +100,77 @@ const TABS = [
   { label: "You", icon: iconYou },
 ];
 
-export type HomeStep = "idle" | "pressed" | "paid" | "sent";
+/** A line under Today. */
+export interface TodayLine {
+  id: string | number;
+  title: string;
+  note: string;
+  value: string;
+}
 
-/** Home, with a request from Café Mila that gets paid and then a send to @kofi. Its sky is the live market's. */
-export function HomePhone({ step }: { step: HomeStep }) {
-  const paid = step === "paid" || step === "sent";
-  const payments = [...(step === "sent" ? [KOFI] : []), ...(paid ? [CAFE] : [])];
-  const home = sampleHome(payments);
+/** Home: what can be spent, a request from Café Mila, the stocks and today's payments. */
+export function HomeFace({
+  home,
+  asking,
+  pressed,
+  today,
+  moved,
+  market,
+  on,
+  children,
+}: {
+  home: SampleHome;
+  /** Café Mila still waits for her $24. */
+  asking: boolean;
+  pressed?: boolean;
+  today: readonly TodayLine[];
+  /** Stocks whose amount just changed. */
+  moved: readonly SampleStock["token"][];
+  /** The live market when left out. */
+  market?: MarketNow;
+  /** Makes it work: what each button does, by its name. */
+  on?: (button: string) => void;
+  children?: ReactNode;
+}) {
   const balance = useCount(home.spendableUsdcRaw);
+  const tap = (button: string) => (on ? () => on(button) : undefined);
   return (
-    <div className="app on">
-      <Cap>
+    <>
+      <Cap {...(market ? { state: market.state } : {})}>
         <StatusBar />
         <div className="bar">
-          <MarketChip />
+          <MarketChip {...(market ? { market } : {})} />
           <span className="bar-end">
-            <span className="ib">
+            <Tap className="ib" label="Scan" onTap={tap("Scan")}>
               <Icon icon={iconScan} />
-            </span>
-            <span className="ib">
+            </Tap>
+            <Tap className="ib" label="Notifications" onTap={tap("Notifications")}>
               <Icon icon={iconNotifications} />
-            </span>
+            </Tap>
           </span>
         </div>
         <span className="cap-lbl">Spendable now</span>
         <Money usdcRaw={balance} size="xl" />
         <div className="quick-row">
           {QUICK_ACTIONS.map((a) => (
-            <span key={a.label} className={a.primary ? "quick primary" : "quick"}>
+            <Tap key={a.label} className={a.primary ? "quick primary" : "quick"} onTap={tap(a.label)}>
               <span className="tile">
                 <Icon icon={a.icon} size="lg" />
               </span>
               {a.label}
-            </span>
+            </Tap>
           ))}
         </div>
       </Cap>
       <div className="body">
-        <div className={paid ? "rq-wrap gone" : "rq-wrap"}>
+        <div className={asking ? "rq-wrap" : "rq-wrap gone"} inert={!asking}>
           <div>
             <div className="panel">
               <div className="lbl">
                 <span>Requests</span>
                 <span>1</span>
               </div>
-              <div className={step === "pressed" ? "rq pressed" : "rq"}>
+              <Tap className={pressed ? "rq pressed" : "rq"} onTap={tap("Pay")}>
                 <Avatar name={CAFE.who} />
                 <span className="row-main">
                   <b>{CAFE.who}</b>
@@ -112,7 +180,7 @@ export function HomePhone({ step }: { step: HomeStep }) {
                   {formatUsd(CAFE.usdcRaw)}
                   <small>Pay</small>
                 </span>
-              </div>
+              </Tap>
             </div>
           </div>
         </div>
@@ -123,10 +191,9 @@ export function HomePhone({ step }: { step: HomeStep }) {
           </div>
           {home.stocks.map((s) => {
             const t = displayTicker(s.ticker);
-            const moved = payments.some((p) => p.stock.token === s.token);
             return (
               // Keyed by the amount, so a payment from this stock restarts its flash.
-              <div key={`${s.token}:${s.raw}`} className={moved ? "row flash" : "row"}>
+              <div key={`${s.token}:${s.raw}`} className={moved.includes(s.token) ? "row flash" : "row"}>
                 <span className="tk">{t.slice(0, 2)}</span>
                 <span className="row-main">
                   <b className="ticker">{t}</b>
@@ -143,156 +210,313 @@ export function HomePhone({ step }: { step: HomeStep }) {
           <div className="lbl">
             <span>Today</span>
           </div>
-          {payments.length === 0 ? <p className="note">Nothing yet today.</p> : null}
-          {payments.map((p) => (
-            <div key={p.who} className="row new">
-              <Avatar name={p.who} />
+          {today.length === 0 ? <p className="note">Nothing yet today.</p> : null}
+          {today.map((e) => (
+            <div key={e.id} className="row new">
+              <Avatar name={e.title} />
               <span className="row-main">
-                <b>{p.who}</b>
-                <small>From {displayTicker(p.stock.ticker)} · just now</small>
+                <b>{e.title}</b>
+                <small>{e.note}</small>
               </span>
               <span className="row-end">
-                −{formatUsd(p.usdcRaw)}
+                {e.value}
                 <small className="ok">Confirmed</small>
               </span>
             </div>
           ))}
         </div>
       </div>
+      {children}
       <div className="tabbar">
         {TABS.map((t, i) => (
-          <span key={t.label} className={i === 0 ? "tab current" : "tab"}>
+          <Tap key={t.label} className={i === 0 ? "tab current" : "tab"} current={i === 0} onTap={tap(t.label)}>
             <Icon icon={t.icon} size="lg" weight={i === 0 ? "fill" : "regular"} />
             {t.label}
-          </span>
+          </Tap>
         ))}
       </div>
+    </>
+  );
+}
+
+export type HomeStep = "idle" | "pressed" | "paid" | "sent";
+
+/** The hero's Home: Café Mila's request gets paid, then @kofi gets $25. Its sky is the live market's. */
+export function HomePhone({ step }: { step: HomeStep }) {
+  const paid = step === "paid" || step === "sent";
+  const payments = [...(step === "sent" ? [KOFI] : []), ...(paid ? [CAFE] : [])];
+  return (
+    <div className="app on">
+      <HomeFace
+        home={sampleHome(payments)}
+        asking={!paid}
+        pressed={step === "pressed"}
+        moved={payments.map((p) => p.stock.token)}
+        today={payments.map((p) => ({
+          id: p.who,
+          title: p.who,
+          note: `From ${displayTicker(p.stock.ticker)} · just now`,
+          value: `−${formatUsd(p.usdcRaw)}`,
+        }))}
+      />
     </div>
   );
 }
 
-function FlowCap({ title, children }: { title: string; children?: ReactNode }) {
+/** The sky cap of a money screen: its title, the market, and a way back when there is one. */
+function FlowCap({
+  title,
+  market = OPEN,
+  onBack,
+  children,
+}: {
+  title: string;
+  market?: MarketNow | undefined;
+  onBack?: (() => void) | undefined;
+  children?: ReactNode;
+}) {
   return (
-    <Cap state={OPEN.state}>
+    <Cap state={market.state}>
       <StatusBar />
       <div className="bar">
+        {onBack ? (
+          <Tap className="ib" label="Back" onTap={onBack}>
+            <Icon icon={iconBack} />
+          </Tap>
+        ) : null}
         <b>{title}</b>
-        <MarketChip market={OPEN} />
+        <MarketChip market={market} />
       </div>
       {children}
     </Cap>
   );
 }
 
-const sharesOf = (raw: bigint, p: SamplePayment) => (
-  <Shares raw={raw} multiplierWad={WAD} ticker={p.stock.ticker} decimals={4} />
+/** A row of choices, one of them on. */
+export function Choices<T extends string | bigint>({
+  label,
+  options,
+  value,
+  onPick,
+}: {
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onPick?: (value: T) => void;
+}) {
+  return (
+    <>
+      <div className="lbl">
+        <span>{label}</span>
+      </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset brings a border and legend the design doesn't draw */}
+      <div className="seg" role="group" aria-label={label}>
+        {options.map((o) =>
+          onPick ? (
+            <button key={o.label} type="button" aria-pressed={o.value === value} onClick={() => onPick(o.value)}>
+              {o.label}
+            </button>
+          ) : (
+            <span key={o.label} className={o.value === value ? "seg-on" : undefined}>
+              {o.label}
+            </span>
+          ),
+        )}
+      </div>
+    </>
+  );
+}
+
+export const STOCK_CHOICES = HELD.map((s) => ({ value: s.token, label: displayTicker(s.ticker) }));
+
+/** What stays of a sample stock, in shares and at its last price. */
+export function Keeps({ stock, raw }: { stock: SampleStock; raw: bigint }) {
+  return (
+    <YouKeep
+      shares={<Shares raw={raw} multiplierWad={WAD} ticker={stock.ticker} decimals={4} />}
+      usd={formatUsd(valueUsdcRaw(raw, stock.priceE8))}
+    />
+  );
+}
+
+/** A money screen before it is signed: who and how much, the choices, what it costs and what stays. */
+export function OrderFace({
+  title,
+  market,
+  onBack,
+  head,
+  choices,
+  lines,
+  keeps,
+  children,
+  action,
+  note,
+}: {
+  title: string;
+  market?: MarketNow;
+  onBack?: () => void;
+  head: ReactNode;
+  choices: ReactNode;
+  lines: readonly PreviewLine[];
+  keeps: ReactNode;
+  children?: ReactNode;
+  action: ReactNode;
+  note?: string | undefined;
+}) {
+  return (
+    <>
+      <FlowCap title={title} market={market} onBack={onBack}>
+        <div className="hdr-mid">{head}</div>
+      </FlowCap>
+      <div className="body">
+        <div className="panel">{choices}</div>
+        <div className="panel">
+          <SpendPreview bare lines={lines} />
+          {keeps}
+        </div>
+        {children}
+      </div>
+      <div className="cta">
+        {action}
+        {note ? <p className="note">{note}</p> : null}
+      </div>
+    </>
+  );
+}
+
+export const CafeAsks = () => (
+  <>
+    <Avatar name={CAFE.who} />
+    <small>{CAFE.who} asks</small>
+    <Money usdcRaw={CAFE.usdcRaw} size="lg" />
+    <small>Flat white ×2</small>
+  </>
 );
 
-const keeps = (p: SamplePayment) => (
-  <YouKeep
-    shares={sharesOf(p.keepRaw, p)}
-    usd={formatUsd(sampleHome([p]).stocks.find((s) => s.token === p.stock.token)?.valueUsdcRaw ?? 0n)}
-  />
+/** The shares a payment sells, rounded up for display, so a preview never shows less than is sold. */
+export const Sold = ({ stock, raw }: { stock: SampleStock; raw: bigint }) => (
+  <Shares raw={soldForDisplay(raw)} multiplierWad={WAD} ticker={stock.ticker} decimals={4} />
 );
+
+const payLines = (p: SamplePayment): PreviewLine[] => [
+  { id: "pay", label: "You pay", value: formatUsd(p.usdcRaw) },
+  { id: "sell", label: "Sell", value: <Sold stock={p.stock} raw={p.soldRaw} /> },
+  { id: "fee", label: "Pouch fee · 0.5%", value: formatUsd(p.feeUsdcRaw) },
+  { id: "network", label: "Network fee", value: "Paid by Pouch" },
+  { id: "timer", label: "Price held for", value: <QuoteTimer expiresAtMs={24_000} nowMs={0} /> },
+];
 
 /** The pay preview, with the part the step talks about outlined. */
 export function PayPhone({ highlight }: { highlight: "from" | "keep" }) {
   return (
     <div className={highlight === "from" ? "app on hl-from" : "app on hl-keep"}>
-      <FlowCap title="Pay">
-        <div className="hdr-mid">
-          <Avatar name={CAFE.who} />
-          <small>{CAFE.who} asks</small>
-          <Money usdcRaw={CAFE.usdcRaw} size="lg" />
-          <small>Flat white ×2</small>
-        </div>
-      </FlowCap>
-      <div className="body">
-        <div className="panel">
-          <div className="lbl">
-            <span>Pay with</span>
-          </div>
-          <div className="seg">
-            {["AAPL", "MSFT", "TSLA"].map((t, i) => (
-              <span key={t} className={i === 0 ? "seg-on" : undefined}>
-                {t}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="panel">
-          <SpendPreview
-            bare
-            lines={[
-              { id: "pay", label: "You pay", value: formatUsd(CAFE.usdcRaw) },
-              { id: "sell", label: "Sell", value: sharesOf(soldForDisplay(CAFE.soldRaw), CAFE) },
-              { id: "fee", label: "Pouch fee · 0.5%", value: formatUsd(CAFE.feeUsdcRaw) },
-              { id: "network", label: "Network fee", value: "Paid by Pouch" },
-              { id: "timer", label: "Price held for", value: <QuoteTimer expiresAtMs={24_000} nowMs={0} /> },
-            ]}
-          />
-          {keeps(CAFE)}
-        </div>
-      </div>
-      <div className="cta">
-        <Button variant="primary" size="lg" block>
-          Pay {formatUsd(CAFE.usdcRaw)}
-        </Button>
-        <p className="note">{CAFE.who} gets digital dollars</p>
-      </div>
+      <OrderFace
+        title="Pay"
+        head={<CafeAsks />}
+        choices={<Choices label="Pay with" options={STOCK_CHOICES} value={CAFE.stock.token} />}
+        lines={payLines(CAFE)}
+        keeps={<Keeps stock={CAFE.stock} raw={CAFE.keepRaw} />}
+        action={
+          <Button variant="primary" size="lg" block>
+            Pay {formatUsd(CAFE.usdcRaw)}
+          </Button>
+        }
+        note={`${CAFE.who} gets digital dollars`}
+      />
     </div>
   );
 }
 
-export function PayingPhone({ on }: { on: boolean }) {
+/** After signing, until X Layer confirms. */
+export function ConfirmingFace({ title, last, market }: { title: string; last: string; market?: MarketNow }) {
   return (
-    <div className={on ? "app on" : "app"}>
-      <FlowCap title="Paying" />
+    <>
+      <FlowCap title={title} market={market} />
       <div className="body body-mid">
         <div className="panel panel-pad">
           <StatusSteps
             steps={[
               { label: "Signed with your quantum-safe key", state: "done" },
               { label: "Confirming on X Layer", state: "now" },
-              { label: `Paid ${CAFE.who}`, state: "todo" },
+              { label: last, state: "todo" },
             ]}
           />
         </div>
       </div>
+    </>
+  );
+}
+
+export function PayingPhone({ on }: { on: boolean }) {
+  return (
+    <div className={on ? "app on" : "app"}>
+      <ConfirmingFace title="Paying" last={`Paid ${CAFE.who}`} />
     </div>
   );
 }
 
-export function ConfirmedPhone({ on }: { on: boolean }) {
+/** The receipt, with the check stamped in. */
+export function ReceiptFace({
+  what,
+  amount,
+  landed,
+  lines,
+  keeps,
+  market,
+  onDone,
+}: {
+  /** "Paid Café Mila" */
+  what: string;
+  amount: ReactNode;
+  landed: boolean;
+  lines: readonly PreviewLine[];
+  keeps: ReactNode;
+  market?: MarketNow;
+  onDone?: () => void;
+}) {
   return (
-    <div className={on ? "app on" : "app"}>
-      <FlowCap title="Receipt" />
+    <>
+      <FlowCap title="Receipt" market={market} />
       <div className="body">
         <div className="panel panel-pad paid">
-          <span className={on ? "land go" : "land"}>
+          <span className={landed ? "land go" : "land"}>
             <Icon icon={iconCheck} />
           </span>
-          <span className="muted">Paid {CAFE.who}</span>
-          <Money usdcRaw={CAFE.usdcRaw} size="lg" />
+          <span className="muted">{what}</span>
+          {amount}
           <ConfirmedChip seconds={2} />
         </div>
         <div className="panel">
-          <SpendPreview
-            bare
-            lines={[
-              { id: "sold", label: "Sold", value: sharesOf(soldForDisplay(CAFE.soldRaw), CAFE) },
-              { id: "got", label: "They got", value: `${formatUsd(CAFE.usdcRaw)} in USDC` },
-              { id: "fee", label: "Pouch fee", value: formatUsd(CAFE.feeUsdcRaw) },
-            ]}
-          />
-          {keeps(CAFE)}
+          <SpendPreview bare lines={lines} />
+          {keeps}
         </div>
       </div>
       <div className="cta">
-        <Button variant="primary" size="lg" block>
+        <Button variant="primary" size="lg" block onClick={onDone}>
           Done
         </Button>
       </div>
+    </>
+  );
+}
+
+/** What a payment's receipt says: from the holding sold to the fee. */
+export const soldLines = (stock: SampleStock, sold: bigint, usdcRaw: bigint, fee: bigint): PreviewLine[] => [
+  { id: "sold", label: "Sold", value: <Sold stock={stock} raw={sold} /> },
+  { id: "got", label: "They got", value: `${formatUsd(usdcRaw)} in USDC` },
+  { id: "fee", label: "Pouch fee", value: formatUsd(fee) },
+];
+
+export function ConfirmedPhone({ on }: { on: boolean }) {
+  return (
+    <div className={on ? "app on" : "app"}>
+      <ReceiptFace
+        what={`Paid ${CAFE.who}`}
+        amount={<Money usdcRaw={CAFE.usdcRaw} size="lg" />}
+        landed={on}
+        lines={soldLines(CAFE.stock, CAFE.soldRaw, CAFE.usdcRaw, CAFE.feeUsdcRaw)}
+        keeps={<Keeps stock={CAFE.stock} raw={CAFE.keepRaw} />}
+      />
     </div>
   );
 }

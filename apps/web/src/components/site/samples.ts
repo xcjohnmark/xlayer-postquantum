@@ -1,4 +1,14 @@
-import { type Address, ceilDiv, pouchFee, rawNeededForUsdc, STOCKS, valueUsdcRaw } from "@app/shared";
+import {
+  type Address,
+  ceilDiv,
+  formatShares,
+  pouchFee,
+  rawNeededForUsdc,
+  STOCKS,
+  valueUsdcRaw,
+  WAD,
+} from "@app/shared";
+import { displayTicker } from "../../lib/display";
 
 /**
  * Sample money for the site's phones. Round made-up prices, never shown as a stock's price and labelled as samples on
@@ -20,6 +30,12 @@ function sample(ticker: string, raw: bigint, priceE8: bigint): SampleStock {
 export const AAPL = sample("AAPLx", 10_000_000_000_000_000_000n, 20_000_000_000n);
 export const MSFT = sample("MSFTx", 20_000_000_000_000_000_000n, 15_000_000_000n);
 export const TSLA = sample("TSLAx", 5_000_000_000_000_000_000n, 30_000_000_000n);
+
+/** What the sample account holds before anything is paid. */
+export const HELD = [AAPL, MSFT, TSLA];
+
+/** "0.1206 AAPL", cut to 4 decimals. One sample token is one share. */
+export const shares = (raw: bigint, s: SampleStock) => `${formatShares(raw, WAD, 4)} ${displayTicker(s.ticker)}`;
 
 export interface SamplePayment {
   who: string;
@@ -47,7 +63,7 @@ export interface SampleHome {
 
 /** Home after some payments: each payment's stock drops to what it keeps. */
 export function sampleHome(payments: readonly SamplePayment[]): SampleHome {
-  const stocks = [AAPL, MSFT, TSLA].map((s) => {
+  const stocks = HELD.map((s) => {
     const raw = payments.find((p) => p.stock === s)?.keepRaw ?? s.raw;
     return { ...s, raw, valueUsdcRaw: valueUsdcRaw(raw, s.priceE8) };
   });
