@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * *" # the live tests, daily: tokens, pools and feeds can change without a commit
+
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive # vendor/xlayer-sdk is an npm workspace
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci # fails if package-lock.json drifted
+      - run: npm run lint # Biome + the R1 guard (scripts/lint/amounts.mjs)
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:web # the static export, _headers and sw.js, then the R24 bundle scan
+      - run: npm audit --audit-level=high
+
+  secrets:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # gitleaks lists the pull request's commits
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+      - run: npm ci
+      - name: Contract unit tests
+        run: npm run test:contracts
+      - name: The exported ABI and addresses match the contracts
+        run: |
+          cd contracts && forge build && cd ..
+          npm run abi:export
+          git diff --exit-code packages/shared/src/abi/
+      - name: Live tests on X Layer mainnet (one eth_call each; sends nothing)
+        run: npm run test:live
