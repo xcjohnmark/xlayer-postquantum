@@ -1,5 +1,5 @@
 // Pure helpers for the static export's post-build step (plan 8.5): the per-page CSP with the hashes of Next's inline
-// scripts (decision 8.5.3), the `_headers` file for Cloudflare Pages (8.5.2) and the shell-only service worker (8.5.1).
+// scripts (decision 8.5.3), the `_headers` file for Cloudflare (8.5.2) and the shell-only service worker (8.5.1).
 import { createHash } from "node:crypto";
 
 export const sha256b64 = (text) => createHash("sha256").update(text, "utf8").digest("base64");
@@ -78,16 +78,18 @@ export const COMMON_HEADERS = {
   "X-Frame-Options": "DENY",
 };
 
-// Cloudflare Pages limits (developers.cloudflare.com/pages/configuration/headers): 100 rules, 2,000 characters a line.
+// Cloudflare's limits: 100 rules, 2,000 characters a line.
 export const MAX_RULES = 100;
 export const MAX_LINE = 2_000;
 
 /**
- * The `_headers` file. `/*` carries the common headers and the 404 page's CSP; each page detaches that CSP (`!`) and
- * sets its own, because two CSP values on one response would both be enforced.
+ * The `_headers` file. `/*` carries the common headers and the CSP of the home and 404 pages; every other page detaches
+ * that CSP (`!`) and sets its own, because two CSP values on one response would both be enforced. Cloudflare Workers
+ * applies rules sorted by path, so a `/` rule would run before `/*` and could not detach its CSP.
  * @param {{ fallbackCsp: string, pages: { path: string, csp: string }[] }} input
  */
 export function headersFile({ fallbackCsp, pages }) {
+  if (pages.some((p) => p.path === "/")) throw new Error("The home page must use the fallback CSP");
   const lines = ["/*", ...Object.entries(COMMON_HEADERS).map(([k, v]) => `  ${k}: ${v}`)];
   lines.push(`  Content-Security-Policy: ${fallbackCsp}`, "");
   for (const p of pages) {
@@ -97,7 +99,7 @@ export function headersFile({ fallbackCsp, pages }) {
   lines.push("/sw.js", "  Cache-Control: no-cache", "");
   const text = lines.join("\n");
   const rules = lines.filter((l) => l.startsWith("/")).length;
-  if (rules > MAX_RULES) throw new Error(`_headers has ${rules} rules; Cloudflare Pages allows ${MAX_RULES}`);
+  if (rules > MAX_RULES) throw new Error(`_headers has ${rules} rules; Cloudflare allows ${MAX_RULES}`);
   const long = lines.find((l) => l.length > MAX_LINE);
   if (long) throw new Error(`_headers line over ${MAX_LINE} characters: ${long.slice(0, 80)}…`);
   return text;

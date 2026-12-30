@@ -44,15 +44,21 @@ const rewrites = readFileSync(join(out, "_redirects"), "utf8")
   .map(([from, to]) => ({ from: from.replace(/:[a-z]+$/i, "*"), to }));
 
 const pages = [];
-let fallbackCsp = null;
+// The home page and the 404 page share the `/*` rule's CSP (see headersFile).
+const shared = { scripts: [], styles: [], files: 0 };
 const problems = [];
 for (const f of htmlFiles) {
   const { scripts, styles, blocked } = inlineBlocks(readFileSync(join(out, f), "utf8"));
   for (const b of blocked) problems.push(`${f}: ${b} (the CSP would block it)`);
-  const csp = contentSecurityPolicy({ scripts, styles, apiOrigin, rpcOrigin });
   const path = servedPath(f);
-  if (path === "/404") fallbackCsp = csp;
-  if (path === "/404" || path === "/_not-found") continue;
+  if (path === "/_not-found") continue;
+  if (path === "/" || path === "/404") {
+    shared.scripts.push(...scripts);
+    shared.styles.push(...styles);
+    shared.files++;
+    continue;
+  }
+  const csp = contentSecurityPolicy({ scripts, styles, apiOrigin, rpcOrigin });
   pages.push({ path, csp });
   for (const r of rewrites.filter((x) => x.to === path)) pages.push({ path: r.from, csp });
 }
@@ -60,7 +66,8 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-if (!fallbackCsp) throw new Error("out/404.html is missing");
+if (shared.files !== 2) throw new Error("out/index.html or out/404.html is missing");
+const fallbackCsp = contentSecurityPolicy({ ...shared, apiOrigin, rpcOrigin });
 writeFileSync(join(out, "_headers"), headersFile({ fallbackCsp, pages }));
 
 // The shell: scripts, styles, and the Latin subsets of the fonts (other subsets load when a page needs them).

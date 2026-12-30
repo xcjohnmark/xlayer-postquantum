@@ -1,0 +1,14 @@
+# The site and wallet: a Cloudflare Worker that only serves the static files in apps/web/out. Cloudflare builds and
+# deploys it on every push to main. Headers and rewrites come from _headers and _redirects in that folder.
+# The relayer is a separate Worker (apps/api/wrangler.toml).
+name = "pouch"
+compatibility_date = "2026-08-15"
+# Each deploy connects the domain, replacing any other DNS record for the bare name. There is no workers.dev copy:
+# passkeys belong to the domain they were made on.
+routes = [{ pattern = "usepouch.xyz", custom_domain = true }]
+workers_dev = false
+preview_urls = false
+
+[assets]
+directory = "apps/web/out"
+not_found_handling = "404-page"
