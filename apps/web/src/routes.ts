@@ -76,6 +76,7 @@ export const SCREENS = [
   { path: "/settings/help", title: "Help and support", section: "settings", parent: "/settings", session: false },
   { path: "/settings/about", title: "About", section: "settings", parent: "/settings", session: false },
   { path: "/settings/delete", title: "Delete my data", section: "settings", parent: "/settings", session: true },
+  { path: "/numbers", title: "Numbers", section: "public", session: false },
   { path: "/offline", title: "Offline", section: "public", session: false },
 ] as const satisfies readonly Screen[];
 

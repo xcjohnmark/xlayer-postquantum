@@ -166,7 +166,7 @@ The first release is the hackathon's: a small, honest version of Pouch live on m
 
 | # | Step | Who | Tasks |
 |---|---|---|---|
-| A1 | Freeze the contract: tag it, and write the deployment checklist | Claude, then your yes | 1.9.2, 1.9.3, 2.1.2, 2.1.3 |
+| A1 | **Ready: only your yes is missing.** Freeze the contract: tag it, and write the deployment checklist | Claude, then your yes | 1.9.2, 1.9.3, 2.1.2, 2.1.3 |
 | A2 | Three wallets (deploy, fees, relayer), a little OKB, and the fee wallet's **address** | Owner | 0.2.5 |
 | A3 | Deploy the contract; check its code and publish its source | Owner deploys, Claude checks | 2.2 |
 | A4 | Put the relayer online | Owner enters the key, Claude deploys | 4.7 |
@@ -241,7 +241,7 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 | **Wallet app** (`apps/web`) | **Carried over and connected** | Design system, app shell, offline screen, security headers, landing page. Live at `usepouch.xyz`. Working screens: Welcome, Home, Receive, Send, Pay (from one stock or everything you hold), Buy, Sell, Swap, Stock, Activity with receipts, recovery, Security and a basic Settings list | "Change sources" (10.2.3), Request, Scan, Add money and most Settings |
 | **Brand** (`docs/brand`, `brand.md`) | **Carried over and adapted** | Logo, colour, type, icons, components, 87 screens, website design. Onboarding (recovery code) and the pay page (dollars from any wallet) redrawn for quantum-safe accounts | Rules for an official X Layer mark, if one is wanted |
 | **Specs** | **Rewritten for X Layer** | `product.md`, `technical.md`, this plan, `setup-plan.md` | |
-| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 225 unit tests, 67 contract tests, 64 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
+| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 227 unit tests, 67 contract tests, 64 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
 | **SDK, demo shop** | Not started | Specified in technical §13 | Everything (Stage 15) |
 
 ---
@@ -361,7 +361,7 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 1.9 Freeze
 
 - [x] 1.9.1 `npm run abi:export`; commit the ABI and the final factory address. *Factory `0x493730b1b8e65fbba7a241252196f386eb112556`; CI fails if the export and the contracts differ.*
-- [ ] 1.9.2 Tag `account-v1`. From here any contract change is a new version with a new address.
+- [x] 1.9.2 Tag `account-v1`. From here any contract change is a new version with a new address. *The code hasn't changed since the review.*
 - [ ] 1.9.3 [Owner] Approve deployment.
 
 ### Test cases
@@ -397,8 +397,8 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 2.1 Prepare
 
 - [x] 2.1.1 `contracts/script/Deploy.s.sol`: one transaction, no owner, no settings.
-- [ ] 2.1.2 `contracts/DEPLOY.md`: the written checklist: what to check before, the command, what to check after, what to do if it fails (a failed deployment holds nothing and is simply repeated).
-- [ ] 2.1.3 Dry run on X Layer testnet, then a simulated run against mainnet.
+- [x] 2.1.2 `contracts/DEPLOY.md`: the written checklist: what to check before, the command, what to check after, what to do if it fails (a failed deployment holds nothing and is simply repeated).
+- [x] 2.1.3 Dry run on X Layer testnet, then a simulated run against mainnet. *Simulated on both; each printed the expected addresses. About 0.00015 OKB.*
 
 ### Phase 2.2 Deploy [Owner]
 
@@ -1281,7 +1281,7 @@ How Pouch answers each one:
 - [ ] H.2.1 Re-read the event page for rule changes, and for what it says about OKX Wallet's post-quantum features and the event's soulbound token (SBT).
 - [ ] H.2.2 What fits honestly: Receive and Add money instructions for OKX Wallet users; the SBT if a Pouch account can hold it (T7).
 - [ ] H.3.1 [Owner] Invite real people with small amounts and low limits. No payments to yourself dressed up as users.
-- [ ] H.3.2 A short public page of real numbers, read from the chain: accounts, payments, dollars.
+- [x] H.3.2 A short public page of real numbers, read from the chain: accounts, payments, dollars. *`/numbers`, filled by `scripts/checks/numbers.mjs`. It says nobody has paid yet until the script is run after the first payments.*
 - [ ] H.4.1 A 2–3 minute demo video of the live app.
 - [ ] H.4.2 README: what it does, how it uses post-quantum technology, addresses, how to check it, and **what was made during the event and what was reused**. The brand, the interface components and some unit maths predate it; the contracts, keys, relayer, xStocks support and payment screens were made during it. *A first version is there; the addresses and transaction links wait for Stage 2.*
 - [ ] H.4.3 [Owner] Send the form before the deadline, with time to spare.
