@@ -1174,7 +1174,7 @@ See §15.
 - The message carries only the kind of event and its ID. The words come from the service worker, and never include an amount, a name or an address, because a lock screen is public.
 - Turning notices on needs a session of that same account (§14.2). The server keeps the browser's push address and two switches (money in; money out or traded) in `push_subscription`, at most 10 devices an account, and posts only to the known push services. Signing out ends the device's subscription. **Security notices have no switch.**
 - Sent by the one-minute job from new `activity` rows, security first: **a recovery was started** or stopped, keys changed, then money in and out. `activity.pushed_at` marks what was sent; what failed is tried again by the next runs until its block is final (about 20 minutes), so no queue is needed. At most 30 messages a run, because the free plan allows 50 outbound requests.
-- Without the VAPID pair the app says notices aren't available yet. Not built: notices about dividends and splits, and the sender's note in the in-app list.
+- Without the VAPID pair the app says notices aren't available yet. The in-app list is the account's own history from X Layer, showing money received and security events, so it works without the server and without permission for push. Not built: notices about dividends and splits, and the sender's note.
 
 ### 12.11 Scheduled jobs (Cron Triggers, max 5 on the free plan)
 

@@ -1065,16 +1065,16 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 13.1.1 **First version from the chain:** past balances and counters show where something happened, then the events there say what. Receipts and "Show older" included. No server needed.
 - [x] 13.1.4 Show conversions: one line for a swap or a payment from several stocks, from its `Converted` events.
-- [ ] 13.1.2 Full history, filters and search from the indexer. *The full history is served by `GET /v1/activity`. Left: use it in the app, with filters and search.*
+- [ ] 13.1.2 Full history, filters and search from the indexer. *The full history is served by `GET /v1/activity`. Built in the app: filters and search over what is loaded. Left: read the server's copy, so old activity loads faster.*
 - [x] 13.1.3 Only listed assets and Pouch payments appear, so spam and look-alike transfers can't.
 
 ### Phase 13.2 Receipts
 
-- [ ] 13.2.1 What was sold and at what price, the reference price and its time, the fee, the OKLink transaction. Share as an image without balances. *Built: what was sold or bought, the price, the fee and the link. Left: the reference price with its time, and sharing.*
+- [ ] 13.2.1 What was sold and at what price, the reference price and its time, the fee, the OKLink transaction. Share as an image without balances. *Built: what was sold or bought, the price, the fee and the link. Also built: sharing as an image, with addresses instead of saved names. Left: the reference price with its time.*
 
 ### Phase 13.3 Notifications
 
-- [ ] 13.3.1 Push after a tap; a list in the app; a switch per kind, except security notices. *Built: push and the switches. Left: the list in the app.*
+- [x] 13.3.1 Push after a tap; a list in the app; a switch per kind, except security notices. *Done: push and the switches in Settings, and the list behind the bell on Home.*
 
 ### Phase 13.4 Settings
 
@@ -1089,7 +1089,7 @@ Step by step in setup-plan Phases 0–2.
 |---|---|---|
 | TC13.1 | A zero-value transfer from a look-alike address | Not in Activity |
 | TC13.2 | A payment that failed | Shown as failed, with "nothing moved" |
-| TC13.3 | A shared receipt | No balance anywhere |
+| TC13.3 | A shared receipt | **Built.** No balance anywhere |
 | TC13.4 | Replace both keys | The old key and the old code no longer work |
 | TC13.5 | Own daily limit $100, a $150 payment | `LIMIT_REACHED` |
 

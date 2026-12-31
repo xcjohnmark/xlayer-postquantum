@@ -12,11 +12,26 @@ import {
   WAD,
 } from "@app/shared";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
-import { iconBuy, iconPay, iconReceive, iconSafe, iconSell, iconSend, iconSwap } from "../icons/generated";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  iconBuy,
+  iconNotifications,
+  iconPay,
+  iconReceive,
+  iconSafe,
+  iconSell,
+  iconSend,
+  iconShare,
+  iconSwap,
+} from "../icons/generated";
 import { addressParts, displayTicker } from "../lib/display";
+import { type Filter, matches, NOTABLE } from "../lib/find";
 import { useAccount, useActivity, useLive } from "../lib/queries";
+import { savedPeople } from "../lib/saved";
+import { shareReceipt } from "../lib/shareReceipt";
+import { Segmented } from "./AmountEntry";
 import { Button } from "./Button";
+import { Field } from "./Field";
 import { Icon } from "./Icon";
 import type { KeyValue } from "./PasskeySheet";
 import { Receipt } from "./Receipt";
@@ -60,16 +75,17 @@ export function amountText(i: ActivityItem, raw = i.amount, full = false, token 
   return shares(token, raw, i, full ? 6 : 4);
 }
 
-export function describe(i: ActivityItem): { title: string; detail: string; amount: string } {
+/** `name` is what this device calls the other person. */
+export function describe(i: ActivityItem, name = short(i.other)): { title: string; detail: string; amount: string } {
   switch (i.kind) {
     case "paid":
       return {
-        title: `Paid ${short(i.other)}`,
+        title: `Paid ${name}`,
         detail: i.sold ? `Sold ${soldText(i)}` : "From your cash",
         amount: `−${amountText(i)}`,
       };
     case "sent":
-      return { title: `Sent to ${short(i.other)}`, detail: "Stock", amount: `−${amountText(i)}` };
+      return { title: `Sent to ${name}`, detail: "Stock", amount: `−${amountText(i)}` };
     case "sold":
       return { title: `Sold ${soldText(i)}`, detail: "Added to your cash", amount: `+${amountText(i)}` };
     case "swapped":
@@ -84,7 +100,7 @@ export function describe(i: ActivityItem): { title: string; detail: string; amou
       return { title: `Changed the form of ${amountText(i)}`, detail: "Still yours", amount: "" };
     case "received":
       return {
-        title: `Received from ${short(i.other)}`,
+        title: `Received from ${name}`,
         detail: i.token && CASH_NAMES[i.token] ? "Cash" : "Stock",
         amount: `+${amountText(i)}`,
       };
@@ -128,7 +144,24 @@ export function byDay(items: readonly ActivityItem[], now: Date): { day: string;
   return out;
 }
 
-export function ActivityScreen() {
+const FILTERS: readonly { value: Filter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "in", label: "In" },
+  { value: "out", label: "Out" },
+  { value: "trades", label: "Trades" },
+];
+
+export const ActivityScreen = () => <Feed path="/activity" />;
+/** The same history, with only what the person didn't do themselves (product.md §5.6). */
+export const NotificationsScreen = () => <Feed path="/notifications" />;
+
+function Feed({ path }: { path: "/activity" | "/notifications" }) {
+  const notices = path === "/notifications";
+  const [filter, setFilter] = useState<Filter>("all");
+  const [search, setSearch] = useState("");
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => setNames(new Map(savedPeople().map((p) => [p.address.toLowerCase(), p.name]))), []);
+  const nameOf = (i: ActivityItem) => (i.other ? names.get(i.other.toLowerCase()) : undefined);
   const account = useAccount();
   const live = useLive();
   const { feed, older } = useActivity(live.data ? account?.address : undefined);
@@ -137,25 +170,57 @@ export function ActivityScreen() {
   if (account === null) body = <NoAccount />;
   else if (account && !live.data) body = <NotLive checking={live.isPending} failed={!!live.error} />;
   else if (feed.data) {
+    const all = notices ? feed.data.items.filter((i) => NOTABLE.includes(i.kind)) : feed.data.items;
+    const shown = all.filter((i) => {
+      const d = describe(i, nameOf(i));
+      return matches(i, `${d.title} ${d.detail} ${d.amount}`, filter, search);
+    });
+    const narrowed = filter !== "all" || !!search.trim();
     body = (
       <>
+        {notices ? (
+          <Link className="btn btn-block" href="/settings/notifications">
+            <Icon icon={iconNotifications} />
+            Notices on this device
+          </Link>
+        ) : all.length ? (
+          <>
+            <Segmented label="Show" value={filter} onValue={setFilter} options={FILTERS} />
+            <Field
+              label="Search"
+              type="search"
+              value={search}
+              autoComplete="off"
+              onChange={(e) => setSearch(e.target.value)}
+              hint="A name, a stock, an amount or an address"
+            />
+          </>
+        ) : null}
         {feed.error ? (
           <ErrorNote text="We can't check for new activity right now. This list may be out of date." />
         ) : null}
-        {feed.data.items.length ? (
-          byDay(feed.data.items, new Date()).map((g) => (
+        {shown.length ? (
+          byDay(shown, new Date()).map((g) => (
             <section key={g.day} className="card" aria-label={g.day}>
               <div className="card-head">
                 <h2 className="day">{g.day}</h2>
               </div>
               {g.items.map((i) => (
-                <Row key={i.id} item={i} onOpen={() => setOpen(i)} />
+                <Row key={i.id} item={i} name={nameOf(i)} onOpen={() => setOpen(i)} />
               ))}
             </section>
           ))
+        ) : narrowed ? (
+          <p className="muted">
+            Nothing here matches{feed.data.more ? " so far. Older activity isn't loaded yet." : "."}
+          </p>
         ) : (
           <section className="card card-pad empty">
-            <p>Nothing yet. Money you receive, pay or send shows here.</p>
+            <p>
+              {notices
+                ? "Nothing yet. Money you receive and changes to your account's security show here."
+                : "Nothing yet. Money you receive, pay or send shows here."}
+            </p>
             <Link className="btn btn-primary btn-lg" href="/receive">
               Receive money
             </Link>
@@ -181,14 +246,14 @@ export function ActivityScreen() {
   } else if (account) body = <p className="muted">Reading your history from X Layer…</p>;
   return (
     <>
-      <ScreenCap path="/activity" />
+      <ScreenCap path={path} />
       <div className="content">
         <div className="content-in">
           <div className="flow stack-panels">{body}</div>
         </div>
       </div>
       <Sheet open={!!open} onClose={() => setOpen(undefined)} label="Receipt">
-        {open ? <ItemReceipt item={open} /> : null}
+        {open ? <ItemReceipt item={open} name={nameOf(open)} /> : null}
         <Button variant="ghost" block onClick={() => setOpen(undefined)}>
           Close
         </Button>
@@ -197,8 +262,8 @@ export function ActivityScreen() {
   );
 }
 
-function Row({ item, onOpen }: { item: ActivityItem; onOpen: () => void }) {
-  const d = describe(item);
+function Row({ item, name, onOpen }: { item: ActivityItem; name: string | undefined; onOpen: () => void }) {
+  const d = describe(item, name);
   return (
     <button type="button" className="row row-press" onClick={onOpen}>
       <span className="tk">
@@ -249,16 +314,42 @@ export function receiptRows(i: ActivityItem): KeyValue[] {
   return rows;
 }
 
-function ItemReceipt({ item }: { item: ActivityItem }) {
-  const d = describe(item);
+/** The receipt in words, for a picture that others will see: addresses, never the names saved on this device. */
+export function sharedReceipt(i: ActivityItem) {
+  const d = describe(i);
+  const lines = receiptRows(i).map((r) => ({
+    label: r.label,
+    value: typeof r.value === "string" ? r.value : short(i.other),
+  }));
+  return { title: d.title, amount: d.amount.replace(/^[+−]/, ""), lines, txHash: i.txHash };
+}
+
+function ItemReceipt({ item, name }: { item: ActivityItem; name: string | undefined }) {
+  const d = describe(item, name);
+  const [failed, setFailed] = useState(false);
   return (
-    <Receipt
-      who={item.other ?? "Pouch"}
-      headline={d.title}
-      amount={d.amount ? <span className="h2">{d.amount}</span> : null}
-      status={<ConfirmedChip />}
-      rows={receiptRows(item)}
-      txHash={item.txHash}
-    />
+    <>
+      <Receipt
+        who={name ?? item.other ?? "Pouch"}
+        headline={d.title}
+        amount={d.amount ? <span className="h2">{d.amount}</span> : null}
+        status={<ConfirmedChip />}
+        rows={receiptRows(item)}
+        txHash={item.txHash}
+      />
+      {d.amount ? (
+        <Button
+          block
+          icon={iconShare}
+          onClick={() => {
+            setFailed(false);
+            shareReceipt(sharedReceipt(item)).catch(() => setFailed(true));
+          }}
+        >
+          Share receipt
+        </Button>
+      ) : null}
+      {failed ? <ErrorNote text="This browser couldn't make the picture. Share the OKLink page instead." /> : null}
+    </>
   );
 }

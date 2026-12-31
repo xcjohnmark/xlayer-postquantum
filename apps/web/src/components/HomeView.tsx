@@ -1,7 +1,7 @@
 import { formatShares, formatUsd, stockByToken } from "@app/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { iconScan } from "../icons/generated";
+import { iconNotifications, iconScan } from "../icons/generated";
 import { displayTicker } from "../lib/display";
 import type { MarketNow } from "../lib/market";
 import { Cap } from "./Cap";
@@ -61,6 +61,9 @@ export function HomeView({
         <div className="top">
           <MarketChip {...(market ? { market } : {})} />
           <span className="me">
+            <Link className="btn btn-icon" href="/notifications" aria-label="Notifications">
+              <Icon icon={iconNotifications} />
+            </Link>
             <Link className="btn btn-icon" href="/scan" aria-label="Scan a code">
               <Icon icon={iconScan} />
             </Link>
