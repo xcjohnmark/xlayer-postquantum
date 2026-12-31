@@ -1,7 +1,7 @@
-import { Placeholder } from "../../../components/Placeholder";
+import { HelpScreen } from "../../../components/HelpScreen";
 
 export const metadata = { title: "Help and support" };
 
 export default function Page() {
-  return <Placeholder path="/settings/help" />;
+  return <HelpScreen />;
 }

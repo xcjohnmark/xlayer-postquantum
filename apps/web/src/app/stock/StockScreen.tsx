@@ -4,6 +4,7 @@ import { STOCKS } from "@app/shared";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Cap } from "../../components/Cap";
+import { OneStock } from "../../components/HoldingsScreen";
 import { Icon } from "../../components/Icon";
 import { iconBack } from "../../icons/generated";
 import { displayTicker } from "../../lib/display";
@@ -32,6 +33,9 @@ export function StockScreen() {
       {stock ? (
         <div className="content">
           <div className="content-in">
+            <div className="flow stack-panels">
+              <OneStock token={stock.token} />
+            </div>
             <nav className="flow stack-panels" aria-label={`Use your ${displayTicker(stock.ticker)}`}>
               <Link className="btn btn-primary btn-block" href="/pay">
                 Pay with it

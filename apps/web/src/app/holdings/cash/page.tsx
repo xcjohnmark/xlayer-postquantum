@@ -1,7 +1,7 @@
-import { Placeholder } from "../../../components/Placeholder";
+import { CashScreen } from "../../../components/HoldingsScreen";
 
 export const metadata = { title: "Cash" };
 
 export default function Page() {
-  return <Placeholder path="/holdings/cash" />;
+  return <CashScreen />;
 }

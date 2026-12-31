@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { iconActivity, iconGlobe, iconInfo, iconNext, iconReceive, iconSafe } from "../icons/generated";
+import {
+  iconActivity,
+  iconGlobe,
+  iconHelp,
+  iconInfo,
+  iconNext,
+  iconPerson,
+  iconReceive,
+  iconSafe,
+} from "../icons/generated";
 import { useAccount } from "../lib/queries";
 import { Icon } from "./Icon";
 import { SignOut } from "./LeaveScreen";
@@ -15,8 +24,10 @@ const LINKS = [
   { href: "/settings/security", title: "Security", detail: "Your key and recovery code", icon: iconSafe },
   { href: "/receive", title: "Receive", detail: "Your address and QR code", icon: iconReceive },
   { href: "/activity", title: "Activity", detail: "Money in and out", icon: iconActivity },
+  { href: "/settings/saved", title: "Saved addresses", detail: "Names for the people you pay", icon: iconPerson },
   { href: "/settings/country", title: "Country and disclosures", detail: "What a stock token is", icon: iconGlobe },
   { href: "/settings/about", title: "Quantum-safe", detail: "What it protects, and what it doesn't", icon: iconInfo },
+  { href: "/settings/help", title: "Help", detail: "When something goes wrong", icon: iconHelp },
 ] as const;
 
 export function SettingsScreen() {

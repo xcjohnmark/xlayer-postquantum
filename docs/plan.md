@@ -241,7 +241,7 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 | **Wallet app** (`apps/web`) | **Carried over and connected** | Design system, app shell, offline screen, security headers, landing page. Live at `usepouch.xyz`. Working screens: Welcome, Home, Receive, Send, Pay (from one stock or everything you hold), Buy, Sell, Swap, Stock, Activity with receipts, recovery, Security and a basic Settings list | "Change sources" (10.2.3), Request, Scan, Add money and most Settings |
 | **Brand** (`docs/brand`, `brand.md`) | **Carried over and adapted** | Logo, colour, type, icons, components, 87 screens, website design. Onboarding (recovery code) and the pay page (dollars from any wallet) redrawn for quantum-safe accounts | Rules for an official X Layer mark, if one is wanted |
 | **Specs** | **Rewritten for X Layer** | `product.md`, `technical.md`, this plan, `setup-plan.md` | |
-| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 227 unit tests, 67 contract tests, 64 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
+| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 231 unit tests, 67 contract tests, 64 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
 | **SDK, demo shop** | Not started | Specified in technical §13 | Everything (Stage 15) |
 
 ---
@@ -1080,7 +1080,7 @@ Step by step in setup-plan Phases 0–2.
 
 - [ ] 13.4.1 Cash first, spending order, never spend, after hours, limits.
 - [ ] 13.4.2 **Security:** which key protects the account, check or replace the recovery code, replace both keys, recovery status.
-- [ ] 13.4.3 Saved addresses, display currency, country and disclosures, help.
+- [ ] 13.4.3 Saved addresses, display currency, country and disclosures, help. *Built: saved addresses on this device, with a warning about look-alikes; country and disclosures; help. Left: display currency.*
 - [x] 13.4.4 Sign out of this device (with a warning when a password account has no recovery code) and Delete my data. *Records of unsettled payments survive signing out, so nobody pays twice.*
 
 ### Test cases
@@ -1282,9 +1282,9 @@ How Pouch answers each one:
 - [ ] H.2.2 What fits honestly: Receive and Add money instructions for OKX Wallet users; the SBT if a Pouch account can hold it (T7).
 - [ ] H.3.1 [Owner] Invite real people with small amounts and low limits. No payments to yourself dressed up as users.
 - [x] H.3.2 A short public page of real numbers, read from the chain: accounts, payments, dollars. *`/numbers`, filled by `scripts/checks/numbers.mjs`. It says nobody has paid yet until the script is run after the first payments.*
-- [ ] H.4.1 A 2–3 minute demo video of the live app.
+- [ ] H.4.1 A 2–3 minute demo video of the live app. *The script is in `docs/submission.md`. It needs the live contract.*
 - [ ] H.4.2 README: what it does, how it uses post-quantum technology, addresses, how to check it, and **what was made during the event and what was reused**. The brand, the interface components and some unit maths predate it; the contracts, keys, relayer, xStocks support and payment screens were made during it. *A first version is there; the addresses and transaction links wait for Stage 2.*
-- [ ] H.4.3 [Owner] Send the form before the deadline, with time to spare.
+- [ ] H.4.3 [Owner] Send the form before the deadline, with time to spare. *The text is drafted in `docs/submission.md`; its blanks wait for the deployment.*
 
 ---
 

@@ -1,7 +1,7 @@
 import { formatShares, formatUsd, stockByToken } from "@app/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { iconNotifications, iconScan } from "../icons/generated";
+import { iconScan } from "../icons/generated";
 import { displayTicker } from "../lib/display";
 import type { MarketNow } from "../lib/market";
 import { Cap } from "./Cap";
@@ -42,7 +42,7 @@ export function holdingLine(token: string, shares: ReactNode): ReactNode {
   );
 }
 
-/** Home (brand.md §10.2): the cap holds the market chip, Scan, notifications, Spendable and the four tiles. */
+/** Home (brand.md §10.2): the cap holds the market chip, Scan, Spendable and the four tiles. */
 export function HomeView({
   data,
   market,
@@ -63,9 +63,6 @@ export function HomeView({
           <span className="me">
             <Link className="btn btn-icon" href="/scan" aria-label="Scan a code">
               <Icon icon={iconScan} />
-            </Link>
-            <Link className="btn btn-icon" href="/notifications" aria-label="Notifications">
-              <Icon icon={iconNotifications} />
             </Link>
           </span>
         </div>

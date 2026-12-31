@@ -8,6 +8,7 @@ import {
   CASH,
   canReceive,
   checkAddress,
+  findLookalike,
   formatShares,
   formatUnits,
   formatUsd,
@@ -26,6 +27,7 @@ import { displayTicker } from "../lib/display";
 import { useAccount, useAssets, useLive } from "../lib/queries";
 import { prepareFromSeveral, preparePayment, prepareSale } from "../lib/relay";
 import { forRequest, reportPaid, stillOpen } from "../lib/requests";
+import { MAX_NAME, savedPeople, savePerson } from "../lib/saved";
 import { useMarket } from "../lib/useMarket";
 import type { StoredAccount } from "../lib/vault";
 import { AfterHoursConsent } from "./AfterHoursConsent";
@@ -147,6 +149,83 @@ export function PayRequest({ account, ...asked }: { account: StoredAccount } & A
     </section>
   );
 }
+/** Who to pay: someone saved, or an address. Warns when it only looks like someone saved (product.md §10.5.3). */
+function PersonField({ to, onTo, error }: { to: string; onTo: (to: string) => void; error: string | undefined }) {
+  const [people] = useState(savedPeople);
+  const checked = checkAddress(to);
+  const known = checked.ok ? people.find((p) => p.address === checked.address) : undefined;
+  const twin = checked.ok
+    ? findLookalike(
+        checked.address,
+        people.map((p) => p.address),
+      )
+    : undefined;
+  const mimics = people.find((p) => p.address === twin);
+  return (
+    <>
+      {people.length ? (
+        <div className="field">
+          <label htmlFor="send-person">Pay someone you saved</label>
+          <div className="input">
+            <select id="send-person" value={known?.address ?? ""} onChange={(e) => onTo(e.target.value)}>
+              <option value="">Someone else</option>
+              {people.map((p) => (
+                <option key={p.address} value={p.address}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      ) : null}
+      <Field
+        label="To"
+        placeholder="0x…"
+        autoComplete="off"
+        spellCheck={false}
+        value={to}
+        onChange={(e) => onTo(e.target.value)}
+        error={error}
+      />
+      {mimics ? (
+        <ErrorNote
+          text={`Stop and check. This address starts and ends like ${mimics.name}'s, but it's a different one. Thieves make addresses like this.`}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** Offered once a payment is confirmed, so the next one needs no copying. */
+function SaveThem({ address }: { address: Addr }) {
+  const [name, setName] = useState("");
+  const [people, setPeople] = useState(savedPeople);
+  const known = people.find((p) => p.address === address);
+  if (known) return <p className="muted">Saved as {known.name}</p>;
+  return (
+    <form
+      className="stack-panels"
+      onSubmit={(e) => {
+        e.preventDefault();
+        savePerson(address, name);
+        setPeople(savedPeople());
+      }}
+    >
+      <Field
+        label="Save this person for next time"
+        placeholder="Their name"
+        value={name}
+        maxLength={MAX_NAME}
+        autoComplete="off"
+        onChange={(e) => setName(e.target.value)}
+      />
+      <Button type="submit" block disabled={!name.trim()}>
+        Save
+      </Button>
+    </form>
+  );
+}
+
 interface Asked {
   id: Hex;
   request: PaymentRequest;
@@ -222,13 +301,16 @@ function SendForm({
 
   if (flow.sent) {
     return (
-      <SentView
-        sent={flow.sent}
-        self={account.address}
-        again={COPY[path].again}
-        assets={held}
-        {...(asked ? {} : { onAgain: () => flow.setSent(undefined) })}
-      />
+      <>
+        <SentView
+          sent={flow.sent}
+          self={account.address}
+          again={COPY[path].again}
+          assets={held}
+          {...(asked ? {} : { onAgain: () => flow.setSent(undefined) })}
+        />
+        {flow.sent.state === "paid" && target && target !== account.address ? <SaveThem address={target} /> : null}
+      </>
     );
   }
 
@@ -258,17 +340,7 @@ function SendForm({
           </select>
         </div>
       </div>
-      {path === "/sell" || asked ? null : (
-        <Field
-          label="To"
-          placeholder="0x…"
-          autoComplete="off"
-          spellCheck={false}
-          value={to}
-          onChange={(e) => setTo(e.target.value)}
-          error={toError}
-        />
-      )}
+      {path === "/sell" || asked ? null : <PersonField to={to} onTo={setTo} error={toError} />}
       {fixed === undefined ? (
         <AmountEntry
           input={amount}
