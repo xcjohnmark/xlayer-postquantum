@@ -108,6 +108,7 @@ Done: the repository, the shared library, the contracts, the relayer, the app an
    ```
 
 4. With your yes, I deploy and connect `api.usepouch.xyz`.
+   Then set the repository variable `API_LIVE` to `1` on GitHub (Settings, Secrets and variables, Actions, Variables). It starts the hourly health check, and GitHub emails you if the relayer's OKB runs low.
 5. Later, as the database, webhooks and push arrive (plan Stages 4–7), I'll list each new secret here with its command.
 
 **You see:** `https://api.usepouch.xyz/v1/relay` answering that payments are on.

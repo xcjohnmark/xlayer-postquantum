@@ -10,11 +10,13 @@ import {
   hashStartRecovery,
   isTrade,
   keyHash,
+  NOT_OFFERED,
   overLimit,
   PouchApiError,
   type PqKey,
   pouchFee,
   quantumAccountAbi,
+  RESTRICTED_COUNTRIES,
   type Reader,
   type RelayConversion,
   RelayInfoSchema,
@@ -39,6 +41,7 @@ import { bytesToHex, type Hex, parseEventLogs } from "viem";
 import { API_URL, FEE_TO } from "./api";
 import { type Asset, client, type KeyState, readKeys, readNonce, readRate } from "./chain";
 import { inOrder, planPayment, planSwap, type Quote } from "./convert";
+import { loadTerms } from "./device";
 import { displayTicker } from "./display";
 import { type Order, terms } from "./order";
 import { quoteSale, SaleRefused } from "./sale";
@@ -107,6 +110,9 @@ export const tradableNow = (s: Pick<StockConfig, "feed">, nowMs = Date.now()) =>
   return !!s.feed || (session.open && session.kind === "regular");
 };
 function checkTradable(tokens: readonly Address[]): void {
+  if (RESTRICTED_COUNTRIES.has(loadTerms()?.country ?? "")) {
+    throw new PouchApiError("REGION_NOT_SUPPORTED", NOT_OFFERED, 0);
+  }
   const waits = tokens.map(stockByToken).find((s) => s && !tradableNow(s));
   if (waits) {
     const text = `${displayTicker(waits.ticker)} can only be traded while the US market is open.`;
@@ -184,7 +190,9 @@ export async function prepareFromSeveral(
   amount: bigint,
 ): Promise<Order> {
   refuse(overLimit(amount));
-  if (holdings.length === 1) checkTradable(stocksOf(holdings));
+  const stocks = stocksOf(holdings);
+  // With several, one that can't be traded now is simply left out below. The country counts either way.
+  if (stocks.length) checkTradable(holdings.length === 1 ? stocks : []);
   // One that can't be traded now is left out: the others may be enough.
   const sources = inOrder(holdings).filter((a) => {
     const s = a.stock && stockByToken(a.stock);

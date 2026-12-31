@@ -1,7 +1,9 @@
 "use client";
 
+import { STOCKS } from "@app/shared";
 import Link from "next/link";
 import { getAddress } from "viem";
+import { displayTicker } from "../lib/display";
 import { useAccount, useLive } from "../lib/queries";
 import { CopyButton } from "./CopyButton";
 import { QrCode } from "./QrCode";
@@ -26,8 +28,8 @@ export function ReceiveScreen() {
                 </section>
                 <CopyButton text={getAddress(account.address)} label="Copy address" />
                 <p className="muted">
-                  Only send on the X Layer network: USDG, USDC, USDT0, or the xStocks Pouch lists (Apple, Meta,
-                  Microsoft, S&P 500, Tesla).
+                  Only send on the X Layer network: USDG, USDC, USDT0, or these xStocks:{" "}
+                  {STOCKS.map((s) => displayTicker(s.ticker)).join(", ")}.
                 </p>
               </>
             ) : null}

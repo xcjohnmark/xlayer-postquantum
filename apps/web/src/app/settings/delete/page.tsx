@@ -1,7 +1,7 @@
-import { Placeholder } from "../../../components/Placeholder";
+import { DeleteScreen } from "../../../components/LeaveScreen";
 
 export const metadata = { title: "Delete my data" };
 
 export default function Page() {
-  return <Placeholder path="/settings/delete" />;
+  return <DeleteScreen />;
 }

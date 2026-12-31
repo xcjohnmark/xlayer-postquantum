@@ -251,6 +251,38 @@ describe("relayer", () => {
     expect(asked).not.toContain("eth_sendRawTransaction");
   });
 
+  it("doesn't trade for people where xStocks aren't offered, but still lets them move money", async () => {
+    const asked = node({});
+    const from = async (country: string, route: string, payload: string) => {
+      const headers = { "cf-ipcountry": country };
+      const request = new Request(`https://api.example/v1/relay/${route}`, { method: "POST", body: payload, headers });
+      const res = await worker.fetch(request, env);
+      return ((await res.json()) as { error?: { code: string } }).error?.code;
+    };
+    for (const country of ["US", "PR", "GB", "CA", "AU", "KP"]) {
+      expect(await from(country, "sell", toWire(saleBody()))).toBe("REGION_NOT_SUPPORTED");
+      expect(await from(country, "convert", "{}")).toBe("REGION_NOT_SUPPORTED");
+    }
+    expect(asked).toEqual([]);
+    expect(await from("US", "pay", "{}")).toBe("BAD_REQUEST");
+    expect(await from("NG", "sell", "{}")).toBe("BAD_REQUEST");
+  });
+
+  it("says when it needs attention, without saying how much it holds", async () => {
+    const now = Math.floor(Date.now() / 1_000);
+    const block = (age: number) => ({ number: "0x64", timestamp: `0x${(now - age).toString(16)}`, transactions: [] });
+    const ask = async (balance: string, age = 0, code = CODE) => {
+      node({ eth_getBalance: balance, eth_getBlockByNumber: block(age), eth_getCode: code });
+      const res = await worker.fetch(new Request("https://api.example/v1/health"), env);
+      return { status: res.status, ...((await res.json()) as object) };
+    };
+    const fine = { status: 200, ok: true, relayer: "enough", xlayer: "running", contract: "live", feeTo: FEE_TO };
+    expect(await ask("0x38d7ea4c68000")).toEqual(fine);
+    expect(await ask("0x38d7ea4c67fff")).toMatchObject({ status: 503, ok: false, relayer: "low" });
+    expect(await ask("0x38d7ea4c68000", 120)).toMatchObject({ status: 503, xlayer: "behind" });
+    expect(await ask("0x38d7ea4c68000", 0, "0x" as typeof CODE)).toMatchObject({ status: 503, contract: "missing" });
+  });
+
   it("refuses more than $250 at once, whoever asks", async () => {
     const asked = node({});
     const over = { amount: 250_000_001n, fee: 1_250_001n };

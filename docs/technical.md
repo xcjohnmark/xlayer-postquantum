@@ -1127,7 +1127,7 @@ const types = {
 | Check | How | When |
 |---|---|---|
 | Country / age | Self-attestation at onboarding + IP geolocation (country only, not stored beyond the decision) | Onboarding; every quote (IP) |
-| Excluded countries | Geo-IP + attestation: US, UK, Canada, Australia and sanctioned countries | Every quote (`REGION_NOT_SUPPORTED`) |
+| Excluded countries | Geo-IP + attestation: US and its territories, UK, Canada, Australia and sanctioned countries (`packages/shared/src/region.ts`). They can't buy, sell or convert; plain payments and recovery stay open, so no money is locked in | Every sale and conversion (`REGION_NOT_SUPPORTED`) |
 | Sanctions | The issuer's onchain list (`isSanctioned(address)`), **plus** a screening provider (T9), cached 24 h | Payer and recipient on every quote; saved addresses |
 | Token list integrity | Daily job: compare the issuer's list with ours; for every token re-run the checks in §5.7. A difference opens a review, never an automatic change | Daily |
 | Recipient check | Zero, the account itself, factory, pool, token → block. Has code → must match a known wallet (a Pouch account, a Safe); unknown contracts need explicit confirmation | Every quote; saving an address |
@@ -1467,7 +1467,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 
 | Signal | Alert when |
 |---|---|
-| Relayer wallet | OKB below about 1,000 payments' worth; any transaction not included within a minute |
+| Relayer wallet | OKB below 0.001, about 100 payments' worth; any transaction not included within a minute. **Built:** `GET /v1/health` answers 503 when OKB is low, X Layer is behind or the contract is missing. It never says how much OKB is left. An hourly GitHub workflow asks it |
 | Relay results | A spike in refusals, by reason; any `BadSignature` from our own app |
 | Accounts | `RecoveryStarted` (notify that user) |
 | Feeds | A Tier 1 feed older than expected during a session; continuity check trip; a dollar more than 1% off |

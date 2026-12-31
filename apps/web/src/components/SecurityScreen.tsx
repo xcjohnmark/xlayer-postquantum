@@ -1,13 +1,13 @@
 "use client";
 
-import { PouchApiError } from "@app/shared";
+import { keyHash, PouchApiError, recoveryFromSeed } from "@app/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { KeyState } from "../lib/chain";
 import { useAccount, useKeys, useLive } from "../lib/queries";
 import { prepareRecoveryKey, replaceRecoveryKey } from "../lib/relay";
-import { newRecovery, type Recovery, type StoredAccount, unlock, VaultError } from "../lib/vault";
+import { newRecovery, parseRecoveryKit, type Recovery, type StoredAccount, unlock, VaultError } from "../lib/vault";
 import { when } from "./ActivityScreen";
 import { Button } from "./Button";
 import { Field } from "./Field";
@@ -174,6 +174,14 @@ function Security({ account }: { account: StoredAccount }) {
           <span>Done. Only your new recovery code works now.</span>
         </div>
       ) : null}
+      {account.method === "password" ? (
+        <div className="banner banner-warning">
+          <span>
+            Your key is only in this browser, so clearing its data removes it. Your recovery code is then the only way
+            back. If you didn't keep it, replace it now.
+          </span>
+        </div>
+      ) : null}
       {keys.error ? <ErrorNote text="We can't check your keys on X Layer right now." /> : null}
       <section className="card">
         <KeyValues
@@ -198,9 +206,74 @@ function Security({ account }: { account: StoredAccount }) {
           {alert === "recovering" ? "Stop it and get a new code" : "Replace recovery code"}
         </Button>
       )}
+      <PracticeCheck recoveryHash={keys.data?.recoveryHash ?? account.recoveryHash} />
       <Link className="btn btn-ghost btn-block" href="/onboarding/recovery">
         I lost my passkey or password
       </Link>
     </>
+  );
+}
+
+/** Whether what was saved holds this account's recovery code, or undefined while it isn't a whole code yet. */
+export function codeWorks(saved: string, recoveryHash: string): boolean | undefined {
+  const { seed } = parseRecoveryKit(saved);
+  if (!seed) return undefined;
+  const works = keyHash(recoveryFromSeed(seed).publicKey) === recoveryHash;
+  seed.fill(0);
+  return works;
+}
+
+/** Proves that the saved code is the right one, before it is ever needed. Nothing is signed or sent. */
+function PracticeCheck({ recoveryHash }: { recoveryHash: string }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState("");
+  const [works, setWorks] = useState<boolean>();
+  if (!open) {
+    return (
+      <Button block onClick={() => setOpen(true)}>
+        Check that my recovery code works
+      </Button>
+    );
+  }
+  const whole = !!parseRecoveryKit(saved).seed;
+  return (
+    <section className="card card-pad stack-panels">
+      <div className="field">
+        <label htmlFor={id}>Your saved recovery code</label>
+        <div className="input input-area">
+          <textarea
+            id={id}
+            rows={4}
+            autoComplete="off"
+            spellCheck={false}
+            value={saved}
+            onChange={(e) => {
+              setSaved(e.target.value);
+              setWorks(undefined);
+            }}
+          />
+        </div>
+        <p className="hint">This stays in this browser. Nothing is sent, and your code stays the same.</p>
+      </div>
+      {works === false ? (
+        <ErrorNote text="That code doesn't open this account. Look for a newer one, or replace it." />
+      ) : null}
+      {works ? (
+        <div className="banner" role="status">
+          <span>Your code works. Put it back somewhere private.</span>
+        </div>
+      ) : null}
+      <Button
+        block
+        disabled={!whole}
+        onClick={() => {
+          setWorks(codeWorks(saved, recoveryHash));
+          setSaved("");
+        }}
+      >
+        Check
+      </Button>
+    </section>
   );
 }

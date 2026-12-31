@@ -11,6 +11,7 @@ export * from "./ids";
 export * from "./market";
 export * from "./planner";
 export * from "./quantum";
+export * from "./region";
 export * from "./relay";
 export * from "./types";
 export * from "./units";

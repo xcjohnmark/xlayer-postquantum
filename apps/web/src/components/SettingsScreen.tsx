@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { iconActivity, iconNext, iconReceive, iconSafe } from "../icons/generated";
+import { iconActivity, iconGlobe, iconInfo, iconNext, iconReceive, iconSafe } from "../icons/generated";
 import { useAccount } from "../lib/queries";
 import { Icon } from "./Icon";
+import { SignOut } from "./LeaveScreen";
 import { NoAccount } from "./ReceiveScreen";
 import { Address } from "./Recipient";
 import { ScreenCap } from "./ScreenCap";
@@ -14,6 +15,8 @@ const LINKS = [
   { href: "/settings/security", title: "Security", detail: "Your key and recovery code", icon: iconSafe },
   { href: "/receive", title: "Receive", detail: "Your address and QR code", icon: iconReceive },
   { href: "/activity", title: "Activity", detail: "Money in and out", icon: iconActivity },
+  { href: "/settings/country", title: "Country and disclosures", detail: "What a stock token is", icon: iconGlobe },
+  { href: "/settings/about", title: "Quantum-safe", detail: "What it protects, and what it doesn't", icon: iconInfo },
 ] as const;
 
 export function SettingsScreen() {
@@ -47,6 +50,10 @@ export function SettingsScreen() {
                     </Link>
                   ))}
                 </section>
+                <SignOut account={account} />
+                <Link className="btn btn-ghost btn-block" href="/settings/delete">
+                  Delete my data
+                </Link>
               </>
             ) : null}
           </div>

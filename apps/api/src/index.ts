@@ -19,11 +19,13 @@ import {
   IMPLEMENTATION_ADDRESS,
   isTrade,
   MULTICALL3,
+  NOT_OFFERED,
   overLimit,
   parseUnits,
   pouchFee,
   quantumAccountAbi,
   quantumAccountFactoryAbi,
+  RESTRICTED_COUNTRIES,
   type Reader,
   type Reference,
   RelayConversionSchema,
@@ -146,6 +148,13 @@ function checkLimit(usdc: bigint | null): void {
   if (over) throw new Refused(over.code, over.message);
 }
 
+/** L4: Cloudflare names the caller's country. It is compared and forgotten; the address itself is never read. */
+function checkRegion(request: Request): void {
+  if (RESTRICTED_COUNTRIES.has(request.headers.get("cf-ipcountry") ?? "")) {
+    throw new Refused("REGION_NOT_SUPPORTED", NOT_OFFERED, 451);
+  }
+}
+
 interface Keys {
   signerHash: Hex;
   recoveryHash: Hex;
@@ -171,6 +180,7 @@ async function pay(request: Request, env: Env): Promise<Sent> {
 }
 
 async function sell(request: Request, env: Env): Promise<Sent> {
+  checkRegion(request);
   const { account, signerHash, recoveryHash, sale, publicKey, signature } = await body(RelaySaleSchema, request);
   const stock = STOCKS.find((s) => s.token === sale.stock);
   if (!stock || stock.pool !== sale.pool || CASH[stock.poolCash] !== sale.cash) {
@@ -213,6 +223,7 @@ async function reference(env: Env, s: StockConfig): Promise<Reference> {
 
 /** Swaps, payments from several sources, and spending plain xStocks. Every step is checked, the middle ones too. */
 async function convert(request: Request, env: Env): Promise<Sent> {
+  checkRegion(request);
   const {
     account: recovered,
     signerHash,
@@ -404,6 +415,33 @@ async function price(ticker: string): Promise<{ shareE8: string }> {
   return { shareE8: (await shareE8(ticker)).toString() };
 }
 
+/** About 100 payments' worth of network fees. Below it, someone has to top up the relayer. */
+const LOW_OKB = 1_000_000_000_000_000n;
+/** X Layer makes a block every second. */
+const STUCK_SEC = 60n;
+
+/** For a watcher that asks every hour (.github/workflows/health.yml). It says "low", never how much. */
+async function health(env: Env) {
+  const reader = createPublicClient({
+    chain: xlayer(env.RPC_URL),
+    transport: http(env.RPC_URL, { timeout: 10_000 }),
+  });
+  const { address } = privateKeyToAccount(env.RELAYER_PRIVATE_KEY as Hex);
+  const [balance, block, factory] = await Promise.all([
+    reader.getBalance({ address }),
+    reader.getBlock(),
+    reader.getCode({ address: FACTORY_ADDRESS }),
+  ]);
+  const age = BigInt(Math.floor(Date.now() / 1_000)) - block.timestamp; // r1-ok: a time, not money
+  const state = {
+    relayer: balance >= LOW_OKB ? "enough" : "low",
+    xlayer: age <= STUCK_SEC ? "running" : "behind",
+    contract: factory ? "live" : "missing",
+    feeTo: feeTo(env),
+  };
+  return { ok: state.relayer === "enough" && state.xlayer === "running" && state.contract === "live", ...state };
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const headers = {
@@ -418,6 +456,10 @@ export default {
     const { pathname } = new URL(request.url);
     try {
       if (request.method === "GET" && pathname === "/v1/relay") return reply({ ok: true, feeTo: feeTo(env) });
+      if (request.method === "GET" && pathname === "/v1/health") {
+        const state = await health(env).catch(() => ({ ok: false, xlayer: "unreachable" }));
+        return reply(state, state.ok ? 200 : 503);
+      }
       if (request.method === "GET" && pathname.startsWith("/v1/relay/price/")) {
         return reply(await price(pathname.slice("/v1/relay/price/".length)));
       }

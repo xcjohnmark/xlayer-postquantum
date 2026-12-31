@@ -236,6 +236,21 @@ dialog.sheet::backdrop {
   user-select: all;
 }
 
+/* Plain points and steps, in the order they are read. */
+.facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-inline-start: 1.25rem;
+
+  & li {
+    overflow-wrap: anywhere;
+  }
+}
+details[open] > summary {
+  margin-bottom: var(--space-3);
+}
+
 .check-line {
   display: flex;
   gap: var(--space-3);

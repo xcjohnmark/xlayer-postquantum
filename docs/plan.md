@@ -180,8 +180,8 @@ The first release is the hackathon's: a small, honest version of Pouch live on m
 | B2 | Two payments at the same moment | **Built.** The relayer would have given both the same number, and one would fail | 4.8.2 |
 | B3 | The app checks the fee address against one built in | **Built.** A changed server could otherwise redirect the fee | 4.8.6 |
 | B4 | Pauses and the sanctions list checked before signing, in words | **Built.** Otherwise people see a failure they can't understand | 4.8.4, 10.1.6 |
-| B5 | Country and age confirmation; the warning about losing a password account; signing out | xStocks aren't offered everywhere, and a lost key can't be reset | 9.2.3, 9.1.5, 13.4.4 |
-| B6 | A low limit on each payment, and a warning when the relayer's OKB runs low | Keeps early mistakes small | 17.5, 4.8.5 |
+| B5 | Country and age confirmation; the warning about losing a password account; signing out | **Built.** xStocks aren't offered everywhere, and a lost key can't be reset | 9.2.3, 9.1.5, 13.4.4 |
+| B6 | A low limit on each payment, and a warning when the relayer's OKB runs low | **Built.** Keeps early mistakes small | 17.5, 4.8.5 |
 
 **C. Bring in the next person.**
 
@@ -241,7 +241,7 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 | **Wallet app** (`apps/web`) | **Carried over and connected** | Design system, app shell, offline screen, security headers, landing page. Live at `usepouch.xyz`. Working screens: Welcome, Home, Receive, Send, Pay (from one stock or everything you hold), Buy, Sell, Swap, Stock, Activity with receipts, recovery, Security and a basic Settings list | "Change sources" (10.2.3), Request, Scan, Add money and most Settings |
 | **Brand** (`docs/brand`, `brand.md`) | **Carried over and adapted** | Logo, colour, type, icons, components, 87 screens, website design. Onboarding (recovery code) and the pay page (dollars from any wallet) redrawn for quantum-safe accounts | Rules for an official X Layer mark, if one is wanted |
 | **Specs** | **Rewritten for X Layer** | `product.md`, `technical.md`, this plan, `setup-plan.md` | |
-| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 194 unit tests, 67 contract tests, 63 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
+| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 203 unit tests, 67 contract tests, 63 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
 | **SDK, demo shop** | Not started | Specified in technical §13 | Everything (Stage 15) |
 
 ---
@@ -529,7 +529,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 4.3.1 Errors as `{ error: { code, message } }`, body limit, CORS for the wallet's origin.
 - [x] 4.3.2 Rate limit: 10 deliveries a minute from one address.
 - [ ] 4.3.3 Per-key and per-payer limits, `Idempotency-Key`, registered origins per API key. **[Port]**
-- [ ] 4.3.4 Region check from Cloudflare's country code (L4), returning `REGION_NOT_SUPPORTED`. The IP is not stored. **[Port]**
+- [x] 4.3.4 Region check from Cloudflare's country code (L4), returning `REGION_NOT_SUPPORTED`. The IP is not stored. **[Port]** *Selling and converting only. Plain payments and recovery stay open everywhere, so nobody's money is locked in.*
 - [x] 4.3.5 Logs without personal data (R25). *The relayer writes no logs of its own. Check again when the database and indexer arrive.*
 
 ### Phase 4.4 Sign-in and sessions
@@ -562,7 +562,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 4.8.2 **Nonces when two payments arrive together:** one place that hands them out, and a retry for a transaction that was never included (T6). *One Durable Object, `sender.ts`; 8 payments at once succeeded on a local copy of X Layer.*
 - [x] 4.8.3 `convertAndPay` (1.6), with the same checks on every step: listed tokens and pools only, and every `amountOut` against the reference price. No fee is due when nothing leaves the account but a wrap or unwrap.
 - [x] 4.8.4 The sanctions list and the token's pause state checked before sending, to answer in words. *`packages/shared/src/checks.ts`, used by the wallet and the relayer. The list's answer is required: without it nothing is sent.*
-- [ ] 4.8.5 An alert when the relayer's OKB is low.
+- [x] 4.8.5 An alert when the relayer's OKB is low. *`GET /v1/health`, asked every hour by `.github/workflows/health.yml`. It starts once the repository variable `API_LIVE` is 1.*
 - [x] 4.8.6 The app checks the fee address it is given against one built into the app (technical §16.1). *Built. The app signs nothing until `FEE_TO_ADDRESS` holds the owner's fee wallet.*
 
 ### Test cases
@@ -840,7 +840,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 9.1.2 The key exists in memory only while it signs.
 - [x] 9.1.3 Open an existing account with its passkey on a new device.
 - [x] 9.1.4 The address computed on the device; no address is given out until the factory is live on mainnet.
-- [ ] 9.1.5 A password account warns that clearing the browser removes the key, and offers the recovery file again.
+- [x] 9.1.5 A password account warns that clearing the browser removes the key, and offers the recovery file again. *On the creation step, in Security and when signing out.*
 - [ ] 9.1.6 Device tests: iPhone, Android, Windows and Mac browsers, and the installed app (T4).
 - [x] 9.1.7 Nothing is awaited between a tap and the passkey prompt.
 
@@ -848,8 +848,8 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 9.2.1 Welcome: create with a passkey or a password. No field anywhere accepts another wallet's recovery phrase or key.
 - [x] 9.2.2 The recovery code, shown once, with copy; the account is saved only after the person confirms they kept it.
-- [ ] 9.2.3 Country and age confirmation, disclosures in plain words (product §5.3, §10.4); blocked countries see a clear screen.
-- [ ] 9.2.4 A short, honest explanation of "quantum-safe": what it protects, and what it doesn't.
+- [x] 9.2.3 Country and age confirmation, disclosures in plain words (product §5.3, §10.4); blocked countries see a clear screen. *`CountryScreen.tsx`. The answer stays on the device. Recovery is never blocked.*
+- [x] 9.2.4 A short, honest explanation of "quantum-safe": what it protects, and what it doesn't. *`/settings/about`, linked from Welcome and Settings.*
 - [ ] 9.2.5 Optional Pouch name (Stage 6).
 
 ### Phase 9.3 Home
@@ -865,14 +865,14 @@ Step by step in setup-plan Phases 0–2.
 - [x] 9.4.1 **Start a recovery:** paste the code on any device, make a new everyday key, sign with SLH-DSA, send it through the relayer. The saved text includes a key ID, so an account that has never paid can be recovered too.
 - [x] 9.4.2 The date from which it can be finished, then **Finish**.
 - [x] 9.4.3 **"Someone started a recovery"**: a banner on Home and Settings with one action, "Stop it and get a new code". It replaces the recovery key and keeps the everyday key, so whoever has the old code can't simply start again.
-- [ ] 9.4.4 A practice check of the code that sends nothing ("your code works").
+- [x] 9.4.4 A practice check of the code that sends nothing ("your code works"). *In Security.*
 - [x] 9.4.5 The relayer accepts key and recovery instructions.
 - [ ] 9.4.6 The whole recovery rehearsed on a real phone with a passkey. *So far only on a local copy of the chain, with stand-in signature checks and password accounts.*
 
 ### Phase 9.5 Receive and Add money
 
 - [x] 9.5.1 Receive: address, QR code, copy, and the "X Layer only" warning.
-- [ ] 9.5.2 Add money: how to send xStocks and dollars from OKX Wallet, an exchange or another wallet, step by step.
+- [x] 9.5.2 Add money: how to send xStocks and dollars from OKX Wallet, an exchange or another wallet, step by step. *`/add-money`.*
 - [ ] 9.5.3 "Money arrived" when a balance grows while the app is open.
 
 ### Phase 9.6 Holding screens
@@ -1081,7 +1081,7 @@ Step by step in setup-plan Phases 0–2.
 - [ ] 13.4.1 Cash first, spending order, never spend, after hours, limits.
 - [ ] 13.4.2 **Security:** which key protects the account, check or replace the recovery code, replace both keys, recovery status.
 - [ ] 13.4.3 Saved addresses, display currency, country and disclosures, help.
-- [ ] 13.4.4 Sign out of this device (with a warning when a password account has no recovery code) and Delete my data.
+- [x] 13.4.4 Sign out of this device (with a warning when a password account has no recovery code) and Delete my data. *Records of unsettled payments survive signing out, so nobody pays twice.*
 
 ### Test cases
 
