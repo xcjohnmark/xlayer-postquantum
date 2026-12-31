@@ -7,6 +7,8 @@ export interface Env {
   LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
   /** The one object that sends every transaction (sender.ts). */
   SENDER: { idFromName(name: string): unknown; get(id: never): { fetch(request: Request): Promise<Response> } };
+  /** One object for each payment request (requests.ts). */
+  REQUESTS: { idFromName(name: string): unknown; get(id: never): { fetch(request: Request): Promise<Response> } };
   // secrets
   RELAYER_PRIVATE_KEY: string;
 }

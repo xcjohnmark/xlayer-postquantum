@@ -27,6 +27,9 @@ export function ReceiveScreen() {
                   <Address address={account.address} />
                 </section>
                 <CopyButton text={getAddress(account.address)} label="Copy address" />
+                <Link className="btn btn-block" href="/request">
+                  Request money
+                </Link>
                 <p className="muted">
                   Only send on the X Layer network: USDG, USDC, USDT0, or these xStocks:{" "}
                   {STOCKS.map((s) => displayTicker(s.ticker)).join(", ")}.

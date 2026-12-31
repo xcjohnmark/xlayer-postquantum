@@ -8,18 +8,18 @@ import type { Address, Hex } from "viem";
 import { MAX_STEPS } from "./convert";
 import type { Conversion, Payment, Sale } from "./quantum";
 
-const Raw = v.pipe(
+export const Raw = v.pipe(
   v.string(),
   v.regex(/^\d{1,78}$/),
   v.transform((s: string) => BigInt(s)),
   v.check((n) => n < 2n ** 256n),
 );
-const Addr = v.pipe(
+export const Addr = v.pipe(
   v.string(),
   v.regex(/^0x[0-9a-fA-F]{40}$/),
   v.transform((s) => s.toLowerCase() as Address),
 );
-const bytes = (length: number) =>
+export const bytes = (length: number) =>
   v.pipe(
     v.string(),
     v.regex(new RegExp(`^0x[0-9a-fA-F]{${length * 2}}$`)),

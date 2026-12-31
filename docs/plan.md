@@ -187,9 +187,9 @@ The first release is the hackathon's: a small, honest version of Pouch live on m
 
 | # | Step | Tasks |
 |---|---|---|
-| C1 | Request money and the pay link. **Decision 12.0 first:** it can work without a database | 12.0, 3.3.3, 3.4.2, 12.1, 12.3, 12.5 |
-| C2 | Add money: how to send dollars and stocks from OKX Wallet or an exchange | 9.5.2, H.2.2 |
-| C3 | An honest explanation of "quantum-safe" in the app | 9.2.4 |
+| C1 | **Built.** Request money, the pay link and scanning | 12.0, 3.3.3, 3.4.2, 12.1, 12.3, 12.5 |
+| C2 | **Built.** Add money: how to send dollars and stocks from OKX Wallet or an exchange | 9.5.2, H.2.2 |
+| C3 | **Built.** An honest explanation of "quantum-safe" in the app | 9.2.4 |
 
 **D. Submit** (before 6 January 2027, 23:59 UTC): invite real people (H.3.1), publish the real numbers (H.3.2), record the video (H.4.1), finish the README (H.4.2), send the form (H.4.3).
 
@@ -241,7 +241,7 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 | **Wallet app** (`apps/web`) | **Carried over and connected** | Design system, app shell, offline screen, security headers, landing page. Live at `usepouch.xyz`. Working screens: Welcome, Home, Receive, Send, Pay (from one stock or everything you hold), Buy, Sell, Swap, Stock, Activity with receipts, recovery, Security and a basic Settings list | "Change sources" (10.2.3), Request, Scan, Add money and most Settings |
 | **Brand** (`docs/brand`, `brand.md`) | **Carried over and adapted** | Logo, colour, type, icons, components, 87 screens, website design. Onboarding (recovery code) and the pay page (dollars from any wallet) redrawn for quantum-safe accounts | Rules for an official X Layer mark, if one is wanted |
 | **Specs** | **Rewritten for X Layer** | `product.md`, `technical.md`, this plan, `setup-plan.md` | |
-| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 203 unit tests, 67 contract tests, 63 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
+| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 225 unit tests, 67 contract tests, 64 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
 | **SDK, demo shop** | Not started | Specified in technical §13 | Everything (Stage 15) |
 
 ---
@@ -457,7 +457,7 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 3.4 Previews
 
 - [ ] 3.4.1 `describeInstruction`: turns any signed instruction into the lines a person confirms. The wallet and the SDK use the same code.
-- [ ] 3.4.2 `matchRequest(instruction, request)`: recipient, amount, token and payment ID all match, or it is refused. One exception: the payer's stock when the request accepts it while the market is closed.
+- [x] 3.4.2 `matchRequest(instruction, request)`: recipient, amount, token and payment ID all match, or it is refused. One exception: the payer's stock when the request accepts it while the market is closed. *`packages/shared/src/request.ts`. The closed-market exception comes with requests for a stock.*
 
 ### Phase 3.5 Market state and session calendar
 
@@ -1011,29 +1011,29 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 12.0 How a request travels
 
-- [ ] 12.0 [Decision] Should the first pay links work without a database? The link itself would carry the request and its signature, and the payer's app would check it. *Recommendation: yes. It needs no server storage and nobody can alter it. The limits: such a link can't be cancelled, its status comes only from the chain, and it is too long for a QR code, which would hold only the address, amount and payment ID, unsigned. Technical §12.4 changes first; stored requests (6.1) follow with the database.*
+- [x] 12.0 [Decision] How the first pay links travel. **Decided: short links; the signed request is kept by the relayer, in one small Durable Object each, so no database is needed.** The link holds the request's fingerprint, so the server can't swap it for another. *The earlier idea, a link that carries the whole request, was dropped: a quantum-safe signature makes it about 7,000 characters, which Telegram cuts and a QR code can't hold. The first design here also let a server answer a random ID with someone else's validly signed request; the fingerprint closes that.*
 
 ### Phase 12.1 Create a request
 
-- [ ] 12.1.1 Amount or open; note; what to receive; expiry; one-time or reusable. Signed with the account's key.
-- [ ] 12.1.2 Share the link; show the QR code.
+- [x] 12.1.1 Amount or open; note; what to receive; expiry; one-time or reusable. Signed with the account's key. *Dollars, set or open. A request for a stock waits; its fields are already in the signed type. `RequestScreen.tsx`.*
+- [x] 12.1.2 Share the link; show the QR code.
 
 ### Phase 12.2 My requests
 
-- [ ] 12.2.1 Status, who paid, receipts, cancel.
+- [x] 12.2.1 Status, who paid, receipts, cancel. *For requests made on this device. Receipts are the OKLink link until 13.x.*
 
 ### Phase 12.3 Pay a request
 
-- [ ] 12.3.1 Open a link → verify the signature on the device → the pipeline with its fields locked.
+- [x] 12.3.1 Open a link → verify the signature on the device → the pipeline with its fields locked. *`PayLink.tsx`. Its status is read again just before signing.*
 
 ### Phase 12.4 Scan
 
-- [ ] 12.4.1 Pouch links, plain addresses and `ethereum:` links on `@196`; anything else is refused. Pasting does the same.
+- [x] 12.4.1 Pouch links, plain addresses and `ethereum:` links on `@196`; anything else is refused. Pasting does the same. *`ScanScreen.tsx`. The camera's picture stays on the device. Not yet tried with a real phone's camera.*
 
 ### Phase 12.5 The pay page for people without Pouch
 
-- [ ] 12.5.1 `/pay/{id}`: who asks, how much, for what, in a page anyone can open.
-- [ ] 12.5.2 Create an account in a minute and pay; or see the address and amount to send from any wallet on X Layer, with the note that the recipient will see "money received", not "request paid".
+- [x] 12.5.1 `/pay/{id}`: who asks, how much, for what, in a page anyone can open.
+- [x] 12.5.2 Create an account in a minute and pay; or see the address and amount to send from any wallet on X Layer, with the note that the recipient will see "money received", not "request paid".
 
 ### Phase 12.6 Get paid your way
 

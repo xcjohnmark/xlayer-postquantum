@@ -3,6 +3,7 @@ import {
   type Blocked,
   blockedNow,
   CASH,
+  type CreateRequest,
   hashConversion,
   hashPayment,
   hashSale,
@@ -47,15 +48,24 @@ import { type Order, terms } from "./order";
 import { quoteSale, SaleRefused } from "./sale";
 import type { StoredAccount } from "./vault";
 
-async function call<S extends v.GenericSchema>(
+export async function call<S extends v.GenericSchema>(
   schema: S,
   path: string,
-  body?: RelayPayment | RelaySale | RelayConversion | RelayRecovery | RelayRecoveryKey | { account: Address },
+  body?:
+    | RelayPayment
+    | RelaySale
+    | RelayConversion
+    | RelayRecovery
+    | RelayRecoveryKey
+    | CreateRequest
+    | { account: Address }
+    | { cancelKey: Hex }
+    | { txHash: Hex },
 ): Promise<v.InferOutput<S>> {
   const init = body ? { method: "POST", headers: { "content-type": "application/json" }, body: toWire(body) } : {};
   const res = await fetch(`${API_URL}${path}`, init).catch(() => {
     // An instruction may have been delivered even though its answer was lost.
-    const next = body ? ", then check Activity before you retry" : "";
+    const next = body && path.startsWith("/v1/relay") ? ", then check Activity before you retry" : "";
     throw new PouchApiError("OFFLINE", `Pouch couldn't be reached. Check your connection${next}.`, 0);
   });
   const json = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;

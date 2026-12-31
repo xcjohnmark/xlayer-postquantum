@@ -11,14 +11,18 @@ import {
   type Blocked,
   blockedNow,
   CASH,
+  CancelRequestSchema,
   type Conversion,
+  CreateRequestSchema,
   canReceive,
   checkAddress,
   FACTORY_ADDRESS,
   feeDue,
   IMPLEMENTATION_ADDRESS,
   isTrade,
+  MAX_REQUEST_SECONDS,
   MULTICALL3,
+  matchRequest,
   NOT_OFFERED,
   overLimit,
   parseUnits,
@@ -34,12 +38,19 @@ import {
   RelayRecoveryKeySchema,
   RelayRecoverySchema,
   RelaySaleSchema,
+  RequestPaidSchema,
+  requestBelongs,
+  requestId,
+  SignedRequestSchema,
   STOCKS,
   type StockConfig,
   stepAllowed,
   stepsFair,
   stockByToken,
   stocksIn,
+  toWire,
+  verifierCall,
+  verifierSaysYes,
   WAD,
   worthUsdc,
   XLAYER_CHAIN_ID,
@@ -57,11 +68,14 @@ import {
   keccak256,
   multicall3Abi,
   parseAbi,
+  parseEventLogs,
 } from "viem";
 import { type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
 import type { Env } from "./env";
+import type { Change, Shown } from "./requests";
 import type { Outgoing, SendResult } from "./sender";
 
+export { RequestBox } from "./requests";
 export { Sender } from "./sender";
 
 const MAX_BODY = 20_000;
@@ -383,7 +397,8 @@ async function deliver(env: Env, account: Address, calls: Delivery): Promise<Sen
   }
 }
 
-const POST: Record<string, (request: Request, env: Env) => Promise<Sent>> = {
+const POST: Record<string, (request: Request, env: Env) => Promise<unknown>> = {
+  "/v1/requests": createRequest,
   "/v1/relay/pay": pay,
   "/v1/relay/sell": sell,
   "/v1/relay/convert": convert,
@@ -442,6 +457,85 @@ async function health(env: Env) {
   return { ok: state.relayer === "enough" && state.xlayer === "running" && state.contract === "live", ...state };
 }
 
+/*//////////////////////////////////////////////////////////////
+                            REQUESTS
+//////////////////////////////////////////////////////////////*/
+
+const NOT_FOUND = () => new Refused("NOT_FOUND", "This request doesn't exist, or it expired a while ago.", 404);
+
+async function box(env: Env, id: Hex, change?: Change): Promise<Shown> {
+  const init = change ? { method: "POST", body: JSON.stringify(change) } : {};
+  const found = await env.REQUESTS.get(env.REQUESTS.idFromName(id) as never).fetch(
+    new Request("https://requests/", init),
+  );
+  const shown = (await found.json()) as Shown | null;
+  if (!shown) throw NOT_FOUND();
+  return shown;
+}
+
+/** Keeps a signed request. The payer's own app checks it again, so nobody has to trust this server about it. */
+async function createRequest(request: Request, env: Env) {
+  const { cancelHash, ...signed } = await body(CreateRequestSchema, request);
+  const { recipient, expiry } = signed.request;
+  const now = BigInt(Math.floor(Date.now() / 1_000)); // r1-ok: a time, not money
+  if (expiry <= now || expiry > now + MAX_REQUEST_SECONDS) {
+    throw new Refused("BAD_REQUEST", "A request can stay open for a month at most.");
+  }
+  const reader = createPublicClient({ chain: xlayer(env.RPC_URL), transport: http(env.RPC_URL, { timeout: 10_000 }) });
+  const id = requestId(signed.request);
+  const [code, answer] = await Promise.all([
+    reader.getCode({ address: recipient }),
+    // X Layer's own verifier, so this costs the server almost no work.
+    reader.call(verifierCall(signed.publicKey, id, signed.signature)),
+  ]).catch(() => {
+    throw new Refused("NETWORK", "X Layer couldn't be reached. Nothing was created.", 502);
+  });
+  const signerHash =
+    code === accountCode(IMPLEMENTATION_ADDRESS)
+      ? await reader.readContract({ address: recipient, abi: quantumAccountAbi, functionName: "signerHash" })
+      : null;
+  if (!requestBelongs(id, signed, signerHash) || !verifierSaysYes(answer.data)) {
+    throw new Refused("REQUEST_SIGNATURE_INVALID", "This request isn't signed by the account it pays.");
+  }
+  // Amounts are kept as decimal strings (R1).
+  const kept = {
+    signed: JSON.parse(toWire(signed)),
+    cancelHash,
+    expiry: Number(expiry), // r1-ok: a time
+    cancelled: false,
+    payments: [],
+  };
+  await box(env, id, { do: "create", kept });
+  return { requestId: id };
+}
+
+async function cancelRequest(id: Hex, request: Request, env: Env) {
+  const { cancelKey } = await body(CancelRequestSchema, request);
+  return box(env, id, { do: "cancel", cancelHash: keccak256(cancelKey) });
+}
+
+/** Marks a request paid, from X Layer's own record of the payment and nothing the caller says. */
+async function requestPaid(id: Hex, request: Request, env: Env) {
+  const { txHash } = await body(RequestPaidSchema, request);
+  const { signed } = await box(env, id);
+  const { request: r } = v.parse(SignedRequestSchema, signed);
+  const reader = createPublicClient({ chain: xlayer(env.RPC_URL), transport: http(env.RPC_URL, { timeout: 10_000 }) });
+  const receipt = await reader.getTransactionReceipt({ hash: txHash }).catch(() => {
+    throw new Refused("UNCONFIRMED", "X Layer doesn't have this payment yet. Try again in a moment.", 409);
+  });
+  const events = parseEventLogs({ abi: quantumAccountAbi, eventName: "Paid", logs: receipt.logs });
+  const paid = events.find((l) => matchRequest(l.args, id, r, l.address));
+  // Any contract can log an event that looks the same. Only a Pouch account's own counts.
+  const code = paid && (await reader.getCode({ address: paid.address }).catch(() => undefined));
+  if (!paid || code !== accountCode(IMPLEMENTATION_ADDRESS)) {
+    throw new Refused("NOT_PAID", "That transaction doesn't pay this request.");
+  }
+  const payment = { txHash, payer: paid.address.toLowerCase(), amount: paid.args.amount.toString() };
+  return box(env, id, { do: "paid", payment });
+}
+
+const ONE_REQUEST = /^\/v1\/requests\/(0x[0-9a-f]{64})(?:\/(cancel|paid))?$/;
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const headers = {
@@ -463,11 +557,16 @@ export default {
       if (request.method === "GET" && pathname.startsWith("/v1/relay/price/")) {
         return reply(await price(pathname.slice("/v1/relay/price/".length)));
       }
-      const route = request.method === "POST" && Object.hasOwn(POST, pathname) ? POST[pathname] : undefined;
+      const one = ONE_REQUEST.exec(pathname);
+      if (one && request.method === "GET" && !one[2]) return reply(await box(env, one[1] as Hex));
+      const known = one?.[2] ? (one[2] === "cancel" ? cancelRequest : requestPaid) : undefined;
+      const named = known && ((r: Request, e: Env) => known(one?.[1] as Hex, r, e));
+      const route =
+        request.method === "POST" && (named ?? (Object.hasOwn(POST, pathname) ? POST[pathname] : undefined));
       if (route) {
         const key = request.headers.get("cf-connecting-ip") ?? "local";
         if (env.LIMITER && !(await env.LIMITER.limit({ key })).success) {
-          throw new Refused("LIMIT_REACHED", "Too many payments at once. Try again in a minute.", 429);
+          throw new Refused("LIMIT_REACHED", "Too many tries at once. Try again in a minute.", 429);
         }
         return reply(await route(request, env));
       }

@@ -2,25 +2,30 @@
 
 import {
   type Address as Addr,
+  AMOUNT,
   type AmountInput,
   amountValue,
   CASH,
   canReceive,
   checkAddress,
   formatShares,
+  formatUnits,
   formatUsd,
+  type PaymentRequest,
   pouchFee,
   rawFromShares,
   stockByToken,
 } from "@app/shared";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { Hex } from "viem";
 import { iconPay, iconSell, iconSend } from "../icons/generated";
 import type { Asset } from "../lib/chain";
 import { reach } from "../lib/convert";
 import { displayTicker } from "../lib/display";
 import { useAccount, useAssets, useLive } from "../lib/queries";
 import { prepareFromSeveral, preparePayment, prepareSale } from "../lib/relay";
+import { forRequest, reportPaid, stillOpen } from "../lib/requests";
 import { useMarket } from "../lib/useMarket";
 import type { StoredAccount } from "../lib/vault";
 import { AfterHoursConsent } from "./AfterHoursConsent";
@@ -126,14 +131,66 @@ export function SendScreen({ path }: { path: MoveScreen }) {
   );
 }
 
-function SendForm({ path, account, held }: { path: MoveScreen; account: StoredAccount; held: readonly Asset[] }) {
-  const flow = useOrder(account);
+/** Pays a checked request: the person and any set amount are fixed, and only what to pay with is left to choose. */
+export function PayRequest({ account, ...asked }: { account: StoredAccount } & Asked) {
+  const assets = useAssets(account.address);
+  const held = assets.data?.filter((a) => usable("/pay", a));
+  if (held?.length) return <SendForm path="/pay" account={account} held={held} asked={asked} />;
+  if (assets.isPending) return <p className="muted">Loading your balance…</p>;
+  if (assets.error) return <ErrorNote text="We can't load your balance right now. Nothing has been sent." />;
+  return (
+    <section className="card card-pad empty">
+      <p>{COPY["/pay"].empty}</p>
+      <Link className="btn btn-primary btn-lg" href="/add-money">
+        Add money
+      </Link>
+    </section>
+  );
+}
+interface Asked {
+  id: Hex;
+  request: PaymentRequest;
+}
+
+/** What a scanned code asked for, passed after the # so it never leaves this device. */
+export function fromHash(hash: string): { to: string; amount: string } {
+  const p = new URLSearchParams(hash.replace(/^#/, ""));
+  const to = checkAddress(p.get("to") ?? "");
+  const amount = p.get("usd") ?? "";
+  return { to: to.ok ? to.checksummed : "", amount: /^\d{1,9}(\.\d{1,6})?$/.test(amount) ? amount : "" };
+}
+
+function SendForm({
+  path,
+  account,
+  held,
+  asked,
+}: {
+  path: MoveScreen;
+  account: StoredAccount;
+  held: readonly Asset[];
+  asked?: Asked;
+}) {
+  const flow = useOrder(
+    account,
+    asked && { before: () => stillOpen(asked.id), paid: (tx) => void reportPaid(asked.id, tx) },
+  );
+  const fixed = asked?.request.amountType === AMOUNT.fixedUsd ? asked.request.usdMicros : undefined;
   const [token, setToken] = useState<string>(held[0]?.token as Addr);
   const everything = path === "/pay" && held.length > 1 && token === EVERYTHING;
   const asset = held.find((a) => a.token === token) ?? (held[0] as Asset);
-  const [to, setTo] = useState("");
+  const [to, setTo] = useState<string>(asked?.request.recipient ?? "");
   const unitFor = (a: Asset) => (a.kind === "cash" || path !== "/send" ? "usd" : "shares");
-  const [amount, setAmount] = useState<AmountInput>({ unit: unitFor(asset), text: "" });
+  const [amount, setAmount] = useState<AmountInput>({
+    unit: unitFor(asset),
+    text: fixed === undefined ? "" : formatUnits(fixed, 6),
+  });
+  useEffect(() => {
+    if (asked || path === "/sell") return;
+    const scanned = fromHash(window.location.hash);
+    if (scanned.to) setTo(scanned.to);
+    if (scanned.amount && path === "/pay") setAmount({ unit: "usd", text: scanned.amount });
+  }, [asked, path]);
   const [consent, setConsent] = useState(false);
   const market = useMarket();
 
@@ -149,15 +206,19 @@ function SendForm({ path, account, held }: { path: MoveScreen; account: StoredAc
   const ready = !!target && raw > 0n && raw <= max && (!afterHours || consent);
 
   const openReview = () =>
-    flow.prepare(() => {
-      const [self, who] = [account.address, target as Addr];
-      if (everything) return prepareFromSeveral(self, held, CASH.usdc, who, raw);
-      if (!selling) return preparePayment(self, asset.token, who, raw);
-      // The wrapped form goes straight to its pool; the plain form is wrapped on the way.
-      return asset.note === "wrapped"
-        ? prepareSale(self, asset.token, asset.raw, who, raw)
-        : prepareFromSeveral(self, [asset], cashFor(asset), who, raw);
+    flow.prepare(async () => {
+      const order = await makeOrder();
+      return asked ? forRequest(order, asked.id, asked.request, account.address) : order;
     });
+  const makeOrder = () => {
+    const [self, who] = [account.address, target as Addr];
+    if (everything) return prepareFromSeveral(self, held, CASH.usdc, who, raw);
+    if (!selling) return preparePayment(self, asset.token, who, raw);
+    // The wrapped form goes straight to its pool; the plain form is wrapped on the way.
+    return asset.note === "wrapped"
+      ? prepareSale(self, asset.token, asset.raw, who, raw)
+      : prepareFromSeveral(self, [asset], cashFor(asset), who, raw);
+  };
 
   if (flow.sent) {
     return (
@@ -166,7 +227,7 @@ function SendForm({ path, account, held }: { path: MoveScreen; account: StoredAc
         self={account.address}
         again={COPY[path].again}
         assets={held}
-        onAgain={() => flow.setSent(undefined)}
+        {...(asked ? {} : { onAgain: () => flow.setSent(undefined) })}
       />
     );
   }
@@ -182,7 +243,7 @@ function SendForm({ path, account, held }: { path: MoveScreen; account: StoredAc
             onChange={(e) => {
               const next = held.find((a) => a.token === e.target.value);
               setToken(e.target.value);
-              setAmount({ unit: next ? unitFor(next) : "usd", text: "" });
+              if (fixed === undefined) setAmount({ unit: next ? unitFor(next) : "usd", text: "" });
               setConsent(false);
             }}
           >
@@ -197,7 +258,7 @@ function SendForm({ path, account, held }: { path: MoveScreen; account: StoredAc
           </select>
         </div>
       </div>
-      {path === "/sell" ? null : (
+      {path === "/sell" || asked ? null : (
         <Field
           label="To"
           placeholder="0x…"
@@ -208,14 +269,22 @@ function SendForm({ path, account, held }: { path: MoveScreen; account: StoredAc
           error={toError}
         />
       )}
-      <AmountEntry
-        input={amount}
-        onInput={setAmount}
-        ticker={displayTicker(asset.ticker)}
-        hint={
-          raw > max ? `The most you can move is ${available} after the fee` : `${available} available after the fee`
-        }
-      />
+      {fixed === undefined ? (
+        <AmountEntry
+          input={amount}
+          onInput={setAmount}
+          ticker={displayTicker(asset.ticker)}
+          hint={
+            raw > max ? `The most you can move is ${available} after the fee` : `${available} available after the fee`
+          }
+        />
+      ) : (
+        <p className="muted">
+          {raw > max
+            ? `This isn't enough: it can pay ${available} after the fee.`
+            : `${available} available after the fee`}
+        </p>
+      )}
       {afterHours ? (
         <AfterHoursConsent
           checked={consent}

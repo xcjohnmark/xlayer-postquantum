@@ -236,6 +236,17 @@ dialog.sheet::backdrop {
   user-select: all;
 }
 
+.scanner {
+  margin-inline: auto;
+
+  & video {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+}
+
 /* Plain points and steps, in the order they are read. */
 .facts {
   display: grid;

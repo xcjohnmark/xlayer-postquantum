@@ -1103,13 +1103,13 @@ const domain = { name: "Pouch", version: "1", chainId: 196, verifyingContract: r
 
 const types = {
   PaymentRequest: [
-    { name: "requestId",   type: "bytes32" },
+    { name: "salt",        type: "bytes32" },  // random
     { name: "recipient",   type: "address" },
     { name: "amountType",  type: "uint8"   },  // 0 fixed USD, 1 fixed raw stock, 2 open
     { name: "usdMicros",   type: "uint256" },  // when amountType = 0
     { name: "rawAmount",   type: "uint256" },  // when amountType = 1
     { name: "receiveTokens", type: "address[]" }, // the dollars accepted, or one stock; empty = "any"
-    { name: "reference",   type: "bytes32" },
+    { name: "reference",   type: "bytes32" },  // keccak256 of the note, or zero
     { name: "expiry",      type: "uint64"  },  // unix seconds
     { name: "reusable",    type: "bool"    },
     { name: "acceptStockWhenClosed", type: "bool" },  // while CLOSED, also accept the payer's stock as is (product §8.3)
@@ -1118,7 +1118,10 @@ const types = {
 ```
 
 - **Verification** (payer's wallet and server): the public key's hash must belong to the recipient's account, by its onchain `signerHash()` or, before the account exists, by recomputing its address; then the ML-DSA verifier is called.
-- **Link:** `https://usepouch.xyz/pay/{requestId}`; the server returns the signed payload; the wallet verifies it before showing anything.
+- **The request's ID is its fingerprint:** `requestId` is the EIP-712 hash that the recipient signs. The payer's wallet recomputes it from what the server returned and compares it with the link. A random ID would not be enough: a dishonest server could answer it with a thief's own request, properly signed by the thief. (Decision 12.0.)
+- **Link:** `https://usepouch.xyz/pay/{requestId}`; the server returns the signed payload; the wallet verifies it on the device before showing anything.
+- **Where it is kept (built, `apps/api/src/requests.ts`):** one Durable Object per request, deleted a week after it expires. `POST /v1/requests` creates it after X Layer's own verifier accepts the signature; `GET /v1/requests/{id}` returns it with its payments; `POST …/cancel` needs a secret kept on the device that made it; `POST …/paid` takes a transaction hash and believes only a `Paid` event from a genuine Pouch account that matches the request.
+- **First version:** dollars only (any of the three), a set or open amount, at most the launch limit, and open for 31 days at most.
 - **Cancel** is offchain (the server stops serving it), so a signed request stays technically valid until `expiry`; personal requests default to 7 days, checkout requests to 15 minutes.
 - **Single use:** each account pays a derived `paymentId` once (§11.5). Two different payers could both pay a single-use request in the same moment; the page checks its status just before signing, and a second payment is shown to the recipient so they can return it.
 

@@ -27,7 +27,14 @@ interface Sent {
 /** Answers after which the payment may still have been sent. After any other, the relayer refused it. */
 const UNSURE = new Set(["OFFLINE", "UNCONFIRMED", "INTERNAL", "ALREADY_PAID"]);
 
-export function useOrder(account: StoredAccount) {
+export interface Hooks {
+  /** A last look, run while the order is checked and before anything is signed. */
+  before?: () => Promise<void>;
+  /** Told once X Layer has confirmed it. */
+  paid?: (txHash: Hex) => void;
+}
+
+export function useOrder(account: StoredAccount, hooks: Hooks = {}) {
   const queries = useQueryClient();
   const [review, setReview] = useState<Order>();
   const [password, setPassword] = useState("");
@@ -50,7 +57,11 @@ export function useOrder(account: StoredAccount) {
   const prepare = (make: () => Promise<Order>) =>
     attempt(async () => {
       const order = await make();
-      await Promise.all([clearToSign(account.address, terms(order).nonce), checkOrder(account.address, order)]);
+      await Promise.all([
+        clearToSign(account.address, terms(order).nonce),
+        checkOrder(account.address, order),
+        hooks.before?.(),
+      ]);
       setReview(order);
     });
 
@@ -87,7 +98,10 @@ export function useOrder(account: StoredAccount) {
         (ok) => (ok ? "paid" : "failed"),
         () => "unknown" as const,
       );
-      if (state === "paid") forget(paymentId);
+      if (state === "paid") {
+        forget(paymentId);
+        hooks.paid?.(txHash);
+      }
       if (state === "failed") remember({ ...record, refused: true });
       unfollow(paymentId);
       setSent({ order: review, txHash, state });
@@ -137,7 +151,8 @@ export function SentView({
   self: string;
   again: string;
   assets: readonly Rates[];
-  onAgain: () => void;
+  /** Left out when there is nothing to repeat, as after paying a request. */
+  onAgain?: () => void;
 }) {
   const { state, order } = sent;
   const { to } = terms(order);
@@ -175,7 +190,7 @@ export function SentView({
       >
         View on OKLink
       </a>
-      {state === "waiting" ? null : (
+      {state === "waiting" || !onAgain ? null : (
         <Button block onClick={onAgain}>
           {again}
         </Button>

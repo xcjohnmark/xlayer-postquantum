@@ -15,7 +15,7 @@ import {
 } from "viem";
 import * as mlDsa from "xlayer-pqc/ml-dsa";
 import * as slhDsa from "xlayer-pqc/slh-dsa";
-import { type Address, XLAYER_CHAIN_ID } from "./addresses";
+import { type Address, PQ_VERIFIERS, XLAYER_CHAIN_ID } from "./addresses";
 
 export interface PqKey {
   publicKey: Uint8Array;
@@ -208,5 +208,25 @@ export const hashStartRecovery = (
 
 /** Signs a digest with the everyday key. */
 export const signDigest = (key: PqKey, digest: Hex): Hex => toHex(mlDsa.sign(key.secretKey, toBytes(digest)));
+/** Whether a digest was signed with this everyday key, worked out on this device. False for anything malformed. */
+export function verifyDigest(publicKey: Hex, digest: Hex, signature: Hex): boolean {
+  try {
+    return mlDsa.verify(toBytes(publicKey), toBytes(digest), toBytes(signature));
+  } catch {
+    return false;
+  }
+}
+/** The same question put to X Layer's own verifier. Send it as a call; `verifierSaysYes` reads the answer. */
+export function verifierCall(publicKey: Hex, digest: Hex, signature: Hex): { to: Address; data: Hex } {
+  const input = mlDsa.encodeVerifyInput(toBytes(publicKey), toBytes(signature), toBytes(digest));
+  return { to: PQ_VERIFIERS.mlDsa65, data: toHex(input) };
+}
+export function verifierSaysYes(answer: Hex | undefined): boolean {
+  try {
+    return !!answer && mlDsa.decodeOutput(answer);
+  } catch {
+    return false;
+  }
+}
 /** Signs a digest with the recovery key. Takes a few seconds. */
 export const signRecoveryDigest = (key: PqKey, digest: Hex): Hex => toHex(slhDsa.sign(key.secretKey, toBytes(digest)));

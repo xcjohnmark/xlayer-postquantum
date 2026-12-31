@@ -13,7 +13,7 @@ RPC_URL = "https://rpc.xlayer.tech"
 # Your own X Layer address for the 0.5% fee. While it is empty the relayer refuses every payment.
 FEE_TO = ""
 
-# At most 10 payments a minute from one address.
+# At most 10 payments, or changes to requests, a minute from one address.
 [[ratelimits]]
 name = "LIMITER"
 namespace_id = "1001"
@@ -24,6 +24,11 @@ simple = { limit = 10, period = 60 }
 name = "SENDER"
 class_name = "Sender"
 
+# One object for each payment request, deleted a week after the request expires (src/requests.ts).
+[[durable_objects.bindings]]
+name = "REQUESTS"
+class_name = "RequestBox"
+
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["Sender"]
+new_sqlite_classes = ["Sender", "RequestBox"]

@@ -16,7 +16,7 @@ import {
 import { encodeErrorResult } from "viem";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../src/env";
-import worker, { Sender } from "../src/index";
+import worker, { RequestBox, Sender } from "../src/index";
 import { memory } from "./memory";
 import { answerChecks } from "./multicall";
 
@@ -28,6 +28,7 @@ const env: Env = {
   RPC_URL: "https://rpc.example",
   FEE_TO,
   RELAYER_PRIVATE_KEY: `0x${"11".repeat(32)}`,
+  REQUESTS: { idFromName: () => "", get: () => new RequestBox(memory()) },
   SENDER: { idFromName: () => "", get: () => new Sender(memory(), env) },
 };
 const body = (over: Partial<RelayPayment["payment"]> = {}): RelayPayment => ({
