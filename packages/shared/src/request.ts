@@ -97,17 +97,26 @@ export const signRequest = (key: PqKey, r: PaymentRequest): Hex => signDigest(ke
 /** The dollars a request made by this version of Pouch accepts. */
 export const ANY_DOLLAR: readonly Address[] = [CASH.usdc, CASH.usdg, CASH.usdt0];
 
+/** Whether a public key is the account's own: the one it holds now, or while it isn't on X Layer the one it's made of. */
+export function keyBelongs(
+  { publicKey, recoveryHash }: { publicKey: Hex; recoveryHash: Hex },
+  account: Address,
+  signerHash: Hex | null,
+): boolean {
+  const key = keyHash(toBytes(publicKey));
+  return signerHash
+    ? signerHash === key
+    : accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS, key, recoveryHash).toLowerCase() === account;
+}
+
 /**
  * Whether this is the request the link names, and its key is the account's own. `signerHash` is the key the account
  * holds now, or null while it isn't on X Layer yet. The signature is checked separately.
  */
 export function requestBelongs(id: Hex, s: SignedRequest, signerHash: Hex | null): boolean {
-  const { request: r, note, recoveryHash, publicKey } = s;
+  const { request: r, note } = s;
   if (requestId(r) !== id.toLowerCase() || noteHash(note) !== r.reference || !canReceive(r.recipient)) return false;
-  const key = keyHash(toBytes(publicKey));
-  return signerHash
-    ? signerHash === key
-    : accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS, key, recoveryHash).toLowerCase() === r.recipient;
+  return keyBelongs(s, r.recipient, signerHash);
 }
 /** The whole check, on this device: the request is the one named, and its recipient signed it. */
 export const requestIsGenuine = (id: Hex, s: SignedRequest, signerHash: Hex | null): boolean =>

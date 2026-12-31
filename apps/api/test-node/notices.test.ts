@@ -141,9 +141,9 @@ it("sends a recovery notice in the first run, however much else is waiting", asy
   await on(ADA, 1);
   for (let i = 0; i < 35; i++) await happened(ADA, "received", 91);
   await happened(ADA, "recovery-started", 109);
-  expect(await sendNotices(env, RUN)).toBe(30);
+  expect(await sendNotices(env, RUN)).toBe(20);
   expect(pushed.filter((p) => p.urgency === "high")).toHaveLength(1);
-  expect(await sendNotices(env, RUN)).toBe(6);
+  expect(await sendNotices(env, RUN)).toBe(16);
 });
 
 it("respects both switches", async () => {

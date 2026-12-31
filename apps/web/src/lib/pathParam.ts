@@ -1,5 +1,5 @@
 /** The id after a rewritten prefix (`/pay/{id}`, `/stocks/{token}`), read in the browser (plan 8.3.3). */
-export function pathParam(pathname: string, prefix: "/pay/" | "/stocks/"): string | null {
+export function pathParam(pathname: string, prefix: "/pay/" | "/checkout/" | "/stocks/"): string | null {
   if (!pathname.startsWith(prefix)) return null;
   const rest = decodeURIComponent(pathname.slice(prefix.length)).replace(/\/+$/, "");
   return rest && !rest.includes("/") ? rest : null;

@@ -11,6 +11,7 @@ import {
   iconPerson,
   iconReceive,
   iconSafe,
+  iconShop,
 } from "../icons/generated";
 import { useAccount } from "../lib/queries";
 import { Icon } from "./Icon";
@@ -31,6 +32,7 @@ const LINKS = [
   },
   { href: "/receive", title: "Receive", detail: "Your address and QR code", icon: iconReceive },
   { href: "/activity", title: "Activity", detail: "Money in and out", icon: iconActivity },
+  { href: "/business", title: "Business", detail: "Take payments in person or on your website", icon: iconShop },
   { href: "/settings/saved", title: "Saved addresses", detail: "Names for the people you pay", icon: iconPerson },
   { href: "/settings/country", title: "Country and disclosures", detail: "What a stock token is", icon: iconGlobe },
   { href: "/settings/about", title: "Quantum-safe", detail: "What it protects, and what it doesn't", icon: iconInfo },

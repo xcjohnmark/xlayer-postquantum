@@ -21,6 +21,8 @@ export interface Env {
   /** Who receives Pouch's 0.5% fee. */
   FEE_TO: string;
   LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
+  /** How many checkouts one business can make in a minute. */
+  SELLERS?: { limit(input: { key: string }): Promise<{ success: boolean }> };
   /** The one object that sends every transaction (sender.ts). */
   SENDER: { idFromName(name: string): unknown; get(id: never): { fetch(request: Request): Promise<Response> } };
   /** One object for each payment request (requests.ts). */
@@ -30,4 +32,6 @@ export interface Env {
   // secrets
   RELAYER_PRIVATE_KEY: string;
   VAPID_PRIVATE_KEY?: string;
+  /** The signing secrets of businesses' webhooks follow from this. Without it, none are offered. */
+  WEBHOOK_SECRET?: string;
 }

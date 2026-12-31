@@ -19,9 +19,9 @@ const stocks = new Set<string>(STOCKS.flatMap((s) => [s.token, s.xStock]));
 /** Where a code leads, or why Pouch won't follow it. What it asks for goes after the #, which is never sent. */
 export function destination(found: Scanned): { go: string } | { no: string } {
   if (found.kind === "refused") return { no: found.message };
-  if (found.kind === "request") {
+  if (found.kind === "request" || found.kind === "checkout") {
     return /^0x[0-9a-fA-F]{64}$/.test(found.requestId)
-      ? { go: `/pay/${found.requestId.toLowerCase()}` }
+      ? { go: `/${found.kind === "request" ? "pay" : "checkout"}/${found.requestId.toLowerCase()}` }
       : { no: "This link isn't a Pouch payment request." };
   }
   const bad = recipientError(found.address, "");
@@ -56,7 +56,7 @@ export function ScanScreen() {
         return;
       }
       // A request's page is served through a rewrite, so it needs a full load.
-      if (d.go.startsWith("/pay/")) window.location.assign(d.go);
+      if (/^\/(pay|checkout)\//.test(d.go)) window.location.assign(d.go);
       else router.push(d.go);
     },
     [router],

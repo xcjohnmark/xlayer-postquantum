@@ -73,6 +73,7 @@ export function isOwnOwnerAddress(recipient: string, ownerAddresses: readonly st
 
 export type Scanned =
   | { kind: "request"; requestId: string }
+  | { kind: "checkout"; requestId: string }
   | { kind: "address"; address: Address }
   | { kind: "payment-link"; address: Address; token?: Address; rawAmount?: bigint; ethValueWei?: bigint }
   | { kind: "refused"; reason: "OTHER_NETWORK" | "NOT_POUCH" | "UNREADABLE"; message: string };
@@ -96,9 +97,9 @@ export function parseScanned(text: string, pouchHosts: ReadonlySet<string> = POU
     } catch {
       return { kind: "refused", reason: "UNREADABLE", message: "This code couldn't be read." };
     }
-    const m = /^\/pay\/([A-Za-z0-9_-]{6,80})\/?$/.exec(url.pathname);
-    if (url.protocol === "https:" && pouchHosts.has(url.hostname) && m?.[1]) {
-      return { kind: "request", requestId: m[1] };
+    const m = /^\/(pay|checkout)\/([A-Za-z0-9_-]{6,80})\/?$/.exec(url.pathname);
+    if (url.protocol === "https:" && pouchHosts.has(url.hostname) && m?.[2]) {
+      return { kind: m[1] === "pay" ? "request" : "checkout", requestId: m[2] };
     }
     return { kind: "refused", reason: "NOT_POUCH", message: "This link isn't a Pouch payment request." };
   }

@@ -59,7 +59,7 @@ A person holds xStocks (for example AAPLx or NVDAx on X Layer) in an account onl
 - **see** every stock they hold on X Layer, plus any cash, and how much they can spend right now;
 - **receive** stocks and cash from anyone, and **request** payment in the form they want (cash or a stock);
 - **add money** from an exchange or another wallet, and **buy** stocks with it;
-- **send and pay** anyone or any shop from cash or from any stock they hold. **The recipient gets what they want** (cash by default, or a stock they chose), and Pouch converts in between, so neither side has to agree on anything;
+- **send and pay** anyone or any business from cash or from any stock they hold. **The recipient gets what they want** (cash by default, or a stock they chose), and Pouch converts in between, so neither side has to agree on anything;
 - **swap** one stock for another, or **sell** a stock for cash, in one step;
 
 and they can do all of this **at any hour, including nights, weekends and US market holidays**.
@@ -70,7 +70,7 @@ Pouch has four parts:
 
 1. **Solidity contracts:** the quantum-safe account each person owns, which pays, sells stock and recovers from a lost key, and the factory that creates it.
 2. **A wallet app:** the consumer app, at usepouch.xyz.
-3. **An API and SDK:** delivers signed payments, prices them and explains them, and lets any app or shop accept stock payments.
+3. **An API and SDK:** delivers signed payments, prices them and explains them, and lets any app or business accept stock payments.
 4. **A 0.5% fee** on what people send, pay, buy, sell and swap.
 
 ### 1.2 The problem
@@ -96,13 +96,13 @@ Your portfolio *is* your wallet. Money saved in stocks should be as usable as mo
 |---|---|
 | **Stockholders** | "Stay invested, and still pay for anything, any time." Hold, receive, spend, send and swap from one wallet, with a clear preview of exactly how many shares each payment uses and how many you keep, in an account built to stay safe for as long as you save. |
 | **Recipients** | Get paid in what you asked for: cash, the same stock or a different stock. You never need to know where the money came from. |
-| **Shops and apps** | Accept "pay with stocks" and receive digital dollars (or stock), settled in seconds, with no card network. |
+| **Businesses and apps** | Accept "pay with stocks" and receive digital dollars (or stock), settled in seconds, with no card network. |
 | **Developers** | One SDK call (`quote`, `pay`, `send`, `swap`, `createRequest`) handles pricing, liquidity, after-hours rules, share multipliers and safety checks that every team would otherwise have to learn the hard way. |
 
 ### 1.5 Who it is for
 
 - **Primary user:** a person **outside the United States** (for example in Nigeria, India, the Philippines, Argentina, the Gulf or Europe) who holds, or wants to hold, US stocks on X Layer as savings, typically a few hundred to a few tens of thousands of dollars, and who today must keep idle cash "just in case".
-- **Secondary users:** freelancers and small online shops that accept digital dollars on X Layer; friends and families sending money and gifts; developers building payment, wallet or commerce apps on X Layer.
+- **Secondary users:** freelancers and small online businesses that accept digital dollars on X Layer; friends and families sending money and gifts; developers building payment, wallet or commerce apps on X Layer.
 - **Not for:** US persons, or people in the UK, Canada, Australia or sanctioned countries. The issuer does not offer xStocks to them.
 
 ### 1.6 Product principles
@@ -175,7 +175,7 @@ Everything in Pouch is built on facts about xStocks on X Layer. These shape ever
 
 Other building blocks:
 
-- **Cash (USD)** is three digital dollars on X Layer, all with 6 decimals: **USDG** (`0x4ae46a509f6b1d9056937ba4500cb143933d2dc8`), **USDC** (`0xb6ceceab302e2e4948951ee7843fc24e92933061`) and **USDT0** (`0x779ded0c9e1022225f8e0630b35a9b54be713736`). They are the other side of every stock market, and what shops and most people want to receive. Pouch shows them together as **Cash (USD)**.
+- **Cash (USD)** is three digital dollars on X Layer, all with 6 decimals: **USDG** (`0x4ae46a509f6b1d9056937ba4500cb143933d2dc8`), **USDC** (`0xb6ceceab302e2e4948951ee7843fc24e92933061`) and **USDT0** (`0x779ded0c9e1022225f8e0630b35a9b54be713736`). They are the other side of every stock market, and what businesses and most people want to receive. Pouch shows them together as **Cash (USD)**.
 - **The account** is a small contract the person owns. Its address is known, and can receive money, before the contract exists; the first payment creates it (§4.2.1).
 - **Network fees** are paid in **OKB** by Pouch's relayer (L8). A payment costs a fraction of a cent.
 
@@ -236,7 +236,7 @@ For every Send or Pay, the quote service resolves the delivery in this order:
 
 1. **The request.** If the payer is paying a request, the request says what to deliver.
 2. **The recipient's Pouch setting.** If the address belongs to a Pouch user, their **"When I get paid, I receive"** setting applies: Cash (default) or a stock they chose. Pouch stores this preference against the address and serves it through the API, so any app using the SDK delivers it too.
-3. **Cash for every other address.** For any wallet Pouch doesn't know (an exchange deposit address, another wallet app, a shop without a request), Pouch delivers **cash (digital dollars)**: the one thing every wallet on X Layer can use.
+3. **Cash for every other address.** For any wallet Pouch doesn't know (an exchange deposit address, another wallet app, a business without a request), Pouch delivers **cash (digital dollars)**: the one thing every wallet on X Layer can use.
 
 The payer sees what will be delivered ("They'll receive $200.00 in cash") but cannot change it. If the recipient's chosen stock can't be delivered at that moment (it is paused, the issuer blocks the address, or its pool is too thin), Pouch delivers cash instead and says so in the preview. While the market is closed, a recipient who ticked "When markets are closed, I also accept the stock they pay with" can also be paid in the payer's stock, sent as is (§8.3).
 
@@ -306,11 +306,11 @@ Every scenario below is **started and confirmed by the person themselves** in th
 
 **Flow.** Wei creates a Pouch account and **sends** the stocks to his Pouch address from the other wallet. They appear in Pouch with shares, value and liquidity tier, whether they arrive plain or wrapped. Pouch doesn't connect to the old wallet and spend from there, because then an ordinary key would still control the savings: moving them is what makes them quantum-safe.
 
-### 3.4 Paying at an online shop
+### 3.4 Paying a business online
 
-**Situation.** A sneaker shop in Buenos Aires uses the Pouch SDK to add a **"Pay with stocks"** button to its checkout.
+**Situation.** A sneaker business in Buenos Aires uses the Pouch SDK to add a **"Pay with stocks"** button to its checkout.
 
-**Flow.** The shopper taps the button. Pouch Wallet opens with the shop's $140 request (order #8812). The wallet suggests paying from NVDA; the shopper switches it to TSLA and confirms. The shop receives $140 with the order reference, and its server marks the order paid within seconds through a Pouch webhook.
+**Flow.** The customer taps the button. Pouch opens with the business's $140 checkout (order 8812) and proves it on the customer's device. They choose TSLA and confirm. The business receives $140 in digital dollars, and its server marks the order paid through a signed Pouch webhook. A business without a website does the same from Pouch's **Business** screen: type the amount, show the code.
 
 ### 3.5 Getting paid straight into a stock
 
@@ -370,7 +370,7 @@ Every scenario below is **started and confirmed by the person themselves** in th
 flowchart LR
   subgraph Clients
     W[Pouch Wallet: keys, signing, previews]
-    D[Developer apps and shops via SDK / API]
+    D[Developer apps and businesses via SDK / API]
   end
 
   subgraph Offchain["Pouch services (offchain)"]
@@ -499,8 +499,8 @@ Until accounts can spend from several sources in one instruction (§4.2.2), the 
 - **Requests are signed by the recipient** with their quantum-safe key (typed data: recipient, amount, asset, note, expiry, request ID). The payer's wallet checks that signature, and that the key belongs to the recipient's address, before showing the request. Neither someone editing a link nor a compromised Pouch server can change who gets paid or how much. A stock amount is stored in wrapped tokens, so a dividend or split can't change it.
 - **Links and QR codes:** `https://usepouch.xyz/pay/{requestId}` and a QR code for the same link. Both open the Pouch Wallet, or any wallet app that integrates the SDK.
 - **Receive preferences:** each Pouch user's "When I get paid, I receive" setting is stored against their address and served by `GET /v1/receive-preference/{address}`, so any app using the SDK delivers what the recipient wants. Unknown addresses resolve to cash.
-- **Webhooks for developers:** `payment.settled`, `payment.failed`, `request.expired`, signed with an HMAC secret, and sent only after the indexer sees the transaction confirmed onchain. Each webhook carries the transaction hash so the shop can check it independently.
-- **Confirmation depth for shops:** small payments count as settled after one X Layer confirmation. Above a threshold the shop sets (default $1,000), `payment.settled` waits until the block is final on Ethereum. A screenshot or an on-page "success" message is never proof of payment.
+- **Webhooks for developers:** `payment.settled`, `payment.failed`, `request.expired`, signed with an HMAC secret, and sent only after the indexer sees the transaction confirmed onchain. Each webhook carries the transaction hash so the business can check it independently.
+- **Confirmation depth for businesses:** small payments count as settled after one X Layer confirmation. Above a threshold the business sets (default $1,000), `payment.settled` waits until the block is final on Ethereum. A screenshot or an on-page "success" message is never proof of payment.
 
 #### 4.2.7 Indexer and receipts
 
@@ -788,7 +788,7 @@ Home (portfolio chart, Spendable now, holdings) ─┬─ Pay (scan / link / add
 
 **Request**
 - **Amount type:** a fixed amount, or **open amount** (the payer chooses, e.g. donations or tips).
-- Amount, note or invoice, **"I want to receive"** (your setting by default; can be changed for this request), "When markets are closed, I also accept the stock they pay with" (your setting by default), single-use or reusable, expiry (default 7 days for personal requests; shops set their own, e.g. 15 minutes at checkout) → the account signs the request → share link or show QR.
+- Amount, note or invoice, **"I want to receive"** (your setting by default; can be changed for this request), "When markets are closed, I also accept the stock they pay with" (your setting by default), single-use or reusable, expiry (default 7 days for personal requests; businesses set their own, e.g. 15 minutes at checkout) → the account signs the request → share link or show QR.
 - A dollar request for a stock delivers that stock worth the dollar amount at payment time; a request written in shares delivers exactly those shares.
 
 **My requests**
@@ -922,7 +922,7 @@ The charts are deliberately simple: one line, a few ranges, tap and hold to read
 | History | Activity: filter, search, statuses (pending, paid, failed); open and share a receipt | §5.3 Activity |
 | Settings | Cash first, spending order, never spend, after-hours, limits and tier, saved addresses, display currency, language, notifications, profile, security, keys and app lock, help, sign out, delete my data | §5.3 Settings |
 | Errors | Every error message and its alternatives | §5.5 |
-| Shops and developers | Create requests from a server, add `<PayWithStocks />`, receive webhooks, check payments, read prices and history | §6.3, §7.5, §4.2.6, §4.2.9 |
+| Businesses and developers | Create requests from a server, add `<PayWithStocks />`, receive webhooks, check payments, read prices and history | §6.3, §7.5, §4.2.6, §4.2.9 |
 
 ---
 
@@ -982,7 +982,7 @@ The charts are deliberately simple: one line, a few ranges, tap and hold to read
 
 ### 6.3 Developer SDK and API
 
-The SDK lets any developer add stock payments to their product. Typical integrators: online shops ("Pay with stocks" at checkout), wallet apps (a "spend your stocks" button), marketplaces and freelancer platforms (request and receive payment in stock or cash), and apps that send stock to their users (rewards, payouts, gifts).
+The SDK lets any developer add stock payments to their product. Typical integrators: online businesses ("Pay with stocks" at checkout), wallet apps (a "spend your stocks" button), marketplaces and freelancer platforms (request and receive payment in stock or cash), and apps that send stock to their users (rewards, payouts, gifts).
 
 | Feature | Description |
 |---|---|
@@ -1013,33 +1013,15 @@ Every SDK call that moves money returns an instruction for **the end user to sig
 | `REGION_NOT_SUPPORTED` | The payer appears to be in a country where xStocks aren't offered |
 | `PRICE_MOVED` | The price passed the signed maximum before delivery; nothing was sold |
 
-SDK usage sketch:
+How a business takes a payment (**built**; the full guide is at `/developers`):
 
 ```ts
 import { Pouch } from "@pouch/sdk";
 
-const pouch = new Pouch({ chainId: 196 });
-
-// Shop server: create a request
-const req = await pouch.createRequest({
-  recipient: "0xShop…",
-  amountUsd: "140.00",
-  receive: "CASH",           // shop receives digital dollars
-  reference: "ORDER-8812",
-  expiresInSec: 900,
-});
-
-// Shopper's browser: quote it from their holdings
-const quote = await pouch.quote({
-  payer: "0xBuyer…",
-  request: req.id,
-  spendFrom: { prefer: ["NVDAx", "AAPLx"], useCash: true },
-  afterHours: "ask",
-});
-// quote.preview -> { pay: "140.00", legs: [...], youKeep: {...}, fee: "0.70", gapBps: 21, state: "LIVE" }
-
-// The shopper reviews the preview and signs in their own Pouch account
-const { txHash, paymentId } = await pouch.pay(quote, { account });
+// On the business's own server
+const pouch = new Pouch({ apiKey: process.env.POUCH_API_KEY, account: process.env.POUCH_ACCOUNT });
+const checkout = await pouch.createCheckout({ amountUsd: "140.00", order: "8812" });
+// Send the customer to checkout.url. They choose what to pay from, and sign in their own Pouch account.
 ```
 
 ---
@@ -1075,14 +1057,14 @@ The recipient's choice comes from their **request**, otherwise from their **Pouc
 Worked example (LIVE, illustrative, payer holds no cash):
 
 ```
-Payment: $500 to a shop (receives cash)
+Payment: $500 to a business (receives cash)
 Spend from: AAPLx (reference price $250.00 per wrapped token, rate 1.0)
 Fee: 0.50% = $2.50
 Needed from the sale: exactly $502.50
 Signed maximum: 2.0201 AAPLx (needed at reference price + 0.5% tolerance)
 Execution: exact-output sale at $249.40 average -> 2.0149 AAPLx sold for $502.50
            (0.24% below reference, inside the 1.5% band)
-Delivered: $500.00 to the shop
+Delivered: $500.00 to the business
 Fee: $2.50 to Pouch
 Not touched: the other 0.0052 AAPLx of the signed maximum never leaves the account
 Receipt: "Sold 2.015 AAPL at $249.40 · You keep 37.985 AAPL"
@@ -1092,20 +1074,24 @@ Receipt: "Sold 2.015 AAPL at $249.40 · You keep 37.985 AAPL"
 
 - One transaction. The recipient sees the payment as settled after one confirmation.
 - The `Paid` event carries the `paymentId`, which maps to the request, order or invoice. The developer's webhook fires from the indexer.
-- **Refunds:** a refund is simply a new payment from the shop back to the customer (cash, or the original stock if the customer asks for it). Pouch does not reverse transactions.
+- **Refunds:** a refund is simply a new payment from the business back to the customer (cash, or the original stock if the customer asks for it). Pouch does not reverse transactions.
 
-### 7.5 How developers and shops integrate
+### 7.5 How a business takes payments
 
-- **Links and QR codes, no code:** create a request in the Pouch Wallet and share it.
-- **Checkout button:** `<PayWithStocks />` creates a request and opens the customer's Pouch.
-- **Server API:** create requests, check payment status by `paymentId`, and receive webhooks.
-- **What to receive:** cash (default) or a specific stock, set per request.
+Two ways, both paying straight into the business's own Pouch account, in digital dollars:
+
+- **In person or by message, no code:** the **Business** screen. Type an amount and what it's for, and show the QR code or send the link. It says "Paid" when X Layer has the payment.
+- **On a website or in an app:** the server makes a **checkout** with the SDK or the API and sends the customer to its link. A signed webhook arrives when it is paid.
+
+The business first signs its **profile** (name and website) once with its account's post-quantum key. Every checkout's link is the fingerprint of that profile, the amount, the order and the return address, and the customer's device checks all of it before showing it. So a stolen API key can't move money or redirect a payment, and neither can Pouch. The name and website are the business's own words, and the page says so. A checkout lasts 1 minute to 24 hours, and is at most $250 for now.
+
+Anyone, business or not, can also share a payment request (§5.4), and choose there to be paid in a stock.
 
 ### 7.6 Fees
 
 - **Payer:** the **0.5% Pouch fee** (L3) on every outgoing transaction, added on top so the recipient gets the exact amount, shown before confirmation. Pool fees and price impact are part of the execution price and appear as the gap to the reference.
 - **When nothing is converted** (the payer spends exactly what the recipient wants): the fee is still 0.5%, paid in what is sent (cash, or the stock itself). Pouch pays the network fee (L8).
-- **Recipients and shops:** no fee. See §11.
+- **Recipients and businesses:** no fee. See §11.
 
 ### 7.7 Taxes
 
@@ -1278,7 +1264,7 @@ A swap is usually a sale of the first stock and a purchase of the second. The re
 | Issuer pause or sanctions block | Pre-checks; graceful handling; clear disclosures; no pooled custody of stock |
 | Oracle failure or staleness | Freshness rules, sequencer check, CLOSED-state handling |
 | DEX manipulation | Bands against reference and TWAP, Tier 1 only for after-hours conversions, size caps |
-| Phishing requests (a fake request posing as a shop) | Requests signed by the recipient; request pages show the recipient address and a verified-app badge for registered developers; large payments to new addresses need a second confirmation |
+| Phishing requests (a fake request posing as a business) | Requests signed by the recipient; request pages show the recipient address and a verified-app badge for registered developers; large payments to new addresses need a second confirmation |
 | Key loss | Passkeys that sync across devices; a recovery code that replaces the key after 3 days |
 | Account takeover | No email or SMS login; passkey or password on every transaction; recovery can be cancelled; daily limits |
 | The relayer runs out of OKB | Balance alert; payments pause with a clear message, and no money moves |
@@ -1298,7 +1284,7 @@ Limits are always further capped by each stock's safe size. Sends that need no c
 
 - **Eligibility:** adults outside the countries where xStocks aren't offered (US persons, the UK, Canada, Australia and sanctioned countries); geo-blocking and attestation; people detected there cannot buy, sell or convert stocks.
 - **Not an issuer, broker or custodian:** Pouch delivers user-signed transactions between the user's own account, public liquidity pools and the recipient. It never holds customer funds.
-- **Payments regulation:** this varies by country. The non-custodial, atomic design is meant to minimise money-transmission exposure, but each launch market needs review, especially for services offered to shops.
+- **Payments regulation:** this varies by country. The non-custodial, atomic design is meant to minimise money-transmission exposure, but each launch market needs review, especially for services offered to businesses.
 - **Sanctions:** address screening for payers and recipients.
 - **Disclosures:** what an xStock is (a certificate that tracks a share, issued by Backed Assets (JE) Limited; no votes; the issuer can pause it; dividends arrive as more shares after tax withheld); after-hours pricing risk; taxes; no investment or tax advice.
 - **The quantum-safe claim:** it covers who can move money out of a Pouch account. Never say the whole app, X Layer or the stocks are quantum-safe, and never say quantum computers can break wallets today.
@@ -1366,7 +1352,7 @@ Pouch never asks a user to approve, sign for or interact with an unrecognised to
 
 | Edge case | What could go wrong | Pouch handling |
 |---|---|---|
-| ★ **The screen and the signature don't match** (a malicious app using the SDK, or a compromised Pouch server) | The screen says "Pay Shop $140" while the instruction pays someone else | The wallet builds every preview from the instruction itself, and refuses to sign if it doesn't match the request (§4.2.1) |
+| ★ **The screen and the signature don't match** (a malicious app using the SDK, or a compromised Pouch server) | The screen says "Pay Kicks $140" while the instruction pays someone else | The wallet builds every preview from the instruction itself, and refuses to sign if it doesn't match the request (§4.2.1) |
 | **Phishing signatures** (fake "Pouch" sites) | The account is drained | The passkey only works on Pouch's real domain; there are no approvals or open-ended signatures to ask for; requests open only from Pouch's real domain |
 | ★ **Changed request links or stored requests** | The recipient or amount is swapped | Requests are signed by the recipient; the payer's wallet checks the signature (§4.2.6) |
 | **The relayer refuses to deliver** | A signed payment doesn't arrive | It expires within minutes and nothing moves. Anyone can deliver a signed payment, so Pouch isn't a gatekeeper |
@@ -1385,7 +1371,7 @@ Pouch never asks a user to approve, sign for or interact with an unrecognised to
 
 | Edge case | What could go wrong | Pouch handling |
 |---|---|---|
-| **A shop trusts an unconfirmed payment** (screenshot, client-side "success", unsigned webhook) | Goods ship without payment | Webhooks are signed and sent only after onchain confirmation; above $1,000 (shop-adjustable) they wait for Ethereum finality (§4.2.6) |
+| **A business trusts an unconfirmed payment** (screenshot, client-side "success", unsigned webhook) | Goods ship without payment | Webhooks are signed and sent only after onchain confirmation; above $1,000 (business-adjustable) they wait for Ethereum finality (§4.2.6) |
 | **Recipient is a contract that can't move tokens** (a pool, a token contract, a multisig that doesn't exist on X Layer) | The payment is stranded | Contract recipients must be a known wallet type; others are blocked or need explicit confirmation (§4.2.8) |
 
 **Stock-specific risks**
@@ -1403,7 +1389,7 @@ Pouch never asks a user to approve, sign for or interact with an unrecognised to
 | Edge case | What could go wrong | Pouch handling |
 |---|---|---|
 | **Shares vs dollars confusion** | "100" typed meaning $100, but the field is in shares | The unit is always shown inside the field; switching units clears it; a second confirmation above 20% of holdings (§5.3, §5.4) |
-| **Scams** (fake shops, romance scams, fake "support") | Payments can't be reversed | A second confirmation for large first-time payments; in-app line "Pouch support never asks you to send or sign anything"; no in-app chat that can request payments |
+| **Scams** (fake businesses, romance scams, fake "support") | Payments can't be reversed | A second confirmation for large first-time payments; in-app line "Pouch support never asks you to send or sign anything"; no in-app chat that can request payments |
 
 ---
 
@@ -1435,7 +1421,7 @@ Unit economics: a payment costs Pouch's relayer well under one cent in OKB (tech
 | **General crypto wallets** (OKX Wallet, MetaMask) | Hold and send tokens | Treat stocks like any token: no pay-from-stock, no "you keep", no after-hours price protection |
 | **Exchange apps that list xStocks** | Buy, sell and withdraw xStocks | Custodial trading; the stock stops being usable as money outside the app |
 | **EtherFi Cash, Bitget Wallet card** | Card collateral and cashback in stocks | Card-based; no stock-to-stock sends |
-| **TON Wallet xStocks** | Send xStocks to Telegram users | Another chain; transfers only, no shop payments |
+| **TON Wallet xStocks** | Send xStocks to Telegram users | Another chain; transfers only, no payments to businesses |
 | **Brokerages** | Sell stock, wait for settlement, withdraw | Days, not seconds; no weekends; no paying or receiving between people |
 
 None of these is built to protect a long-held balance with post-quantum signatures. (Based on Pouch's own review; re-check before publishing any comparison.)
@@ -1487,7 +1473,7 @@ The order, the state of each step and what is left are in [`plan.md`](plan.md).
 
 1. Create an account with a passkey. Save the recovery code. "This account only listens to post-quantum signatures."
 2. Home: stocks, their value, and what can be spent right now.
-3. Scan a shop's request. The preview shows how much AAPL is sold and how much you keep. Confirm; the shop receives cash in seconds.
+3. Scan a business's request. The preview shows how much AAPL is sold and how much you keep. Confirm; the business receives cash in seconds.
 4. Open the receipt and the transaction on OKLink: one transaction, checked by X Layer's own ML-DSA verifier, with the `Paid` event.
 5. Show that the same signed payment can't be changed or sent twice.
 6. Show recovery: the code starts a 3-day replacement, and the everyday key cancels it.
@@ -1520,7 +1506,7 @@ Everything in the demo must be real and on mainnet. Anything not finished is lef
 | Failed or reverted attempts, with reasons | Product quality |
 | Repeat payers (7-day) | Habit |
 | Fee income against network fees paid | The business model works |
-| Apps and shops integrating the SDK | Distribution |
+| Apps and businesses integrating the SDK | Distribution |
 
 Only real activity counts. Pouch doesn't make payments to itself to raise these numbers.
 
@@ -1533,7 +1519,7 @@ Only real activity counts. Pouch doesn't make payments to itself to raise these 
 | 1 | How do the Chainlink stock feeds behave outside US sessions: do they stop, or follow the pools? | Market state and after-hours limits | Record the feeds over New Year's Day and the first weekend of January 2027 |
 | 2 | **Answered 30 December 2026.** Is a wrapped xStock always convertible to a plain one and back, with no fee, by anyone? | Bringing stocks in; sending to exchanges that take only plain xStocks | Yes, for all eight stocks, from a brand-new account (live test), except while the issuer has paused the token |
 | 3 | Which exchanges in the target countries support withdrawals of dollars and xStocks **on X Layer**, and in which form (plain or wrapped)? | Add money | Check OKX first, then others, per country |
-| 4 | How does a payment work when the payer's stock trades against USDG but the shop wants USDC? | Shops with one accepted dollar | Let a request list the dollars it accepts; otherwise a further step in a USDC/USDG pool |
+| 4 | How does a payment work when the payer's stock trades against USDG but the business wants USDC? | Businesses with one accepted dollar | Let a request list the dollars it accepts; otherwise a further step in a USDC/USDG pool |
 | 5 | Can OKX Wallet's own post-quantum account pay a Pouch request directly? | Reaching users who already have a quantum-safe wallet | OKX Wallet documentation; test on mainnet |
 | 6 | Legal classification of Pouch's services in each launch country, and the issuer's terms for apps that show xStocks | Compliance | Legal review; ask the issuer |
 | 7 | ~~Fee level~~ **Decided: 0.5% on every outgoing transaction (L3)** | Business model | Watch whether 0.5% on plain cash sends drives users to send outside Pouch |
@@ -1541,7 +1527,7 @@ Only real activity counts. Pouch doesn't make payments to itself to raise these 
 | 9 | Money sent to a Pouch address on another network: can it ever be recovered? | Wrong-network deposits | Assume no; keep the warnings strong |
 | 10 | For "Other assets" (OKB, other stablecoins): Send out only, or also **Convert to cash**? | Scope vs friendliness | Product decision (spec default: Send out only) |
 | 11 | Which browsers and phones support the passkey feature the account needs (PRF)? | How many people can use a passkey instead of a password | Test on current iPhone, Android and desktop browsers |
-| 12 | How long does Ethereum finality take for X Layer blocks, and what threshold should shops use? | Confirmation depth for webhooks (§4.2.6) | Measured at about 30 minutes on 30 December 2026; measure for a week |
+| 12 | How long does Ethereum finality take for X Layer blocks, and what threshold should businesses use? | Confirmation depth for webhooks (§4.2.6) | Measured at about 30 minutes on 30 December 2026; measure for a week |
 | 13 | How are contract wallets recognised reliably for the recipient check? | Avoid blocking real wallets | Match known wallet implementations and factories |
 | 14 | Free FX source: is one daily rate good enough for NGN and ARS, where rates move quickly? | Local-currency display (§4.2.9) | Compare with local market rates for a week |
 | 15 | How far back can Chainlink past rounds be read for each feed? | Chart history (§4.2.9) | Read `getRoundData` from the first round |

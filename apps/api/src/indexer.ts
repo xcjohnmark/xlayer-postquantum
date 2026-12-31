@@ -250,4 +250,7 @@ export const cleanUp = (db: Database, now = Date.now()) =>
     db.prepare("DELETE FROM sign_in_nonce WHERE expires_at <= ?1").bind(now),
     db.prepare("DELETE FROM session WHERE expires_at <= ?1").bind(now),
     db.prepare("DELETE FROM payment_request WHERE expires_at <= ?1").bind(now - WEEK),
+    // A paid checkout stays: it is the business's record of the order.
+    db.prepare("DELETE FROM checkout WHERE tx_hash IS NULL AND expires_at <= ?1").bind(now - WEEK),
+    db.prepare("DELETE FROM webhook_event WHERE created_at <= ?1").bind(now - WEEK),
   ]);

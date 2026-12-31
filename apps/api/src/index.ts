@@ -22,7 +22,6 @@ import {
   isTrade,
   MAX_REQUEST_SECONDS,
   MULTICALL3,
-  matchRequest,
   NOT_OFFERED,
   overLimit,
   parseUnits,
@@ -66,18 +65,30 @@ import {
   keccak256,
   multicall3Abi,
   parseAbi,
-  parseEventLogs,
 } from "viem";
 import { type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
+import {
+  checkoutPaid,
+  createCheckout,
+  getBusiness,
+  listCheckouts,
+  newKey,
+  readCheckout,
+  saveBusiness,
+  settleCheckouts,
+  setWebhook,
+} from "./business";
 import { batchedReader, xlayer } from "./chain";
 import type { Env } from "./env";
 import { history, payments } from "./history";
 import { body, Refused } from "./http";
 import { cleanUp, indexOnce, readCursor, settleRequests } from "./indexer";
 import { pushKey, pushOff, pushOn, sendNotices } from "./notices";
+import { provePaid } from "./paid";
 import { askBox, type Change, type Shown } from "./requests";
 import type { Outgoing, SendResult } from "./sender";
 import { signedIn, signIn, signInNonce, signOut } from "./signIn";
+import { deliver as sendWebhooks, testWebhook } from "./webhooks";
 
 export { RequestBox } from "./requests";
 export { Sender } from "./sender";
@@ -376,6 +387,10 @@ const POST: Record<string, (request: Request, env: Env) => Promise<unknown>> = {
   "/v1/push": pushOn,
   "/v1/push/off": pushOff,
   "/v1/requests": createRequest,
+  "/v1/business": saveBusiness,
+  "/v1/business/key": newKey,
+  "/v1/business/webhook": setWebhook,
+  "/v1/business/webhook/test": testWebhook,
   "/v1/relay/pay": pay,
   "/v1/relay/sell": sell,
   "/v1/relay/convert": convert,
@@ -515,23 +530,14 @@ async function requestPaid(id: Hex, request: Request, env: Env) {
   const { txHash } = await body(RequestPaidSchema, request);
   const { signed } = await box(env, id);
   const { request: r } = v.parse(SignedRequestSchema, signed);
-  const reader = createPublicClient({ chain: xlayer(env.RPC_URL), transport: http(env.RPC_URL, { timeout: 10_000 }) });
-  const receipt = await reader.getTransactionReceipt({ hash: txHash }).catch(() => {
-    throw new Refused("UNCONFIRMED", "X Layer doesn't have this payment yet. Try again in a moment.", 409);
-  });
-  const events = parseEventLogs({ abi: quantumAccountAbi, eventName: "Paid", logs: receipt.logs });
-  const paid = events.find((l) => matchRequest(l.args, id, r, l.address));
-  // Any contract can log an event that looks the same. Only a Pouch account's own counts.
-  const code = paid && (await reader.getCode({ address: paid.address }).catch(() => undefined));
-  if (!paid || code !== accountCode(IMPLEMENTATION_ADDRESS)) {
-    throw new Refused("NOT_PAID", "That transaction doesn't pay this request.");
-  }
-  const payment = { txHash, payer: paid.address.toLowerCase(), amount: paid.args.amount.toString() };
+  const { token: _, ...payment } = await provePaid(env, txHash, id, r);
   return box(env, id, { do: "paid", payment });
 }
 
 const ONE_PAYMENT = /^\/v1\/payments\/(0x[0-9a-f]{64})$/;
 const ONE_REQUEST = /^\/v1\/requests\/(0x[0-9a-f]{64})(?:\/(cancel|paid))?$/;
+
+const ONE_CHECKOUT = /^\/v1\/checkouts\/(0x[0-9a-f]{64})(\/paid)?$/;
 
 /** Must match wrangler.toml. */
 const DAILY = "10 0 * * *";
@@ -564,10 +570,19 @@ export default {
       if (request.method === "GET" && pathname === "/v1/push") return reply(pushKey(env));
       const payment = ONE_PAYMENT.exec(pathname)?.[1];
       if (request.method === "GET" && payment) return reply(await payments(env.DB, payment as Hex));
+      if (request.method === "GET" && pathname === "/v1/business") return reply(await getBusiness(request, env));
+      if (request.method === "GET" && pathname === "/v1/checkouts") return reply(await listCheckouts(request, env));
+      // A business's own server calls this, so it has its own limit (business.ts).
+      if (request.method === "POST" && pathname === "/v1/checkouts") return reply(await createCheckout(request, env));
+      const checkout = ONE_CHECKOUT.exec(pathname);
+      if (checkout && request.method === "GET" && !checkout[2])
+        return reply(await readCheckout(checkout[1] as Hex, env));
       const one = ONE_REQUEST.exec(pathname);
       if (one && request.method === "GET" && !one[2]) return reply(await box(env, one[1] as Hex));
       const known = one?.[2] ? (one[2] === "cancel" ? cancelRequest : requestPaid) : undefined;
-      const named = known && ((r: Request, e: Env) => known(one?.[1] as Hex, r, e));
+      const named = checkout?.[2]
+        ? (r: Request, e: Env) => checkoutPaid(checkout[1] as Hex, r, e)
+        : known && ((r: Request, e: Env) => known(one?.[1] as Hex, r, e));
       const route =
         request.method === "POST" && (named ?? (Object.hasOwn(POST, pathname) ? POST[pathname] : undefined));
       if (route) {
@@ -593,10 +608,14 @@ export default {
   /** Every minute the indexer, and once a day the clean-up. A run that fails is made up for by the next one. */
   async scheduled({ cron }: { cron: string }, env: Env): Promise<void> {
     if (cron === DAILY) return void (await cleanUp(env.DB));
-    if (!env.INDEX_FROM) return;
-    const run = await indexOnce(env.DB, batchedReader(env.RPC_URL), BigInt(env.INDEX_FROM));
-    if (!run) return;
-    // Neither may stop the other.
-    await Promise.allSettled([settleRequests(env, run.rows), sendNotices(env, run)]);
+    try {
+      if (!env.INDEX_FROM) return;
+      const run = await indexOnce(env.DB, batchedReader(env.RPC_URL), BigInt(env.INDEX_FROM));
+      if (!run) return;
+      // None may stop another.
+      await Promise.allSettled([settleRequests(env, run.rows), settleCheckouts(env, run.rows), sendNotices(env, run)]);
+    } finally {
+      await sendWebhooks(env);
+    }
   },
 };

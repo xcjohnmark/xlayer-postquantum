@@ -36,6 +36,9 @@ __pycache__/
 Thumbs.db
 
 
+# Packed by packages/sdk/build.mjs on every build
+apps/web/public/sdk/
+
 # Next.js generates this on every build
 next-env.d.ts
 

@@ -3,6 +3,6 @@ export const SECTIONS = [
   { href: "#how", label: "How it works" },
   { href: "#try", label: "Try it" },
   { href: "#quantum", label: "Quantum-safe" },
-  { href: "#shops", label: "Get paid" },
+  { href: "#business", label: "Get paid" },
   { href: "#faq", label: "FAQ" },
 ] as const;

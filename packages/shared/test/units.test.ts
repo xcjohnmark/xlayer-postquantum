@@ -28,7 +28,7 @@ describe("technical.md §6.2 worked check", () => {
   });
 });
 
-describe("product.md §7.3 worked example ($500 to a shop, 0.5% fee)", () => {
+describe("product.md §7.3 worked example ($500 to a business, 0.5% fee)", () => {
   const ref = price("250");
   const fee = pouchFee(usd("500"));
   const needed = usd("500") + fee;

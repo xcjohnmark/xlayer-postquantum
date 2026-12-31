@@ -88,7 +88,7 @@ Packages (all OFL): A, B and D ship as variable fonts (`@fontsource-variable/new
 4. **Under the hero:** the phone (the real Home screen with its sky cap) rises into view, overlapping the hero's bottom edge.
 
 ### Header
-Fixed and transparent over the sky; 72% page colour with a 20px blur after 24px of scroll. On phones it hides as you scroll down and returns as you scroll up. Items: How it works · Try it · For shops · FAQ, plus "Get Pouch".
+Fixed and transparent over the sky; 72% page colour with a 20px blur after 24px of scroll. On phones it hides as you scroll down and returns as you scroll up. Items: How it works · Try it · For business · FAQ, plus "Get Pouch".
 
 ### Scroll
 Normal scrolling, no hijacking (it breaks keyboard, zoom and screen readers).
@@ -128,7 +128,7 @@ Talking points sit in cards.
 4. How it works (pinned).
 5. Try it (simulator).
 6. Quantum-safe: what the claim covers and what it doesn't.
-7. Pay links and the shop button (for merchants and developers).
+7. Pay links and the business button (for merchants and developers).
 8. Trust: non-custodial, prices you can check, what we never do.
 9. FAQ.
 10. Final call to action on a sky.

@@ -1,0 +1,43 @@
+{
+  "name": "@pouch/sdk",
+  "version": "0.1.0",
+  "description": "Take payments in stocks or digital dollars on X Layer.",
+  "license": "MIT",
+  "homepage": "https://usepouch.xyz/developers",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@app/shared": "*",
+    "@types/react": "^19.3.0",
+    "esbuild": "*"
+  }
+}

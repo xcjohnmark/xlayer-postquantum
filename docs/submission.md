@@ -31,7 +31,7 @@ paid needs nothing: they open a link.
 ## Business model
 
 0.5% of each payment, sale, swap or purchase, shown before signing and paid to one address. Pouch pays the network fee,
-which is a small fraction of a cent. Next: shops that accept stocks, through the same signed requests.
+which is a small fraction of a cent. Businesses take payments the same way, in person or on a website, through checkouts tied to a profile they signed.
 
 ## What was made during the event
 
@@ -60,7 +60,7 @@ unit maths.
 
 ## What isn't done
 
-No independent audit. Payments are limited to $250. Notifications, names and tools for shops come next.
+No independent audit. Payments are limited to $250. Names come next.
 
 ## Video script (2 to 3 minutes, on a phone, live app and real money)
 

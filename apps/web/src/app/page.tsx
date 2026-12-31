@@ -155,7 +155,7 @@ export default function Page() {
           </div>
         </section>
 
-        <section className="blk" id="shops">
+        <section className="blk" id="business">
           <div className="wrap">
             <div data-reveal="">
               <span className="eyebrow">Get paid</span>
@@ -187,12 +187,12 @@ export default function Page() {
                 </div>
               </div>
               <div className="tile-card" data-reveal="">
-                <h3>For shops and developers</h3>
+                <h3>For businesses and developers</h3>
                 <p>
-                  Add a Pay with stocks button in a few lines. Your customer spends whatever they hold; you receive USDC
-                  on X Layer, with a signed webhook when it settles.
+                  Show a code at the counter, or add a Pay with stocks button to your website. Your customer spends
+                  whatever they hold; you receive dollars on X Layer, and pay no fee.
                 </p>
-                <code>{"<PayWithStocks request={request} />"}</code>
+                <code>{"<PayWithStocks href={checkout.url} />"}</code>
                 <span className="pws" aria-hidden="true">
                   <PouchSymbol size={18} />
                   Pay with stocks

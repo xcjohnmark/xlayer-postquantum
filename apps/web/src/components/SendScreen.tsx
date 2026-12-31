@@ -229,6 +229,9 @@ function SaveThem({ address }: { address: Addr }) {
 interface Asked {
   id: Hex;
   request: PaymentRequest;
+  /** For a business's checkout, which is kept and settled in its own place. */
+  before?: () => Promise<void>;
+  paid?: (txHash: Hex) => void;
 }
 
 /** What a scanned code asked for, passed after the # so it never leaves this device. */
@@ -252,7 +255,10 @@ function SendForm({
 }) {
   const flow = useOrder(
     account,
-    asked && { before: () => stillOpen(asked.id), paid: (tx) => void reportPaid(asked.id, tx) },
+    asked && {
+      before: asked.before ?? (() => stillOpen(asked.id)),
+      paid: asked.paid ?? ((tx) => void reportPaid(asked.id, tx)),
+    },
   );
   const fixed = asked?.request.amountType === AMOUNT.fixedUsd ? asked.request.usdMicros : undefined;
   const [token, setToken] = useState<string>(held[0]?.token as Addr);

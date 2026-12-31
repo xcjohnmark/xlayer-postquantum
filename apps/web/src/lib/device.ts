@@ -26,14 +26,15 @@ export function saveTerms(country: string): void {
   }
 }
 
-/** Only a payment request can be returned to after signing up, so a link can't send anyone elsewhere. */
+const PAYABLE = /^\/(pay|checkout)\/0x[0-9a-f]{64}$/;
+/** Only a payment request or a checkout can be returned to after signing up, so a link can't send anyone elsewhere. */
 export const comeBackTo = (path: string) => {
-  if (/^\/pay\/0x[0-9a-f]{64}$/.test(path)) sessionStorage.setItem(NEXT, path);
+  if (PAYABLE.test(path)) sessionStorage.setItem(NEXT, path);
 };
 export function takeNext(): string {
   const path = sessionStorage.getItem(NEXT) ?? "";
   sessionStorage.removeItem(NEXT);
-  return /^\/pay\/0x[0-9a-f]{64}$/.test(path) ? path : "/home";
+  return PAYABLE.test(path) ? path : "/home";
 }
 
 /** The account leaves this browser. The money stays where it is, and records of unsettled payments are kept. */

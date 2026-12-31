@@ -17,7 +17,7 @@
 |---|---|---|
 | **1. Solidity contracts** | `QuantumAccount`, the account every user owns, and the factory that creates it. It pays, sells stock to pay exact dollars, and changes or recovers its keys | `contracts/` |
 | **2. The wallet app** | Pouch Wallet: a mobile-first web app where people hold, spend, buy and receive | `apps/web/` |
-| **3. The API** | Delivers signed payments and pays the network fee; prices, requests, history, webhooks and an SDK for shops | `apps/api/`, `packages/` |
+| **3. The API** | Delivers signed payments and pays the network fee; prices, requests, history, webhooks and an SDK for businesses | `apps/api/`, `packages/` |
 | **4. The fee** | 0.5% on every outgoing payment, signed by the payer and taken in the same transaction. Receiving is free | technical §9.5 |
 
 **Why it is built quantum-safe.** Stocks are savings. People leave them alone for years, and that is exactly the money a future quantum computer threatens: it could work out an ordinary wallet's private key from what the chain already shows. Cash that is spent this week has little to fear; a pension held for fifteen years does. So a Pouch account never relies on an elliptic-curve key. It obeys only **ML-DSA-65** signatures for everyday use and an **SLH-DSA** key for recovery, both checked by verifiers built into X Layer. That is what makes "spend from your savings" safe to offer, and why Pouch belongs on X Layer.
@@ -142,7 +142,7 @@ Stages are ordered by dependency, and the gates decide when to move on. The one 
 | **12** | Requests, scan and the pay page | Getting paid works end to end | 6, 10 | To build |
 | **13** | Activity, receipts, notifications and settings | A trustworthy record and every control | 10 | **Activity built**; the rest to build |
 | **14** | Market data and charts | Honest charts and change figures | 9 | To build |
-| **15** | Developer platform | SDK, components, webhooks, a demo shop | 7, 12 | To build |
+| **15** | Developer platform | Business screen, checkouts, SDK, webhooks | 7, 12 | Built, except what needs Stage 5; real payments wait for the deployment |
 | **16** | Hardening and stress testing | Break it before users do | 9–15 | To do |
 | **17** | Mainnet rehearsal and launch | A safe public launch with low limits | 16 | To do |
 
@@ -242,7 +242,7 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 | **Brand** (`docs/brand`, `brand.md`) | **Carried over and adapted** | Logo, colour, type, icons, components, 87 screens, website design. Onboarding (recovery code) and the pay page (dollars from any wallet) redrawn for quantum-safe accounts | Rules for an official X Layer mark, if one is wanted |
 | **Specs** | **Rewritten for X Layer** | `product.md`, `technical.md`, this plan, `setup-plan.md` | |
 | **Checks** | **Replaced** | Lint, amounts guard, typecheck, 231 unit tests, 67 contract tests, 64 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
-| **SDK, demo shop** | Not started | Specified in technical §13 | Everything (Stage 15) |
+| **Business payments, SDK** | Built | Business screen, checkout page, API keys, webhooks, SDK, guide | Reading and quoting methods; a real payment on mainnet |
 
 ---
 
@@ -705,7 +705,7 @@ Step by step in setup-plan Phases 0–2.
 
 ## Stage 7: Indexer, settlement and delivery
 
-**Goal:** every Pouch payment and every incoming transfer is recorded exactly once, at the right finality; reorgs are undone; shops and users are told reliably; all on a one-minute schedule.
+**Goal:** every Pouch payment and every incoming transfer is recorded exactly once, at the right finality; reorgs are undone; businesses and users are told reliably; all on a one-minute schedule.
 **Spec:** technical §12.8–12.11, §13.4, §15; product §4.2.6–4.2.7, §4.3.6, §4.5, §5.6.
 **Needs:** 4.2; Stage 6 for requests.
 
@@ -733,9 +733,10 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 7.5 Developer webhooks
 
-- [ ] 7.5.1 One endpoint per app, its secret derived and shown once. **[Port]**
-- [ ] 7.5.2 `Pouch-Signature` header, body per technical §13.4, `finality` reported by block tag. *Signing and checking are in `packages/shared`; sending is to port.*
-- [ ] 7.5.3 At least once, with backoff for 24 hours; above the app's threshold only when finalized. **[Port]**
+- [x] 7.5.1 One endpoint for each business, its secret derived and shown once.
+- [x] 7.5.2 `Pouch-Signature` header and body per technical §13.4.
+- [x] 7.5.3 At least once, with backoff for 24 hours.
+- [ ] 7.5.4 Above a threshold, only when finalized; `payment.failed` and `request.expired`. *Needed before payments may exceed $250.*
 
 ### Phase 7.6 Push notifications
 
@@ -756,7 +757,7 @@ Step by step in setup-plan Phases 0–2.
 | TC7.4 | Ten missed runs | **Built.** Caught up in steps of 100 blocks |
 | TC7.5 | A block's hash changes | **Built.** Rows undone and indexed again |
 | TC7.6 | A webhook receiver fails three times, then works | Delivered once; retries logged |
-| TC7.7 | $1,500 to a shop with the default threshold | Webhook only after finalized |
+| TC7.7 | $1,500 to a business with the default threshold | Webhook only after finalized |
 | TC7.8 | A recovery started on an account | **Built.** The owner is notified within a minute or two |
 | TC7.9 | A plain stock's multiplier changes | Balances still reconcile |
 
@@ -1143,31 +1144,38 @@ Step by step in setup-plan Phases 0–2.
 
 ## Stage 15: Developer platform
 
-**Goal:** any developer on X Layer can add "Pay with stocks", and a demo shop proves it end to end.
+**Goal:** any business can take payments in stocks on X Layer, in person or on its website.
 **Spec:** technical §13; product §3.4, §6.3, §7.5.
 **Needs:** Stages 7 and 12.
 
-### Phase 15.1 Apps and keys
+### Phase 15.1 Business profile and keys
 
-- [ ] 15.1.1 [Decision] A small `/developers` page: create an app, its webhook address and allowed origins.
-- [ ] 15.1.2 API keys, shown once, stored as HMAC-SHA-256 (decided), scoped and rotatable. **[Port]**
+- [x] 15.1.1 A **Business** screen: sign the profile once, make an API key, set the webhook address and test it. *Decided: one business for each account, instead of a separate page of "apps".*
+- [x] 15.1.2 API keys, shown once, replaceable, able to make and read checkouts and nothing else. *Kept as a SHA-256 (technical §13.1).*
 
 ### Phase 15.2 `@pouch/sdk`
 
-- [ ] 15.2.1 The methods of technical §13.2, built on `packages/shared`; it never holds keys and never signs by itself.
-- [ ] 15.2.2 `verifyWebhook` with a constant-time comparison and a 5-minute window. *The check is in `packages/shared`.*
+- [x] 15.2.1 `createCheckout` and `getCheckout`. It holds no key that can move money, and works out every link itself.
+- [x] 15.2.2 `verifyWebhook` with a constant-time comparison and a 5-minute window.
+- [ ] 15.2.3 The reading and quoting methods of technical §13.2. *Needs Stage 5.*
+- [ ] 15.2.4 [You] An npm account, if we want `npm install @pouch/sdk` by name. *Until then it installs from the site's own link.*
 
 ### Phase 15.3 React components
 
-- [ ] 15.3.1 `<PayWithStocks />`, `<StockAmount />`, `<MarketChip />`.
+- [x] 15.3.1 `<PayWithStocks />`.
+- [ ] 15.3.2 `<StockAmount />` and `<MarketChip />`.
 
-### Phase 15.4 Demo shop
+### Phase 15.4 Real business payments
 
-- [ ] 15.4.1 A product page and checkout; the order turns "Paid" only from the webhook.
+*This replaces the demo shop (decided 31 December 2026): nothing pretend. A business uses Pouch itself.*
+
+- [x] 15.4.1 **Take a payment** on the Business screen: amount and what it's for, a QR code and link, and "Paid" when X Layer has it.
+- [x] 15.4.2 The checkout page: proved on the customer's device, paid from stocks or dollars, with a link back to the business.
+- [ ] 15.4.3 [You] A real business takes a real payment on mainnet. *Waits for the deployment.*
 
 ### Phase 15.5 Documentation
 
-- [ ] 15.5.1 Quickstart, reference, errors, webhook checks.
+- [x] 15.5.1 The guide at `/developers`: quickstart, webhook checks, errors, and the API for other languages. *Tests run its code.*
 
 ### Test cases
 
@@ -1175,7 +1183,7 @@ Step by step in setup-plan Phases 0–2.
 |---|---|---|
 | TC15.1 | The SDK and the wallet describe the same instruction | Identical lines |
 | TC15.2 | A tampered webhook body; an old timestamp | Refused |
-| TC15.3 | The demo shop, end to end (product §3.4) | Paid only after the webhook |
+| TC15.3 | A business checkout, end to end (product §3.4) | Paid only from X Layer's record, then one signed webhook |
 | TC15.4 | The quickstart from an empty folder | Works without help |
 
 ### Exit gate (M5)
@@ -1372,3 +1380,4 @@ How Pouch answers each one:
 | 2026-12-30 | 0.2.2, 0.2.3, 8.6.1 | `usepouch.xyz` live on Cloudflare's free plan, updated by every push to `main` |
 | 2026-12-30 | 11.1 | Buy: exact dollars into any listed stock, from any of the three dollars. Two purchases made in the app on a local copy of X Layer |
 | 2026-12-30 | 2.2 | Finished tasks ticked against evidence, and the path to the first release reordered: live first, then safe for others, then requests |
+| 2026-12-31 | 7.5, 15 | Business payments built: signed profiles, checkouts whose link is their fingerprint, API keys, webhooks, the SDK and its guide. The demo shop is dropped, and "shop" became "business" everywhere |

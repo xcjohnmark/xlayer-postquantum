@@ -223,7 +223,7 @@ export interface PouchApiOptions {
   /** e.g. https://api.usepouch.xyz */
   baseUrl: string;
   fetch?: typeof fetch;
-  /** The wallet sends its session cookie; the SDK on a shop's page sends an API key instead (Stage 15). */
+  /** The wallet sends its session cookie; the SDK on a business's page sends an API key instead (Stage 15). */
   credentials?: "include" | "omit" | "same-origin";
   headers?: Record<string, string>;
 }

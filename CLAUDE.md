@@ -28,7 +28,7 @@ Toolchain: Node 22+, Foundry 1.10.1 (`~/.foundry/bin`), Solidity 0.8.39 with via
 ## Layout
 
 `contracts/` the account and its factory (Foundry) · `packages/shared` addresses, ABI, signing, unit maths and domain
-rules used by everything · `apps/api` the relayer, a Cloudflare Worker · `apps/web` the wallet and the website ·
+rules used by everything · `packages/sdk` what a business's server installs · `apps/api` the relayer, a Cloudflare Worker · `apps/web` the wallet and the website ·
 `tests/live` checks against mainnet · `vendor/xlayer-sdk` OKX's post-quantum library.
 
 ## Hard rules (technical.md §6), the short version

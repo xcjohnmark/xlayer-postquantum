@@ -15,7 +15,7 @@ const OUTGOING = ["paid", "sent", "sold", "swapped", "bought"];
 /** Devices for one account. The oldest gives way. */
 const DEVICES = 10;
 /** Cloudflare's free plan allows 50 requests a run, and reading X Layer needs some of them. The rest wait a minute. */
-const MOST = 30;
+const MOST = 20;
 /** Older news than this isn't worth a notice, for example after the server was down. */
 const DAY = 86_400_000;
 
