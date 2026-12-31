@@ -2,6 +2,7 @@ export * from "./abi/quantumAccount";
 export * from "./addresses";
 export * from "./addressSafety";
 export * from "./calendar";
+export * from "./checks";
 export * from "./client";
 export * from "./convert";
 export * from "./errors";

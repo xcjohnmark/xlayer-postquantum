@@ -1,6 +1,6 @@
 /**
- * How much stock a sale may take. Two independent prices must agree: the issuer's (through the relayer) and the pool's
- * (read from X Layer). The signed maximum comes from the issuer's price, so moving the pool can't raise it.
+ * How much stock a sale may take. The issuer's price (through the relayer) must agree with the pool's and with
+ * Chainlink's (both read from X Layer), wherever Chainlink has one. The signed maximum comes from the issuer's price, so moving the pool can't raise it.
  */
 
 import { BPS, maxInWithTolerance, rawNeededForUsdc, smaller, WAD } from "@app/shared";
@@ -30,16 +30,18 @@ export interface SaleInput {
   multiplierWad: bigint;
   /** The pool's price for one wrapped token. */
   poolE8: bigint | null;
+  /** Chainlink's price for one wrapped token: null when it is stale, absent when the stock has no feed. */
+  feedE8?: bigint | null | undefined;
 }
 
 /** The issuer's price for one wrapped token, once the pool agrees with it. */
-export function agreedPriceE8(i: Pick<SaleInput, "shareE8" | "multiplierWad" | "poolE8">): bigint {
+export function agreedPriceE8(i: Pick<SaleInput, "shareE8" | "multiplierWad" | "poolE8" | "feedE8">): bigint {
   const issuerE8 = (i.shareE8 * i.multiplierWad) / WAD;
-  if (i.poolE8 === null || i.poolE8 <= 0n || issuerE8 <= 0n) {
+  if (i.poolE8 === null || i.poolE8 <= 0n || issuerE8 <= 0n || i.feedE8 === null) {
     throw new SaleRefused("UNPRICED", "There's no price for this stock right now, so it can't be traded.");
   }
-  const gap = i.poolE8 > issuerE8 ? i.poolE8 - issuerE8 : issuerE8 - i.poolE8;
-  if (gap * BPS > issuerE8 * MAX_GAP_BPS) {
+  const far = (e8: bigint) => (e8 > issuerE8 ? e8 - issuerE8 : issuerE8 - e8) * BPS > issuerE8 * MAX_GAP_BPS;
+  if (far(i.poolE8) || (i.feedE8 !== undefined && far(i.feedE8))) {
     throw new SaleRefused(
       "PRICE_GAP_TOO_WIDE",
       "This stock is trading too far from its last price. To protect you, it can't be traded right now.",

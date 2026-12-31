@@ -1,16 +1,21 @@
 import {
   type Address,
+  type Blocked,
+  blockedNow,
   CASH,
   hashConversion,
   hashPayment,
   hashSale,
   hashSetKeys,
   hashStartRecovery,
+  isTrade,
   keyHash,
+  overLimit,
   PouchApiError,
   type PqKey,
   pouchFee,
   quantumAccountAbi,
+  type Reader,
   type RelayConversion,
   RelayInfoSchema,
   type RelayPayment,
@@ -20,17 +25,22 @@ import {
   RelayResultSchema,
   type RelaySale,
   recoveryFromSeed,
+  STOCKS,
+  type StockConfig,
+  sessionAt,
   signDigest,
   signRecoveryDigest,
   stockByToken,
   toWire,
+  worthUsdc,
 } from "@app/shared";
 import * as v from "valibot";
 import { bytesToHex, type Hex, parseEventLogs } from "viem";
 import { API_URL, FEE_TO } from "./api";
 import { type Asset, client, type KeyState, readKeys, readNonce, readRate } from "./chain";
 import { inOrder, planPayment, planSwap, type Quote } from "./convert";
-import type { Order } from "./order";
+import { displayTicker } from "./display";
+import { type Order, terms } from "./order";
 import { quoteSale, SaleRefused } from "./sale";
 import type { StoredAccount } from "./vault";
 
@@ -71,7 +81,44 @@ async function once(from: Address) {
   return { feeTo: info.feeTo, nonce, paymentId, deadline: block.timestamp + TEN_MINUTES };
 }
 
+const refuse = (b: Blocked | null) => {
+  if (b) throw new PouchApiError(b.code, b.message, 0);
+};
+
+/** The issuer's list, pauses and outages, read just before the confirm sheet opens (technical.md §5.3). */
+export async function checkOrder(from: Address, o: Order): Promise<void> {
+  const steps = o.kind === "conversion" ? o.conversion.steps : [];
+  const tokens =
+    o.kind === "payment"
+      ? [o.payment.token]
+      : o.kind === "sale"
+        ? [o.sale.stock]
+        : steps.flatMap((s) => [s.tokenIn, s.tokenOut]);
+  const trades = o.kind === "sale" || steps.some(isTrade);
+  const found = await blockedNow(client as Reader, { tokens, from, to: terms(o).to, trades }).catch(() => {
+    throw new PouchApiError("OFFLINE", "X Layer couldn't be checked, so nothing was signed. Try again.", 0);
+  });
+  refuse(found);
+}
+
+/** Stocks without a Chainlink feed (Tier 2, product.md §4.4) trade only while the US market is open. */
+export const tradableNow = (s: Pick<StockConfig, "feed">, nowMs = Date.now()) => {
+  const session = sessionAt(nowMs);
+  return !!s.feed || (session.open && session.kind === "regular");
+};
+function checkTradable(tokens: readonly Address[]): void {
+  const waits = tokens.map(stockByToken).find((s) => s && !tradableNow(s));
+  if (waits) {
+    const text = `${displayTicker(waits.ticker)} can only be traded while the US market is open.`;
+    throw new PouchApiError("UNPRICED", text, 0);
+  }
+}
+
 export async function preparePayment(from: Address, token: Address, to: Address, amount: bigint): Promise<Order> {
+  const stock = STOCKS.find((s) => s.token === token || s.xStock === token);
+  // A stock can be sent even when nobody can price it; then there is nothing to measure against the limit.
+  const quote = stock && (await readQuotes([stock.token]).catch(() => undefined))?.get(stock.token);
+  refuse(overLimit(worthUsdc(token, amount, quote) ?? 0n));
   return { kind: "payment", payment: { token, to, amount, fee: pouchFee(amount), ...(await once(from)) } };
 }
 
@@ -85,6 +132,8 @@ export async function prepareSale(
 ): Promise<Order> {
   const s = stockByToken(stock);
   if (!s) throw new PouchApiError("TOKEN_NOT_ALLOWED", "Pouch can't sell that token.", 0);
+  checkTradable([stock]);
+  refuse(overLimit(amount));
   const [{ shareE8 }, rate, rest] = await Promise.all([
     call(RelayPriceSchema, `/v1/relay/price/${s.ticker}`),
     readRate(s),
@@ -134,7 +183,13 @@ export async function prepareFromSeveral(
   to: Address,
   amount: bigint,
 ): Promise<Order> {
-  const sources = inOrder(holdings);
+  refuse(overLimit(amount));
+  if (holdings.length === 1) checkTradable(stocksOf(holdings));
+  // One that can't be traded now is left out: the others may be enough.
+  const sources = inOrder(holdings).filter((a) => {
+    const s = a.stock && stockByToken(a.stock);
+    return !s || tradableNow(s);
+  });
   const [quotes, rest] = await Promise.all([readQuotes(stocksOf(sources)), once(from)]);
   const fee = pouchFee(amount);
   try {
@@ -153,7 +208,9 @@ export async function prepareFromSeveral(
 
 /** Swaps exactly `raw` of one stock for as much of another as it buys. */
 export async function prepareSwap(self: Address, from: Asset, raw: bigint, to: Address): Promise<Order> {
+  checkTradable([...stocksOf([from]), to]);
   const [quotes, rest] = await Promise.all([readQuotes([...stocksOf([from]), to]), once(self)]);
+  refuse(overLimit(worthUsdc(from.token, raw, from.stock ? quotes.get(from.stock) : undefined) ?? 0n));
   try {
     const { steps, given, about, least, feeToken, fee, costBps } = planSwap({ from, raw, to, quotes });
     return {

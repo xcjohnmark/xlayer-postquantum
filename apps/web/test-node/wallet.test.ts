@@ -166,6 +166,9 @@ describe("selling stock", () => {
     expect(code({ poolE8: 256_00000000n })).toBe("PRICE_GAP_TOO_WIDE");
     expect(code({ poolE8: null })).toBe("UNPRICED");
     expect(code({ shareE8: 0n })).toBe("UNPRICED");
+    expect(code({ feedE8: 250_00000000n })).toBeUndefined();
+    expect(code({ feedE8: null })).toBe("UNPRICED");
+    expect(code({ feedE8: 256_00000000n })).toBe("PRICE_GAP_TOO_WIDE");
     expect(code({ held: 4n * 10n ** 17n })).toBe("INSUFFICIENT_SPENDABLE");
   });
   it("never lets more leave than is held, and counts shares per wrapped token", () => {

@@ -8,7 +8,7 @@ import { useState } from "react";
 import type { Hex } from "viem";
 import { type Order, terms } from "../lib/order";
 import { clearToSign, follow, forget, type Pending, remember, unfollow } from "../lib/pending";
-import { confirmPayment, submitOrder } from "../lib/relay";
+import { checkOrder, confirmPayment, submitOrder } from "../lib/relay";
 import { type StoredAccount, unlock, VaultError } from "../lib/vault";
 import { Button } from "./Button";
 import { Field } from "./Field";
@@ -50,7 +50,7 @@ export function useOrder(account: StoredAccount) {
   const prepare = (make: () => Promise<Order>) =>
     attempt(async () => {
       const order = await make();
-      await clearToSign(account.address, terms(order).nonce);
+      await Promise.all([clearToSign(account.address, terms(order).nonce), checkOrder(account.address, order)]);
       setReview(order);
     });
 

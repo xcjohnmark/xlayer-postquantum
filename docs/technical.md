@@ -1020,7 +1020,8 @@ sequenceDiagram
 
 - The relayer calls the exact function with the exact arguments against the latest block. The account's own checks run, including the signature, so an invalid payment costs nothing.
 - The reason for a refusal is decoded from the contract's error and turned into a code and a sentence (product §6.3).
-- Before asking for a signature, the wallet also checks pauses, the sanctions list, balances and the sequencer, to explain problems early.
+- Before asking for a signature, the wallet also checks pauses, the sanctions list, balances and the sequencer, to explain problems early. The relayer runs the same code (`packages/shared/src/checks.ts`) before it sends, and refuses when the list can't be read.
+- **Launch limit:** one payment or trade is worth at most $250 (product §10.3), checked by both. A stock nobody can price can still be sent as it is, and isn't measured.
 
 ### 11.4 Submission and confirmation
 

@@ -4,10 +4,13 @@ import {
   type Address,
   CASH,
   FACTORY_ADDRESS,
+  LIVE_MAX_AGE_SEC,
+  MULTICALL3,
   perSharePriceE8,
   quantumAccountAbi,
   STOCKS,
   type StockConfig,
+  sessionAt,
   sharesFromRaw,
   valueUsdcRaw,
   WAD,
@@ -51,6 +54,12 @@ const poolAbi = parseAbi([
   "function slot0() view returns (uint160 sqrtPriceX96, int24 tick, uint16 a, uint16 b, uint16 c, uint8 d, bool e)",
 ]);
 const vaultAbi = parseAbi(["function convertToAssets(uint256 shares) view returns (uint256)"]);
+const feedAbi = parseAbi([
+  "function latestRoundData() view returns (uint80, int256, uint256, uint256, uint80)",
+  "function getCurrentBlockTimestamp() view returns (uint256)",
+]);
+/** A date for the calendar, never an amount. */
+const millis = (seconds: bigint) => Number(seconds) * 1_000; // r1-ok: a time, not money
 
 export interface Asset {
   token: Address;
@@ -120,13 +129,39 @@ export async function readAssets(account: Address): Promise<Asset[]> {
   return out;
 }
 
-/** What a sale needs from the chain now: shares per wrapped token, and the pool's price for one wrapped token. */
-export async function readRate(s: StockConfig): Promise<{ multiplierWad: bigint; poolE8: bigint | null }> {
-  const [multiplierWad, slot] = await Promise.all([
-    client.readContract({ address: s.token, abi: vaultAbi, functionName: "convertToAssets", args: [WAD] }),
-    client.readContract({ address: s.pool, abi: poolAbi, functionName: "slot0" }),
-  ]);
-  return { multiplierWad, poolE8: poolPriceE8(slot[0], s.token, CASH[s.poolCash]) };
+/** What a trade needs from the chain now. All prices are for one wrapped token. */
+export interface Rate {
+  /** Shares per wrapped token. */
+  multiplierWad: bigint;
+  poolE8: bigint | null;
+  /** Chainlink's price. Null when it is stale or not positive (R13); absent when the stock has no feed. */
+  feedE8?: bigint | null;
+}
+
+/** Chainlink writes on a 0.05% move or once a day. Over a weekend or a holiday there may be nothing new to write. */
+const FEED_CLOSED_MAX_AGE_SEC = 4n * 86_400n;
+export function freshFeedE8(answer: bigint, updatedAt: bigint, now: bigint): bigint | null {
+  const oldest = sessionAt(millis(now)).open ? LIVE_MAX_AGE_SEC : FEED_CLOSED_MAX_AGE_SEC;
+  return answer > 0n && now - updatedAt <= oldest ? answer : null;
+}
+
+export async function readRate(s: StockConfig): Promise<Rate> {
+  const [multiplierWad, slot, now, round] = await client.multicall({
+    allowFailure: false,
+    contracts: [
+      { address: s.token, abi: vaultAbi, functionName: "convertToAssets", args: [WAD] },
+      { address: s.pool, abi: poolAbi, functionName: "slot0" },
+      { address: MULTICALL3, abi: feedAbi, functionName: "getCurrentBlockTimestamp" },
+      // A stock without a feed asks its pool again, and the answer isn't used.
+      s.feed
+        ? { address: s.feed, abi: feedAbi, functionName: "latestRoundData" }
+        : { address: s.pool, abi: poolAbi, functionName: "slot0" },
+    ],
+  });
+  const poolE8 = poolPriceE8(slot[0], s.token, CASH[s.poolCash]);
+  if (!s.feed) return { multiplierWad, poolE8 };
+  const [, answer, , updatedAt] = round as readonly [bigint, bigint, bigint, bigint, bigint];
+  return { multiplierWad, poolE8, feedE8: freshFeedE8(answer, updatedAt, now) };
 }
 
 /** One line per stock for Home: the plain and wrapped forms added together. */

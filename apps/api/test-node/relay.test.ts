@@ -4,6 +4,7 @@ import {
   CASH,
   FACTORY_ADDRESS,
   IMPLEMENTATION_ADDRESS,
+  MULTICALL3,
   quantumAccountAbi,
   type RelayConversion,
   type RelayPayment,
@@ -17,6 +18,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../src/env";
 import worker, { Sender } from "../src/index";
 import { memory } from "./memory";
+import { answerChecks } from "./multicall";
 
 const TOO_MUCH_STOCK = encodeErrorResult({ abi: quantumAccountAbi, errorName: "TooMuchStock", args: [2n, 1n] });
 const CODE = accountCode(IMPLEMENTATION_ADDRESS);
@@ -54,13 +56,19 @@ const post = async (payload: string, e: typeof env & { LIMITER?: object } = env,
   };
 };
 
+interface Asked {
+  id: number;
+  method: string;
+  params: [{ to: string; data: `0x${string}` }];
+}
 /** A node that answers each method, and records what was asked. */
-function node(answers: Record<string, unknown>) {
+function node(answers: Record<string, unknown> & { checks?: { paused?: boolean; listed?: boolean } }) {
   const asked: string[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
-    const { id, method } = JSON.parse(init.body) as { id: number; method: string };
+    const { id, method, params } = JSON.parse(init.body) as Asked;
     asked.push(method);
-    const a = answers[method];
+    const checks = method === "eth_call" && params[0].to.toLowerCase() === MULTICALL3 && answers.checks;
+    const a = checks ? answerChecks(params[0].data, checks) : answers[method];
     return Response.json(
       a instanceof Error
         ? { jsonrpc: "2.0", id, error: { code: 3, message: "execution reverted", data: a.message } }
@@ -203,6 +211,7 @@ describe("relayer", () => {
     const ready = {
       eth_getCode: CODE,
       eth_call: "0x",
+      checks: {},
       eth_estimateGas: "0x186a0",
       eth_chainId: "0xc4",
       eth_getTransactionCount: "0x0",
@@ -224,6 +233,30 @@ describe("relayer", () => {
     expect(said.error?.code).toBe("UNCONFIRMED");
     expect(said.error?.message).not.toContain("No money has moved");
     expect(said.error?.message).toContain("Activity");
+  });
+
+  it("says why in words when a stock is paused or someone is on the issuer's list, and sends nothing", async () => {
+    const stock = { token: STOCKS[0]?.xStock as `0x${string}` };
+    const said = async (checks: object, over = {}) => {
+      const asked = node({ eth_getCode: CODE, eth_call: "0x", eth_estimateGas: "0x186a0", checks });
+      const { body: b } = await post(toWire(body(over)));
+      expect(asked).not.toContain("eth_sendRawTransaction");
+      return b.error?.code;
+    };
+    expect(await said({ paused: true }, stock)).toBe("MARKET_PAUSED");
+    expect(await said({ listed: true })).toBe("ACCOUNT_BLOCKED");
+    // Dollars could move, but the list couldn't be read.
+    const asked = node({ eth_getCode: CODE, eth_call: "0x", eth_estimateGas: "0x186a0" });
+    expect((await post(toWire(body()))).body.error?.code).toBe("NETWORK");
+    expect(asked).not.toContain("eth_sendRawTransaction");
+  });
+
+  it("refuses more than $250 at once, whoever asks", async () => {
+    const asked = node({});
+    const over = { amount: 250_000_001n, fee: 1_250_001n };
+    expect((await post(toWire(body(over)))).body.error?.code).toBe("LIMIT_REACHED");
+    expect((await post(toWire(saleBody(over)), env, "sell")).body.error?.code).toBe("LIMIT_REACHED");
+    expect(asked).toEqual([]);
   });
 
   it("recovers only real Pouch accounts, and creates one only from its own keys", async () => {

@@ -8,6 +8,8 @@ import {
   type Address,
   accountAddress,
   accountCode,
+  type Blocked,
+  blockedNow,
   CASH,
   type Conversion,
   canReceive,
@@ -15,10 +17,14 @@ import {
   FACTORY_ADDRESS,
   feeDue,
   IMPLEMENTATION_ADDRESS,
+  isTrade,
+  MULTICALL3,
+  overLimit,
   parseUnits,
   pouchFee,
   quantumAccountAbi,
   quantumAccountFactoryAbi,
+  type Reader,
   type Reference,
   RelayConversionSchema,
   RelayFinishSchema,
@@ -27,10 +33,13 @@ import {
   RelayRecoverySchema,
   RelaySaleSchema,
   STOCKS,
+  type StockConfig,
   stepAllowed,
   stepsFair,
+  stockByToken,
   stocksIn,
   WAD,
+  worthUsdc,
   XLAYER_CHAIN_ID,
 } from "@app/shared";
 import * as v from "valibot";
@@ -56,7 +65,6 @@ export { Sender } from "./sender";
 const MAX_BODY = 20_000;
 const MAX_GAS = 1_500_000n;
 const ACCOUNT_ERRORS = quantumAccountAbi.filter((x) => x.type === "error");
-const MULTICALL3 = "0xca11bde05977b3631167028862be2a173976ca11";
 const TOKENS = new Set<string>([...Object.values(CASH), ...STOCKS.flatMap((s) => [s.token, s.xStock])]);
 
 class Refused extends Error {
@@ -132,6 +140,12 @@ function checkRecipient(to: Address): void {
   }
 }
 
+/** The limit while Pouch is new. The wallet checks it first; this holds for anyone who calls the relayer directly. */
+function checkLimit(usdc: bigint | null): void {
+  const over = usdc === null ? null : overLimit(usdc);
+  if (over) throw new Refused(over.code, over.message);
+}
+
 interface Keys {
   signerHash: Hex;
   recoveryHash: Hex;
@@ -144,10 +158,15 @@ async function pay(request: Request, env: Env): Promise<Sent> {
   if (!TOKENS.has(payment.token)) throw new Refused("TOKEN_NOT_ALLOWED", "Pouch can't send that token.");
   checkRecipient(payment.to);
   checkFee(env, payment);
+  const { token, to } = payment;
+  const stock = STOCKS.find((s) => s.token === token || s.xStock === token);
+  // A stock can be sent even when nobody can price it (§8.2); then there is nothing to measure against the limit.
+  checkLimit(worthUsdc(token, payment.amount, stock && (await reference(env, stock).catch(() => undefined))));
   const signed = [payment, publicKey, signature] as const;
   return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
     first: viaFactory("createAndPay", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "pay", args: signed },
+    check: { tokens: [token], to, trades: false },
   });
 }
 
@@ -159,10 +178,12 @@ async function sell(request: Request, env: Env): Promise<Sent> {
   }
   checkRecipient(sale.to);
   checkFee(env, sale);
+  checkLimit(sale.amount);
   const signed = [sale, publicKey, signature] as const;
   return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
     first: viaFactory("createAndSell", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "sellAndPay", args: signed },
+    check: { tokens: [sale.stock], to: sale.to, trades: true },
   });
 }
 
@@ -170,22 +191,24 @@ const vaultAbi = parseAbi(["function convertToAssets(uint256 shares) view return
 
 /** The issuer's price and X Layer's own rate for every stock in the instruction. */
 async function references(env: Env, c: Conversion): Promise<Map<Address, Reference>> {
+  return new Map(
+    await Promise.all(stocksIn(c).map(async (s): Promise<[Address, Reference]> => [s.token, await reference(env, s)])),
+  );
+}
+async function reference(env: Env, s: StockConfig): Promise<Reference> {
   const reader = createPublicClient({
     chain: xlayer(env.RPC_URL),
     transport: http(env.RPC_URL, { timeout: 15_000 }),
   });
-  const read = stocksIn(c).map(async (s): Promise<[Address, Reference]> => {
-    const [share, multiplierWad] = await Promise.all([
-      shareE8(s.ticker),
-      reader
-        .readContract({ address: s.token, abi: vaultAbi, functionName: "convertToAssets", args: [WAD] })
-        .catch((e: unknown) => {
-          throw reverted(e);
-        }),
-    ]);
-    return [s.token, { shareE8: share, multiplierWad }];
-  });
-  return new Map(await Promise.all(read));
+  const [share, multiplierWad] = await Promise.all([
+    shareE8(s.ticker),
+    reader
+      .readContract({ address: s.token, abi: vaultAbi, functionName: "convertToAssets", args: [WAD] })
+      .catch((e: unknown) => {
+        throw reverted(e);
+      }),
+  ]);
+  return { shareE8: share, multiplierWad };
 }
 
 /** Swaps, payments from several sources, and spending plain xStocks. Every step is checked, the middle ones too. */
@@ -207,13 +230,16 @@ async function convert(request: Request, env: Env): Promise<Sent> {
   if (due === null || c.fee < due || c.feeTo !== feeTo(env)) {
     throw new Refused("FEE_TOO_LOW", "The fee on this payment has changed. Please confirm it again.");
   }
-  if (!stepsFair(c, await references(env, c))) {
+  const refs = await references(env, c);
+  checkLimit(worthUsdc(c.token, c.amount, refs.get(stockByToken(c.token)?.token ?? c.token)));
+  if (!stepsFair(c, refs)) {
     throw new Refused("PRICE_MOVED", "The price moved while you were confirming. Nothing was sold. Please try again.");
   }
   const signed = [c, publicKey, signature] as const;
   return deliver(env, account, {
     first: viaFactory("createAndConvert", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "convertAndPay", args: signed },
+    check: { tokens: c.steps.flatMap((s) => [s.tokenIn, s.tokenOut]), to: c.to, trades: c.steps.some(isTrade) },
   });
 }
 
@@ -280,7 +306,6 @@ function createThen(account: Address, keys: Keys, next: Call): Target | undefine
   return { address: MULTICALL3, abi: multicall3Abi as Abi, functionName: "aggregate3", args: [calls] };
 }
 
-/** Submits `first` while the account doesn't exist yet, and `later` to the account itself afterwards. */
 /** Every transaction goes through the one sender. If it can't answer, the payment may still have been sent. */
 async function send(env: Env, tx: Outgoing): Promise<SendResult> {
   const sender = env.SENDER.get(env.SENDER.idFromName("relayer") as never);
@@ -291,7 +316,15 @@ async function send(env: Env, tx: Outgoing): Promise<SendResult> {
   );
 }
 
-async function deliver(env: Env, account: Address, calls: { first?: Target | undefined; later: Call }): Promise<Sent> {
+interface Delivery {
+  first?: Target | undefined;
+  later: Call;
+  /** What moves, for the checks that are explained in words. Recovery moves nothing. */
+  check?: { tokens: readonly Address[]; to: Address; trades: boolean };
+}
+
+/** Submits `first` while the account doesn't exist yet, and `later` to the account itself afterwards. */
+async function deliver(env: Env, account: Address, calls: Delivery): Promise<Sent> {
   const chain = xlayer(env.RPC_URL);
   const transport = http(env.RPC_URL, { timeout: 15_000 });
   const reader = createPublicClient({ chain, transport });
@@ -309,6 +342,10 @@ async function deliver(env: Env, account: Address, calls: { first?: Target | und
     const request = { ...target, account: relayer };
     // The simulation runs the real signature check, so nothing invalid costs us gas. It comes before the estimate
     // because only a call keeps the contract's reason when it refuses.
+    const stopped = calls.check ? blockedNow(reader as Reader, { from: account, ...calls.check }) : null;
+    // A stock's pause also fails the simulation, without saying why, so the plain reason goes first.
+    const known: Blocked | null | undefined = await Promise.resolve(stopped).catch(() => undefined);
+    if (known) throw new Refused(known.code, known.message);
     await reader.simulateContract(request).catch((e: unknown) => {
       // Two calls in one keep only "call failed". Here that can only be the key change: creating the account can't fail.
       const bundled = target.address === MULTICALL3 && e instanceof BaseError;
@@ -317,6 +354,8 @@ async function deliver(env: Env, account: Address, calls: { first?: Target | und
       }
       throw e;
     });
+    // Unknown isn't the same as allowed: without the sanctions list's answer, nothing is sent.
+    if (known === undefined) throw new Refused("NETWORK", "X Layer couldn't be reached. No money has moved.", 502);
     const gas = await reader.estimateContractGas(request);
     if (gas > MAX_GAS) throw new Refused("TOO_COSTLY", "This payment costs too much to deliver.");
     // A node can take a transaction and lose its answer, so from here on "nothing moved" could be false (R20).
