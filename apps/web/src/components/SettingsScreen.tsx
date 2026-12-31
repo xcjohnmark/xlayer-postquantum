@@ -7,6 +7,7 @@ import {
   iconHelp,
   iconInfo,
   iconNext,
+  iconNotifications,
   iconPerson,
   iconReceive,
   iconSafe,
@@ -22,6 +23,12 @@ import { SecurityAlert } from "./SecurityScreen";
 /** Only settings that work are listed; the rest join as they are built. */
 const LINKS = [
   { href: "/settings/security", title: "Security", detail: "Your key and recovery code", icon: iconSafe },
+  {
+    href: "/settings/notifications",
+    title: "Notifications",
+    detail: "Know when something happens",
+    icon: iconNotifications,
+  },
   { href: "/receive", title: "Receive", detail: "Your address and QR code", icon: iconReceive },
   { href: "/activity", title: "Activity", detail: "Money in and out", icon: iconActivity },
   { href: "/settings/saved", title: "Saved addresses", detail: "Names for the people you pay", icon: iconPerson },

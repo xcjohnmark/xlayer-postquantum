@@ -15,6 +15,7 @@ import {
   overLimit,
   PouchApiError,
   type PqKey,
+  type PushOn,
   pouchFee,
   quantumAccountAbi,
   RESTRICTED_COUNTRIES,
@@ -28,6 +29,7 @@ import {
   RelayResultSchema,
   type RelaySale,
   recoveryFromSeed,
+  type SignInSchema,
   STOCKS,
   type StockConfig,
   sessionAt,
@@ -60,10 +62,16 @@ export async function call<S extends v.GenericSchema>(
     | CreateRequest
     | { account: Address }
     | { cancelKey: Hex }
-    | { txHash: Hex },
+    | { txHash: Hex }
+    | v.InferInput<typeof SignInSchema>
+    | PushOn
+    | { endpoint: string }
+    | Record<string, never>,
 ): Promise<v.InferOutput<S>> {
   const init = body ? { method: "POST", headers: { "content-type": "application/json" }, body: toWire(body) } : {};
-  const res = await fetch(`${API_URL}${path}`, init).catch(() => {
+  // Only these use the session cookie. Payments never carry it: their signature is all they need.
+  const own = /^\/v1\/(sign-|push)/.test(path);
+  const res = await fetch(`${API_URL}${path}`, { ...init, ...(own ? { credentials: "include" } : {}) }).catch(() => {
     // An instruction may have been delivered even though its answer was lost.
     const next = body && path.startsWith("/v1/relay") ? ", then check Activity before you retry" : "";
     throw new PouchApiError("OFFLINE", `Pouch couldn't be reached. Check your connection${next}.`, 0);

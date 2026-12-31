@@ -148,6 +148,33 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(caches.match(request).then((hit) => hit || fetch(request)));
   }
 });
+
+// Notices (apps/api/src/notices.ts). A lock screen is public, so they never say how much or with whom.
+const OUT = ["Money moved", "Something was paid or traded from your account. Not you? Open Pouch.", "/activity"];
+const NOTICES = {
+  received: ["You received money", "Open Pouch to see it.", "/activity"],
+  paid: OUT, sent: OUT, sold: OUT, swapped: OUT, bought: OUT,
+  "recovery-started": ["Someone is recovering your account", "Not you? Stop it now. You have 3 days.", "/settings/security"],
+  "recovery-stopped": ["The recovery was stopped", "Your account keeps the key it had.", "/settings/security"],
+  "keys-changed": ["Your account's keys changed", "Not you? Open Pouch now.", "/settings/security"],
+};
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data.json();
+  } catch {}
+  const known = Object.hasOwn(NOTICES, data.kind) ? NOTICES[data.kind] : null;
+  const [title, body, url] = known || ["Something happened in your account", "Open Pouch to see it.", "/activity"];
+  // The tag keeps a notice that arrives twice from showing twice.
+  const options = { body, tag: String(data.id), icon: "/icons/icon-192.png", data: { url }, requireInteraction: url !== "/activity" };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(event.notification.data.url));
+});
 `;
 }
 

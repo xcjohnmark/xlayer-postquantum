@@ -25,7 +25,7 @@ export async function localDatabase(): Promise<{ db: Database; close(): Promise<
 }
 export const emptyTables = (db: Database) =>
   db.batch(
-    ["account", "activity", "cursor", "payment_request", "sign_in_nonce", "session"].map((t) =>
+    ["account", "activity", "cursor", "payment_request", "sign_in_nonce", "session", "push_subscription"].map((t) =>
       db.prepare(`DELETE FROM ${t}`),
     ),
   );

@@ -14,6 +14,8 @@ RPC_URL = "https://rpc.xlayer.tech"
 FEE_TO = ""
 # The block the factory was deployed in. While it is empty, nothing is copied from X Layer.
 INDEX_FROM = ""
+# Notices on people's devices. scripts/keys/vapid-keys.mjs makes the pair; the private half is a secret.
+VAPID_PUBLIC_KEY = ""
 
 # Accounts, history and sessions. The first deploy creates it and writes its id here; `npm run deploy` then adds the
 # tables. Payments work without it.

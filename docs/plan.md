@@ -739,8 +739,8 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 7.6 Push notifications
 
-- [ ] 7.6.1 Web Push on WebCrypto (decided); a default message without amounts or names. **[Port]**
-- [ ] 7.6.2 Security notices that can't be switched off: **a recovery was started**, keys changed, a sign-in from a new device.
+- [x] 7.6.1 Web Push on WebCrypto (decided); a default message without amounts or names. **[Port]**
+- [ ] 7.6.2 Security notices that can't be switched off: **a recovery was started**, keys changed, a sign-in from a new device. *Built: recovery started or stopped, and keys changed. Left: a sign-in from a new device. The owner makes the VAPID pair (`scripts/keys/vapid-keys.mjs`) when the relayer is deployed.*
 
 ### Phase 7.7 Daily reconciliation
 
@@ -757,7 +757,7 @@ Step by step in setup-plan Phases 0–2.
 | TC7.5 | A block's hash changes | **Built.** Rows undone and indexed again |
 | TC7.6 | A webhook receiver fails three times, then works | Delivered once; retries logged |
 | TC7.7 | $1,500 to a shop with the default threshold | Webhook only after finalized |
-| TC7.8 | A recovery started on an account | The owner is notified within a minute or two |
+| TC7.8 | A recovery started on an account | **Built.** The owner is notified within a minute or two |
 | TC7.9 | A plain stock's multiplier changes | Balances still reconcile |
 
 ### Exit gate
@@ -1074,7 +1074,7 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 13.3 Notifications
 
-- [ ] 13.3.1 Push after a tap; a list in the app; a switch per kind, except security notices.
+- [ ] 13.3.1 Push after a tap; a list in the app; a switch per kind, except security notices. *Built: push and the switches. Left: the list in the app.*
 
 ### Phase 13.4 Settings
 

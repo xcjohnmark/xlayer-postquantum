@@ -1171,14 +1171,16 @@ See §15.
 
 - Web Push with VAPID (RFC 8292; JWT `exp` ≤ 24 h) and RFC 8291 payload encryption, using a WebCrypto implementation that runs in Workers (the Node `web-push` package does not).
 - **iOS 16.4+ only delivers push to an installed Home Screen web app** (`display: standalone`), and the permission prompt must follow a user tap. Android Chrome works without installing.
-- Payloads carry no balances, names or amounts beyond what the user would see on a lock screen setting they chose ("You received money · open Pouch" by default).
-- Triggered by the one-minute cron (payment settled, money received, request paid, multiplier change) and by security events: **a recovery was started**, keys changed. Sends go through Cloudflare Queues so a failure is retried.
+- The message carries only the kind of event and its ID. The words come from the service worker, and never include an amount, a name or an address, because a lock screen is public.
+- Turning notices on needs a session of that same account (§14.2). The server keeps the browser's push address and two switches (money in; money out or traded) in `push_subscription`, at most 10 devices an account, and posts only to the known push services. Signing out ends the device's subscription. **Security notices have no switch.**
+- Sent by the one-minute job from new `activity` rows, security first: **a recovery was started** or stopped, keys changed, then money in and out. `activity.pushed_at` marks what was sent; what failed is tried again by the next runs until its block is final (about 20 minutes), so no queue is needed. At most 30 messages a run, because the free plan allows 50 outbound requests.
+- Without the VAPID pair the app says notices aren't available yet. Not built: notices about dividends and splits, and the sender's note in the in-app list.
 
 ### 12.11 Scheduled jobs (Cron Triggers, max 5 on the free plan)
 
 | Schedule | Job | Budget per run |
 |---|---|---|
-| Every minute | Copy new activity and settle requests (§15.2; built). Later: record new feed rounds, and send webhooks and pushes | A few outbound requests, well under 10 ms CPU |
+| Every minute | Copy new activity and settle requests (§15.2), then send notices (§12.10; built). Later: record new feed rounds, and send webhooks | A few outbound requests, well under 10 ms CPU |
 | Every 5 minutes | Pool depth; the relayer's OKB balance | ≤ 10 outbound requests |
 | Daily 00:10 UTC | The issuer's list, multipliers and halts; FX; reconciliation (§15.4); cleanup of expired nonces and idempotency keys | Split across runs if needed |
 

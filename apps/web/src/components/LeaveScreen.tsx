@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { forgetEverything, signOut } from "../lib/device";
+import { turnOff } from "../lib/notices";
 import { remembered } from "../lib/pending";
 import { useAccount } from "../lib/queries";
 import type { StoredAccount } from "../lib/vault";
@@ -18,7 +19,10 @@ export const wayBack = (method: StoredAccount["method"]) =>
     : "Your key is only in this browser. Without your recovery code you could never open this account again.";
 
 // A full load, so nothing about the account stays in memory.
-const leave = () => window.location.replace("/");
+const leave = async () => {
+  await turnOff();
+  window.location.replace("/");
+};
 
 export function SignOut({ account }: { account: StoredAccount }) {
   const [open, setOpen] = useState(false);
@@ -47,7 +51,7 @@ export function SignOut({ account }: { account: StoredAccount }) {
             disabled={!sure}
             onClick={() => {
               signOut();
-              leave();
+              void leave();
             }}
           >
             Sign out
@@ -96,7 +100,7 @@ export function DeleteScreen() {
               disabled={!sure || waiting > 0}
               onClick={() => {
                 forgetEverything();
-                leave();
+                void leave();
               }}
             >
               Delete my data

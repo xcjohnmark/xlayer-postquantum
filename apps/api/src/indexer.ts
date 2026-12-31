@@ -84,6 +84,8 @@ export interface Row extends RawActivity {
 export interface Run {
   from: bigint;
   to: bigint;
+  /** Blocks up to here can no longer change. */
+  final: bigint;
   reorg: boolean;
   rows: Row[];
 }
@@ -169,7 +171,7 @@ export async function indexOnce(
       )
       .bind(JOB, num(nextLast), lastBlock.hash, num(to), num(safe.number), num(final.number), now),
   ]);
-  return { from, to, reorg, rows };
+  return { from, to, final: final.number, reorg, rows };
 }
 
 async function rowsOf(chain: BatchedReader, address: Address, logs: readonly Log[]): Promise<Row[]> {

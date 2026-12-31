@@ -107,9 +107,15 @@ Done: the repository, the shared library, the contracts, the relayer, the app an
    npx wrangler secret put RELAYER_PRIVATE_KEY
    ```
 
-4. With your yes, I deploy and connect `api.usepouch.xyz`.
+4. **You** make the key that signs notices to people's phones. The private half goes straight into Cloudflare; send me only the `VAPID_PUBLIC_KEY` line it prints, which is public:
+
+   ```powershell
+   node ../../scripts/keys/vapid-keys.mjs | npx wrangler secret put VAPID_PRIVATE_KEY
+   ```
+
+5. With your yes, I deploy and connect `api.usepouch.xyz`.
    Then set the repository variable `API_LIVE` to `1` on GitHub (Settings, Secrets and variables, Actions, Variables). It starts the hourly health check, and GitHub emails you if the relayer's OKB runs low.
-5. Later, as the database, webhooks and push arrive (plan Stages 4–7), I'll list each new secret here with its command.
+6. Later, as webhooks arrive (plan Stage 7), I'll list each new secret here with its command.
 
 **You see:** `https://api.usepouch.xyz/v1/relay` answering that payments are on.
 

@@ -74,6 +74,7 @@ import type { Env } from "./env";
 import { history, payments } from "./history";
 import { body, Refused } from "./http";
 import { cleanUp, indexOnce, readCursor, settleRequests } from "./indexer";
+import { pushKey, pushOff, pushOn, sendNotices } from "./notices";
 import { askBox, type Change, type Shown } from "./requests";
 import type { Outgoing, SendResult } from "./sender";
 import { signedIn, signIn, signInNonce, signOut } from "./signIn";
@@ -372,6 +373,8 @@ const POST: Record<string, (request: Request, env: Env) => Promise<unknown>> = {
   "/v1/sign-in": signIn,
   "/v1/sign-out": (request, env) => signOut(request, env, false),
   "/v1/sign-out/everywhere": (request, env) => signOut(request, env, true),
+  "/v1/push": pushOn,
+  "/v1/push/off": pushOff,
   "/v1/requests": createRequest,
   "/v1/relay/pay": pay,
   "/v1/relay/sell": sell,
@@ -558,6 +561,7 @@ export default {
       if (request.method === "GET" && pathname === "/v1/activity") {
         return reply(await history(env.DB, await signedIn(request, env.DB), searchParams.get("before")));
       }
+      if (request.method === "GET" && pathname === "/v1/push") return reply(pushKey(env));
       const payment = ONE_PAYMENT.exec(pathname)?.[1];
       if (request.method === "GET" && payment) return reply(await payments(env.DB, payment as Hex));
       const one = ONE_REQUEST.exec(pathname);
@@ -591,6 +595,8 @@ export default {
     if (cron === DAILY) return void (await cleanUp(env.DB));
     if (!env.INDEX_FROM) return;
     const run = await indexOnce(env.DB, batchedReader(env.RPC_URL), BigInt(env.INDEX_FROM));
-    if (run) await settleRequests(env, run.rows);
+    if (!run) return;
+    // Neither may stop the other.
+    await Promise.allSettled([settleRequests(env, run.rows), sendNotices(env, run)]);
   },
 };
