@@ -516,13 +516,13 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 4.1 Worker scaffold
 
 - [x] 4.1.1 `apps/api`: one Worker with typed settings and a rate-limiting binding.
-- [ ] 4.1.2 Add the database, a queue, three cron schedules and the route `api.usepouch.xyz/*`. **[Port]**
+- [x] 4.1.2 Add the database, a queue, three cron schedules and the route `api.usepouch.xyz/*`. **[Port]** *The database and two schedules, every minute and once a day. A queue comes with webhooks and push, which need it.*
 - [x] 4.1.3 Tests that run the Worker's handler with a stand-in chain. *Tests with a local database come with 4.2.*
 
 ### Phase 4.2 Database
 
-- [ ] 4.2.1 Plain SQL migrations (decided, technical §3.3): the tables of product §4.7 and technical §14.2. Amounts are TEXT. **[Port]**
-- [ ] 4.2.2 A schema test that fails if an amount, price or multiplier column isn't TEXT (R1). **[Port]**
+- [ ] 4.2.1 Plain SQL migrations (decided, technical §3.3): the tables of product §4.7 and technical §14.2. Amounts are TEXT. **[Port]** *Built: accounts, activity, requests, sessions. Each later table comes with the feature that uses it.*
+- [x] 4.2.2 A schema test that fails if an amount, price or multiplier column isn't TEXT (R1). **[Port]** *Runs with the unit tests.*
 
 ### Phase 4.3 Cross-cutting rules
 
@@ -534,8 +534,8 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 4.4 Sign-in and sessions
 
-- [ ] 4.4.1 A single-use nonce, a `SignIn` message signed by the account's key, checked with X Layer's verifier through a read-only call (technical §10.4).
-- [ ] 4.4.2 A session cookie: HTTP-only, `SameSite=Strict`, 7-day rolling, revocable. A session can never move funds. **[Port]**
+- [x] 4.4.1 A single-use nonce, a `SignIn` message signed by the account's key, checked with X Layer's verifier through a read-only call (technical §10.4). *`POST /v1/sign-in/nonce` and `/v1/sign-in`. A replaced key is locked out.*
+- [x] 4.4.2 A session cookie: HTTP-only, `SameSite=Strict`, 7-day rolling, revocable. A session can never move funds. **[Port]** *Sign out on one device or everywhere. The wallet doesn't ask anyone to sign in yet: nothing it shows needs it.*
 
 ### Phase 4.5 Chain access
 
@@ -547,12 +547,12 @@ Step by step in setup-plan Phases 0–2.
 - [ ] 4.6.1 xStocks API client: tokens, share price, multipliers, halts, sessions; the price read from the response text, never as a floating-point number (R1). *The price route exists.*
 - [ ] 4.6.2 Last-known-good list served when the issuer's API is down. **[Port]**
 - [ ] 4.6.3 The daily token-list check (0.3.6), opening a review item on any difference. **[Port]**
-- [ ] 4.6.4 `GET /v1/health`: version, factory address, database, age of the newest block, relayer balance as "enough" or "low".
+- [ ] 4.6.4 `GET /v1/health`: version, factory address, database, age of the newest block, relayer balance as "enough" or "low". *Built, with whether the history is up to date. Left: the version.*
 
 ### Phase 4.7 Deploy
 
 - [ ] 4.7.1 [Owner] `npx wrangler login`.
-- [ ] 4.7.2 Create the Worker; set `APP_ORIGIN = "https://usepouch.xyz"`, `RPC_URL` and `FEE_TO`. *`APP_ORIGIN` and `RPC_URL` are set; `FEE_TO` waits for the fee wallet's address (0.2.5).*
+- [ ] 4.7.2 Create the Worker; set `APP_ORIGIN = "https://usepouch.xyz"`, `RPC_URL` and `FEE_TO`. *`APP_ORIGIN` and `RPC_URL` are set; `FEE_TO` waits for the fee wallet's address (0.2.5).* *`npm run deploy` also creates the database and its tables. `INDEX_FROM` waits for the contract's block.*
 - [ ] 4.7.3 [Owner] `npx wrangler secret put RELAYER_PRIVATE_KEY`: a wallet made only for this, holding a little OKB.
 - [ ] 4.7.4 The custom domain `api.usepouch.xyz`. *Written in `apps/api/wrangler.toml`; it takes effect with the first deploy.*
 
@@ -574,8 +574,8 @@ Step by step in setup-plan Phases 0–2.
 | TC4.3 | A payment that would fail on the chain | Refused with the plain reason; no OKB spent |
 | TC4.4 | 20 payments from 20 accounts at once | All included, each once |
 | TC4.5 | 11th delivery in a minute from one address | `429` |
-| TC4.6 | Sign-in nonce used twice, or older than 5 minutes | Refused |
-| TC4.7 | A migration with a non-TEXT amount | The schema test fails |
+| TC4.6 | Sign-in nonce used twice, or older than 5 minutes | **Built.** Refused |
+| TC4.7 | A migration with a non-TEXT amount | **Built.** The schema test fails |
 | TC4.8 | The keyed RPC is down | The public RPC answers |
 | TC4.9 | The issuer's API is down | Last-known-good list; conversions stop only where a price is missing |
 | TC4.10 | Every route in production | Under 10 ms CPU, at most 5 outbound requests (the platform's limit is 50) |
@@ -716,20 +716,20 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 7.2 One-minute indexer
 
-- [ ] 7.2.1 From a stored cursor to the newest block, in steps of at most **100 blocks** (the public RPC's limit; about 60 blocks a minute). **[Port]**
-- [ ] 7.2.2 Events: `Paid`, `Sold`, `Converted`, `FeePaid`, `AccountCreated`, `KeysSet`, `RecoveryStarted`, `RecoveryCancelled`; stock pauses and multiplier changes. **[Port]**
+- [x] 7.2.1 From a stored cursor to the newest block, in steps of at most **100 blocks** (the public RPC's limit; about 60 blocks a minute). **[Port]** *At most 5 steps a run, so an hour missed is caught up in under ten runs. Checked against X Layer's own record of the busiest pools in `tests/live/indexer.test.ts`.*
+- [ ] 7.2.2 Events: `Paid`, `Sold`, `Converted`, `FeePaid`, `AccountCreated`, `KeysSet`, `RecoveryStarted`, `RecoveryCancelled`; stock pauses and multiplier changes. **[Port]** *Built for the accounts' own events. Left: stock pauses and multiplier changes.*
 - [ ] 7.2.3 New Chainlink rounds → `price_point`. **[Port]**
-- [ ] 7.2.4 Finality from the "safe" and "finalized" tags; measure both for a week (T5). **[Port]**
-- [ ] 7.2.5 Reorgs: delete from the changed block on and index again in one step. **[Port]**
+- [ ] 7.2.4 Finality from the "safe" and "finalized" tags; measure both for a week (T5). **[Port]** *Worked out from the safe and final blocks, which each run records. When measured, safe was 53 blocks behind and final 1,200. Left: measure for a week.*
+- [x] 7.2.5 Reorgs: delete from the changed block on and index again in one step. **[Port]** *Everything after the safe point is read again each run, so a replaced block corrects itself. If a safe block is replaced, it goes back to the final point.*
 
 ### Phase 7.3 Money arriving from outside
 
-- [ ] 7.3.1 `Transfer` logs of listed tokens to Pouch accounts, in groups; unknown tokens are never fetched or notified. **[Port]**
-- [ ] 7.3.2 The app reads balances itself, so new money shows without waiting for the indexer.
+- [x] 7.3.1 `Transfer` logs of listed tokens to Pouch accounts, in groups; unknown tokens are never fetched or notified. **[Port]** *Up to 1,000 accounts in one search.*
+- [x] 7.3.2 The app reads balances itself, so new money shows without waiting for the indexer. *Already how the app works.*
 
 ### Phase 7.4 Payments API
 
-- [ ] 7.4.1 `GET /v1/payments/{id}` and `GET /v1/transfers/{address}`. **[Port]**
+- [x] 7.4.1 `GET /v1/payments/{id}` and `GET /v1/transfers/{address}`. **[Port]** *`GET /v1/payments/{id}` for anyone, `GET /v1/activity` for the account's own session.*
 
 ### Phase 7.5 Developer webhooks
 
@@ -750,11 +750,11 @@ Step by step in setup-plan Phases 0–2.
 
 | ID | Case | Expected |
 |---|---|---|
-| TC7.1 | A fake `Paid` event from an unknown contract | Ignored |
+| TC7.1 | A fake `Paid` event from an unknown contract | **Built.** Ignored |
 | TC7.2 | A report whose receipt has another payment ID | Refused |
-| TC7.3 | The app closes before reporting | The next run records it |
-| TC7.4 | Ten missed runs | Caught up in steps of 100 blocks |
-| TC7.5 | A block's hash changes | Rows undone and indexed again |
+| TC7.3 | The app closes before reporting | **Built.** The next run records it |
+| TC7.4 | Ten missed runs | **Built.** Caught up in steps of 100 blocks |
+| TC7.5 | A block's hash changes | **Built.** Rows undone and indexed again |
 | TC7.6 | A webhook receiver fails three times, then works | Delivered once; retries logged |
 | TC7.7 | $1,500 to a shop with the default threshold | Webhook only after finalized |
 | TC7.8 | A recovery started on an account | The owner is notified within a minute or two |
@@ -1065,7 +1065,7 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 13.1.1 **First version from the chain:** past balances and counters show where something happened, then the events there say what. Receipts and "Show older" included. No server needed.
 - [x] 13.1.4 Show conversions: one line for a swap or a payment from several stocks, from its `Converted` events.
-- [ ] 13.1.2 Full history, filters and search from the indexer.
+- [ ] 13.1.2 Full history, filters and search from the indexer. *The full history is served by `GET /v1/activity`. Left: use it in the app, with filters and search.*
 - [x] 13.1.3 Only listed assets and Pouch payments appear, so spam and look-alike transfers can't.
 
 ### Phase 13.2 Receipts

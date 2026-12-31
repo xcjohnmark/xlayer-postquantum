@@ -1,9 +1,9 @@
-import { type Address, CASH, quantumAccountAbi, STOCKS, WAD } from "@app/shared";
+import { type ActivityItem, type Address, CASH, quantumAccountAbi, readLogs, STOCKS, WAD } from "@app/shared";
 import fc from "fast-check";
 import { encodeAbiParameters, encodeEventTopics, erc20Abi, type Hex } from "viem";
 import { afterEach, expect, it, describe as suite, vi } from "vitest";
 import { byDay, describe, receiptRows } from "../src/components/ActivityScreen";
-import { type ActivityItem, findChanges, readLogs } from "../src/lib/activity";
+import { findChanges } from "../src/lib/activity";
 import { patientFetch } from "../src/lib/chain";
 
 suite("finding when something happened", () => {

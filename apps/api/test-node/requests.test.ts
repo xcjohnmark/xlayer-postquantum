@@ -51,6 +51,14 @@ beforeEach(() => {
     APP_ORIGIN: "https://app.example",
     RPC_URL: "https://rpc.example",
     FEE_TO: "",
+    INDEX_FROM: "",
+    // Out of order on purpose: nothing about money may need it.
+    DB: {
+      prepare: () => {
+        throw new Error("no database");
+      },
+      batch: () => Promise.reject(new Error("no database")),
+    },
     RELAYER_PRIVATE_KEY: `0x${"11".repeat(32)}`,
     REQUESTS: { idFromName: (n) => n, get: get as never },
     SENDER: { idFromName: () => "", get: () => ({ fetch: async () => Response.json({}) }) },

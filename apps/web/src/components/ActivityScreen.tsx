@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type ActivityItem,
   type Address as Addr,
   CASH,
   execPriceSellE8,
@@ -13,7 +14,6 @@ import {
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { iconBuy, iconPay, iconReceive, iconSafe, iconSell, iconSend, iconSwap } from "../icons/generated";
-import type { ActivityItem } from "../lib/activity";
 import { addressParts, displayTicker } from "../lib/display";
 import { useAccount, useActivity, useLive } from "../lib/queries";
 import { Button } from "./Button";

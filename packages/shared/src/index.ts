@@ -1,4 +1,5 @@
 export * from "./abi/quantumAccount";
+export * from "./activity";
 export * from "./addresses";
 export * from "./addressSafety";
 export * from "./calendar";
@@ -14,6 +15,7 @@ export * from "./quantum";
 export * from "./region";
 export * from "./relay";
 export * from "./request";
+export * from "./signIn";
 export * from "./types";
 export * from "./units";
 export * from "./webhooks";

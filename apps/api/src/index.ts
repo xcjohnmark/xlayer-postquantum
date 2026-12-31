@@ -53,7 +53,6 @@ import {
   verifierSaysYes,
   WAD,
   worthUsdc,
-  XLAYER_CHAIN_ID,
 } from "@app/shared";
 import * as v from "valibot";
 import {
@@ -61,7 +60,6 @@ import {
   BaseError,
   ContractFunctionRevertedError,
   createPublicClient,
-  defineChain,
   encodeFunctionData,
   type Hex,
   http,
@@ -71,35 +69,21 @@ import {
   parseEventLogs,
 } from "viem";
 import { type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
+import { batchedReader, xlayer } from "./chain";
 import type { Env } from "./env";
-import type { Change, Shown } from "./requests";
+import { history, payments } from "./history";
+import { body, Refused } from "./http";
+import { cleanUp, indexOnce, readCursor, settleRequests } from "./indexer";
+import { askBox, type Change, type Shown } from "./requests";
 import type { Outgoing, SendResult } from "./sender";
+import { signedIn, signIn, signInNonce, signOut } from "./signIn";
 
 export { RequestBox } from "./requests";
 export { Sender } from "./sender";
 
-const MAX_BODY = 20_000;
 const MAX_GAS = 1_500_000n;
 const ACCOUNT_ERRORS = quantumAccountAbi.filter((x) => x.type === "error");
 const TOKENS = new Set<string>([...Object.values(CASH), ...STOCKS.flatMap((s) => [s.token, s.xStock])]);
-
-class Refused extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-    readonly status = 400,
-  ) {
-    super(message);
-  }
-}
-
-const xlayer = (rpc: string) =>
-  defineChain({
-    id: XLAYER_CHAIN_ID,
-    name: "X Layer",
-    nativeCurrency: { name: "OKB", symbol: "OKB", decimals: 18 },
-    rpcUrls: { default: { http: [rpc] } },
-  });
 
 function feeTo(env: Env): Address {
   const c = checkAddress(env.FEE_TO);
@@ -127,20 +111,6 @@ function reverted(e: unknown): Refused {
   if (name === "NoPendingRecovery") return new Refused("NOT_FOUND", "There's no recovery under way for this account.");
   if (r) return new Refused("INSUFFICIENT_SPENDABLE", "This account can't make that payment. Check its balance.");
   return new Refused("NETWORK", "X Layer couldn't be reached. No money has moved.", 502);
-}
-
-async function body<S extends v.GenericSchema>(schema: S, request: Request): Promise<v.InferOutput<S>> {
-  const text = await request.text();
-  if (text.length > MAX_BODY) throw new Refused("TOO_LARGE", "That request is too large.", 413);
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    throw new Refused("BAD_REQUEST", "That request couldn't be read.");
-  }
-  const parsed = v.safeParse(schema, json);
-  if (!parsed.success) throw new Refused("BAD_REQUEST", "That request couldn't be read.");
-  return parsed.output;
 }
 
 function checkFee(env: Env, o: { amount: bigint; fee: bigint; feeTo: Address }): void {
@@ -398,6 +368,10 @@ async function deliver(env: Env, account: Address, calls: Delivery): Promise<Sen
 }
 
 const POST: Record<string, (request: Request, env: Env) => Promise<unknown>> = {
+  "/v1/sign-in/nonce": (_, env) => signInNonce(env),
+  "/v1/sign-in": signIn,
+  "/v1/sign-out": (request, env) => signOut(request, env, false),
+  "/v1/sign-out/everywhere": (request, env) => signOut(request, env, true),
   "/v1/requests": createRequest,
   "/v1/relay/pay": pay,
   "/v1/relay/sell": sell,
@@ -434,6 +408,15 @@ async function price(ticker: string): Promise<{ shareE8: string }> {
 const LOW_OKB = 1_000_000_000_000_000n;
 /** X Layer makes a block every second. */
 const STUCK_SEC = 60n;
+/** The indexer runs every minute, and catches up by itself after a short break. */
+const INDEX_STUCK_MS = 15 * 60_000;
+
+/** "off" until the contract's block is set. History being late never stops a payment. */
+async function indexState(env: Env): Promise<"off" | "running" | "behind"> {
+  if (!env.INDEX_FROM) return "off";
+  const c = await readCursor(env.DB).catch(() => null);
+  return c && Date.now() - c.updated_at < INDEX_STUCK_MS && c.safe_block - c.last_block < 1_000 ? "running" : "behind";
+}
 
 /** For a watcher that asks every hour (.github/workflows/health.yml). It says "low", never how much. */
 async function health(env: Env) {
@@ -442,19 +425,23 @@ async function health(env: Env) {
     transport: http(env.RPC_URL, { timeout: 10_000 }),
   });
   const { address } = privateKeyToAccount(env.RELAYER_PRIVATE_KEY as Hex);
-  const [balance, block, factory] = await Promise.all([
+  const [balance, block, factory, index] = await Promise.all([
     reader.getBalance({ address }),
     reader.getBlock(),
     reader.getCode({ address: FACTORY_ADDRESS }),
+    indexState(env),
   ]);
   const age = BigInt(Math.floor(Date.now() / 1_000)) - block.timestamp; // r1-ok: a time, not money
   const state = {
     relayer: balance >= LOW_OKB ? "enough" : "low",
     xlayer: age <= STUCK_SEC ? "running" : "behind",
     contract: factory ? "live" : "missing",
+    index,
     feeTo: feeTo(env),
   };
-  return { ok: state.relayer === "enough" && state.xlayer === "running" && state.contract === "live", ...state };
+  const ok =
+    state.relayer === "enough" && state.xlayer === "running" && state.contract === "live" && index !== "behind";
+  return { ok, ...state };
 }
 
 /*//////////////////////////////////////////////////////////////
@@ -464,11 +451,7 @@ async function health(env: Env) {
 const NOT_FOUND = () => new Refused("NOT_FOUND", "This request doesn't exist, or it expired a while ago.", 404);
 
 async function box(env: Env, id: Hex, change?: Change): Promise<Shown> {
-  const init = change ? { method: "POST", body: JSON.stringify(change) } : {};
-  const found = await env.REQUESTS.get(env.REQUESTS.idFromName(id) as never).fetch(
-    new Request("https://requests/", init),
-  );
-  const shown = (await found.json()) as Shown | null;
+  const shown = await askBox(env, id, change);
   if (!shown) throw NOT_FOUND();
   return shown;
 }
@@ -506,6 +489,16 @@ async function createRequest(request: Request, env: Env) {
     payments: [],
   };
   await box(env, id, { do: "create", kept });
+  try {
+    // Only so the indexer can settle it by itself. The request works without this.
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO payment_request (request_id, recipient, reusable, expires_at) VALUES (?1, ?2, ?3, ?4)",
+    )
+      .bind(id, recipient, signed.request.reusable ? 1 : 0, kept.expiry * 1_000)
+      .run();
+  } catch {
+    // The payer's app still reports the payment.
+  }
   return { requestId: id };
 }
 
@@ -534,12 +527,17 @@ async function requestPaid(id: Hex, request: Request, env: Env) {
   return box(env, id, { do: "paid", payment });
 }
 
+const ONE_PAYMENT = /^\/v1\/payments\/(0x[0-9a-f]{64})$/;
 const ONE_REQUEST = /^\/v1\/requests\/(0x[0-9a-f]{64})(?:\/(cancel|paid))?$/;
+
+/** Must match wrangler.toml. */
+const DAILY = "10 0 * * *";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const headers = {
       "access-control-allow-origin": env.APP_ORIGIN,
+      "access-control-allow-credentials": "true",
       "access-control-allow-headers": "content-type",
       "access-control-allow-methods": "GET, POST",
       "cache-control": "no-store",
@@ -547,7 +545,7 @@ export default {
     };
     const reply = (body: unknown, status = 200) => Response.json(body, { status, headers });
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     try {
       if (request.method === "GET" && pathname === "/v1/relay") return reply({ ok: true, feeTo: feeTo(env) });
       if (request.method === "GET" && pathname === "/v1/health") {
@@ -557,6 +555,11 @@ export default {
       if (request.method === "GET" && pathname.startsWith("/v1/relay/price/")) {
         return reply(await price(pathname.slice("/v1/relay/price/".length)));
       }
+      if (request.method === "GET" && pathname === "/v1/activity") {
+        return reply(await history(env.DB, await signedIn(request, env.DB), searchParams.get("before")));
+      }
+      const payment = ONE_PAYMENT.exec(pathname)?.[1];
+      if (request.method === "GET" && payment) return reply(await payments(env.DB, payment as Hex));
       const one = ONE_REQUEST.exec(pathname);
       if (one && request.method === "GET" && !one[2]) return reply(await box(env, one[1] as Hex));
       const known = one?.[2] ? (one[2] === "cancel" ? cancelRequest : requestPaid) : undefined;
@@ -568,7 +571,10 @@ export default {
         if (env.LIMITER && !(await env.LIMITER.limit({ key })).success) {
           throw new Refused("LIMIT_REACHED", "Too many tries at once. Try again in a minute.", 429);
         }
-        return reply(await route(request, env));
+        const { cookie, ...answer } = (await route(request, env)) as { cookie?: string };
+        const res = reply(answer);
+        if (cookie) res.headers.set("set-cookie", cookie);
+        return res;
       }
       throw new Refused("NOT_FOUND", "Nothing here.", 404);
     } catch (e) {
@@ -578,5 +584,13 @@ export default {
         500,
       );
     }
+  },
+
+  /** Every minute the indexer, and once a day the clean-up. A run that fails is made up for by the next one. */
+  async scheduled({ cron }: { cron: string }, env: Env): Promise<void> {
+    if (cron === DAILY) return void (await cleanUp(env.DB));
+    if (!env.INDEX_FROM) return;
+    const run = await indexOnce(env.DB, batchedReader(env.RPC_URL), BigInt(env.INDEX_FROM));
+    if (run) await settleRequests(env, run.rows);
   },
 };

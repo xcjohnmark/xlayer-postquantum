@@ -936,9 +936,11 @@ An address MUST NOT be shown as somewhere to send money before the factory is li
 
 Most of the wallet needs no session: balances and payments come straight from X Layer. Settings that sync, requests, names and push do.
 
+**Built on the server** (`apps/api/src/signIn.ts`); the wallet will ask only when something needs it.
+
 - The server issues a single-use nonce (5 minutes). The account signs `SignIn(address account, bytes32 nonce, uint64 issuedAt)` with the everyday key.
 - The server checks that the public key's hash and the recovery hash give the account's address (or, once the account exists, that the hash equals `signerHash()`), then checks the signature with a read-only call to X Layer's ML-DSA verifier.
-- It issues an HTTP-only, `SameSite=Strict` session cookie (7-day rolling, revocable). A session **can never move funds**.
+- It issues an HTTP-only, `SameSite=Strict` session cookie (7-day rolling, revocable). The database keeps only the token's hash. A session **can never move funds**.
 
 ### 10.5 One confirmation
 
@@ -1176,7 +1178,7 @@ See §15.
 
 | Schedule | Job | Budget per run |
 |---|---|---|
-| Every minute | Index the last ~60 blocks (§15.2); record new feed rounds; promote rows to safe/finalized; enqueue webhooks and pushes | A few outbound requests, well under 10 ms CPU |
+| Every minute | Copy new activity and settle requests (§15.2; built). Later: record new feed rounds, and send webhooks and pushes | A few outbound requests, well under 10 ms CPU |
 | Every 5 minutes | Pool depth; the relayer's OKB balance | ≤ 10 outbound requests |
 | Daily 00:10 UTC | The issuer's list, multipliers and halts; FX; reconciliation (§15.4); cleanup of expired nonces and idempotency keys | Split across runs if needed |
 
@@ -1194,6 +1196,10 @@ Base URL `https://api.usepouch.xyz/v1`. JSON, UTF-8. Amounts are decimal strings
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
+| POST | `/sign-in/nonce`, `/sign-in` | The account's own signature | Open a session (§10.4) |
+| POST | `/sign-out`, `/sign-out/everywhere` | Session | End this session, or all of them |
+| GET | `/activity?before=` | Session (own account) | The account's history, 50 at a time, and which blocks it covers |
+| GET | `/payments/{id}` | Public | Every payment with this `paymentId`. Anyone can use a request's ID, so compare the terms |
 | GET | `/relay` | Public | Whether payments are on, and the fee address |
 | GET | `/relay/price/{ticker}` | Public | The issuer's price for one share |
 | POST | `/relay/pay` | The payment's own signature | Deliver a signed payment |
@@ -1211,12 +1217,10 @@ Base URL `https://api.usepouch.xyz/v1`. JSON, UTF-8. Amounts are decimal strings
 | GET | `/stocks/{token}/history` | Public | `series=reference\|trading`, `range=1D\|1W\|1M\|1Y\|ALL` |
 | GET | `/stocks/{token}/change` | Public | Today's change and the close it compares with |
 | GET | `/stocks/sparklines?tokens=…` | Public | 1-day reference points for many stocks in one response |
-| GET | `/transfers/{address}?since=` | Session (own address) or API key | Recorded transfers of dollars and listed stocks |
 | GET | `/fx?currency=NGN` | Public | Rate, source, time |
 | POST | `/quotes` | Session or API key | Plan a payment (§12.2) |
 | POST | `/requests` | Session or API key | Store a recipient-signed request |
 | GET | `/requests/{id}` | Public | Signed request + status |
-| GET | `/payments/{id}` | Public | Status by `paymentId` |
 
 Portfolio history is **not a server endpoint** (L9): the wallet, and the SDK's `getPortfolioHistory`, build it on the client (§12.9).
 
@@ -1268,9 +1272,11 @@ Anyone can deliver a signed instruction by calling the account or the factory di
 - **Amounts are TEXT** holding decimal strings of raw units (R1), with the unit in the column name (`raw_amount`, `usdc_raw`, `price_e8`, `multiplier_wad`). SQLite `INTEGER` (64-bit) and `REAL` (float) MUST NOT hold an amount, price or multiplier. Sums and comparisons happen in TypeScript with `bigint`, never in SQL.
 - Addresses: lowercase `TEXT` with a `CHECK (length = 42)`; displayed checksummed.
 - `bytes32` values (`payment_id`, `reference`, `request_id`): lowercase hex `TEXT` (66 characters).
-- Every onchain-derived row keeps `chain_id`, `block_number`, `block_hash`, `tx_hash`, `log_index`, `block_timestamp_ms` and a `finality` column (`unsafe | safe | finalized`) so reorgs can be undone (§15.3).
+- Every row copied from the chain keeps `block_number`, `block_hash`, `block_time_ms`, `tx_hash` and `log_index`. Its finality (`unsafe`, `safe` or `finalized`) isn't stored: it follows from its block and the safe and final blocks in `cursor`, so nothing has to be updated as blocks settle.
 - Timestamps: INTEGER milliseconds since the epoch (safe in 64 bits).
-- The entities and their fields are those in product §4.7; this document adds the onchain columns above plus `cursor` (job, last block).
+- The entities are those in product §4.7. A table is added in the migration of the feature that uses it. **Built** (`apps/api/migrations`): `account`, `activity`, `cursor`, `payment_request`, `sign_in_nonce`, `session`.
+- **`activity` is one table**, a row for each thing that happened to an account. The indexer and the wallet turn events into history with the same code (`packages/shared/src/activity.ts`), so they can't tell the same payment differently.
+- Payments never depend on the database. Without it they still go through, and the wallet still reads history from X Layer.
 
 ### 14.3 Personal data
 
@@ -1298,15 +1304,16 @@ Anyone can deliver a signed instruction by calling the account or the factory di
 
 There is no WebSocket subscription and no full-chain indexer.
 
-1. **Receipt report (instant).** After delivery, the wallet posts `{ paymentId, txHash }`. The API fetches the receipt, decodes `Paid` itself (it never trusts the client's numbers) and records the payment as `unsafe`. Requests turn "paid" and webhooks are queued at once.
-2. **One-minute cron.** `eth_getLogs` from the stored cursor to the head. Blocks come every second and the public RPC allows 100 blocks a call, so a normal run is one call per topic group, and a missed run is caught up in steps of 100 blocks.
+1. **Receipt report (instant, not built yet).** After delivery, the wallet posts `{ paymentId, txHash }`. The API fetches the receipt, decodes `Paid` itself (it never trusts the client's numbers) and records the payment as `unsafe`. Requests turn "paid" and webhooks are queued at once.
+2. **One-minute cron (built, `apps/api/src/indexer.ts`).** `eth_getLogs` from the last safe block to two blocks behind the head, in steps of 100 blocks and at most 500 a run. Each step is two searches: the accounts' own events, and listed tokens arriving. It starts at `INDEX_FROM`, the factory's block, so every account is known from its creation. An account's history before that, or before it signed in, isn't in the database; the API says which blocks it covers, and the wallet reads older ones from X Layer.
+   - It also marks requests paid when the payer's app closed before saying so.
 3. **Money arriving from outside Pouch.** The same cron reads `Transfer` logs of the listed tokens with Pouch addresses as the topic filter, in groups. This works for the first few thousand accounts; past that, a provider with address webhooks for X Layer is needed (T8). Between runs, the wallet reads balances from the chain itself, so new money shows on screen without waiting for the indexer.
 
 Unknown tokens are never fetched or notified (product §10.5).
 
 ### 15.3 Reorgs and finality
 
-- Pouch keeps rows `unsafe` until the safe head passes them, then `safe`, then `finalized`. On a block-hash mismatch, all rows from that block onward are deleted and re-indexed in one transaction, and dependent state (request status, notifications not yet sent) is recomputed.
+- Everything after the safe block is read again on every run, in one transaction: rows the new reading doesn't contain are deleted, and rows whose block changed are corrected. This also repairs what a node behind the public address left out because it was a few blocks late. If the hash of the last safe block itself has changed, reading starts again from the final block.
 - **User-facing status:** "Paid"/"Received" at inclusion. Webhooks: `payment.settled` at inclusion for payments below the app's threshold; at **finalized** (~30 min) above it (default $1,000).
 
 ### 15.4 Reconciliation

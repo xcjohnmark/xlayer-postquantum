@@ -27,6 +27,14 @@ const env: Env = {
   APP_ORIGIN: "https://app.example",
   RPC_URL: "https://rpc.example",
   FEE_TO,
+  INDEX_FROM: "",
+  // Out of order on purpose: nothing about money may need it.
+  DB: {
+    prepare: () => {
+      throw new Error("no database");
+    },
+    batch: () => Promise.reject(new Error("no database")),
+  },
   RELAYER_PRIVATE_KEY: `0x${"11".repeat(32)}`,
   REQUESTS: { idFromName: () => "", get: () => new RequestBox(memory()) },
   SENDER: { idFromName: () => "", get: () => new Sender(memory(), env) },
@@ -277,7 +285,8 @@ describe("relayer", () => {
       const res = await worker.fetch(new Request("https://api.example/v1/health"), env);
       return { status: res.status, ...((await res.json()) as object) };
     };
-    const fine = { status: 200, ok: true, relayer: "enough", xlayer: "running", contract: "live", feeTo: FEE_TO };
+    const on = { relayer: "enough", xlayer: "running", contract: "live" };
+    const fine = { status: 200, ok: true, ...on, index: "off", feeTo: FEE_TO };
     expect(await ask("0x38d7ea4c68000")).toEqual(fine);
     expect(await ask("0x38d7ea4c67fff")).toMatchObject({ status: 503, ok: false, relayer: "low" });
     expect(await ask("0x38d7ea4c68000", 120)).toMatchObject({ status: 503, xlayer: "behind" });

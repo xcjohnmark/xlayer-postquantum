@@ -1,4 +1,20 @@
+/** The parts of Cloudflare's D1 this Worker uses. */
+export interface Statement {
+  bind(...values: unknown[]): Statement;
+  first<T>(): Promise<T | null>;
+  all<T>(): Promise<{ results: T[] }>;
+  run(): Promise<unknown>;
+}
+export interface Database {
+  prepare(sql: string): Statement;
+  /** All of them or none. */
+  batch(statements: Statement[]): Promise<unknown>;
+}
+
 export interface Env {
+  DB: Database;
+  /** The block the factory was deployed in. Empty until then, and nothing is indexed. */
+  INDEX_FROM: string;
   /** The wallet's origin: the only one browsers may call from. */
   APP_ORIGIN: string;
   RPC_URL: string;

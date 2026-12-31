@@ -5,6 +5,7 @@
 
 import type { StoredRequest } from "@app/shared";
 import type { Hex } from "viem";
+import type { Env } from "./env";
 
 /** As stored: amounts stay decimal strings (R1). `signed` is the request exactly as it was sent. */
 export interface Kept {
@@ -31,6 +32,15 @@ const WEEK = 7 * 86_400_000;
 const MAX_PAYMENTS = 100;
 
 export type Shown = { [K in keyof StoredRequest]: unknown };
+
+/** Reads one request, or changes it. Null when there is no such request. */
+export async function askBox(env: Pick<Env, "REQUESTS">, id: Hex, change?: Change): Promise<Shown | null> {
+  const init = change ? { method: "POST", body: JSON.stringify(change) } : {};
+  const found = await env.REQUESTS.get(env.REQUESTS.idFromName(id) as never).fetch(
+    new Request("https://requests/", init),
+  );
+  return (await found.json()) as Shown | null;
+}
 
 export class RequestBox {
   constructor(private readonly state: State) {}

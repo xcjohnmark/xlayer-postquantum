@@ -12,6 +12,19 @@ APP_ORIGIN = "https://usepouch.xyz"
 RPC_URL = "https://rpc.xlayer.tech"
 # Your own X Layer address for the 0.5% fee. While it is empty the relayer refuses every payment.
 FEE_TO = ""
+# The block the factory was deployed in. While it is empty, nothing is copied from X Layer.
+INDEX_FROM = ""
+
+# Accounts, history and sessions. The first deploy creates it and writes its id here; `npm run deploy` then adds the
+# tables. Payments work without it.
+[[d1_databases]]
+binding = "DB"
+database_name = "pouch"
+migrations_dir = "migrations"
+
+# Every minute: copy new activity from X Layer. Once a day: delete what has expired.
+[triggers]
+crons = ["* * * * *", "10 0 * * *"]
 
 # At most 10 payments, or changes to requests, a minute from one address.
 [[ratelimits]]

@@ -39,6 +39,7 @@ forge script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer --bro
 2. Publish the source on OKLink for both addresses: Solidity 0.8.39, via-IR, optimizer 200 runs, EVM `prague`, no metadata hash.
 3. `npm run test:live` again. The tests now use the deployed factory.
 4. Write the transaction into the README and technical.md Appendix A.5.
+5. Put the transaction's block number in `INDEX_FROM` in `apps/api/wrangler.toml`, so the server copies every account from the start.
 
 ## If something goes wrong
 
