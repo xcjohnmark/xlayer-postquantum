@@ -18,3 +18,12 @@ FEE_TO = ""
 name = "LIMITER"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
+
+# One object sends every transaction, so two payments that arrive together can't collide (src/sender.ts).
+[[durable_objects.bindings]]
+name = "SENDER"
+class_name = "Sender"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sender"]

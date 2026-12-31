@@ -7,11 +7,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Hex } from "viem";
 import { type Order, terms } from "../lib/order";
+import { clearToSign, follow, forget, type Pending, remember, unfollow } from "../lib/pending";
 import { confirmPayment, submitOrder } from "../lib/relay";
 import { type StoredAccount, unlock, VaultError } from "../lib/vault";
 import { Button } from "./Button";
 import { Field } from "./Field";
-import { headline, isBuy, type Rates, reviewRows } from "./OrderReview";
+import { describe, headline, isBuy, type Rates, reviewRows } from "./OrderReview";
 import { PasskeySheet } from "./PasskeySheet";
 import { Address } from "./Recipient";
 import { StatusSteps } from "./Status";
@@ -22,6 +23,9 @@ interface Sent {
   txHash: Hex;
   state: "waiting" | "paid" | "failed" | "unknown";
 }
+
+/** Answers after which the payment may still have been sent. After any other, the relayer refused it. */
+const UNSURE = new Set(["OFFLINE", "UNCONFIRMED", "INTERNAL", "ALREADY_PAID"]);
 
 export function useOrder(account: StoredAccount) {
   const queries = useQueryClient();
@@ -43,25 +47,49 @@ export function useOrder(account: StoredAccount) {
     setBusy(false);
   };
 
-  const prepare = (make: () => Promise<Order>) => attempt(async () => setReview(await make()));
+  const prepare = (make: () => Promise<Order>) =>
+    attempt(async () => {
+      const order = await make();
+      await clearToSign(account.address, terms(order).nonce);
+      setReview(order);
+    });
 
   const confirm = () =>
     attempt(async () => {
       if (!review) return;
       const key = await unlock(account, password);
+      const { paymentId, nonce, deadline } = terms(review);
+      const record: Pending = {
+        account: account.address,
+        paymentId,
+        nonce: nonce.toString(),
+        deadline: deadline.toString(),
+        what: describe(review, account.address),
+      };
       let txHash: Hex;
       try {
+        remember(record);
+        follow(paymentId);
         txHash = await submitOrder(account, review, key);
+      } catch (e) {
+        if (e instanceof PouchApiError && e.code !== "STORAGE" && !UNSURE.has(e.code)) {
+          remember({ ...record, refused: true });
+        }
+        unfollow(paymentId);
+        throw e;
       } finally {
         key.secretKey.fill(0);
       }
       setPassword("");
       setReview(undefined);
       setSent({ order: review, txHash, state: "waiting" });
-      const state = await confirmPayment(account.address, terms(review).paymentId, txHash).then(
+      const state = await confirmPayment(account.address, paymentId, txHash).then(
         (ok) => (ok ? "paid" : "failed"),
         () => "unknown" as const,
       );
+      if (state === "paid") forget(paymentId);
+      if (state === "failed") remember({ ...record, refused: true });
+      unfollow(paymentId);
       setSent({ order: review, txHash, state });
       void queries.invalidateQueries({ queryKey: ["assets"] });
     });

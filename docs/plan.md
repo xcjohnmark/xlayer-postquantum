@@ -176,9 +176,9 @@ The first release is the hackathon's: a small, honest version of Pouch live on m
 
 | # | Step | Why first | Tasks |
 |---|---|---|---|
-| B1 | Remember a payment on the device until its result is known | Closing the tab could lead someone to pay twice | 10.1.7 |
-| B2 | Two payments at the same moment | The relayer would give both the same number, and one would fail | 4.8.2 |
-| B3 | The app checks the fee address against one built in | A changed server could otherwise redirect the fee | 4.8.6 |
+| B1 | Remember a payment on the device until its result is known | **Built.** Closing the tab could lead someone to pay twice | 10.1.7 |
+| B2 | Two payments at the same moment | **Built.** The relayer would have given both the same number, and one would fail | 4.8.2 |
+| B3 | The app checks the fee address against one built in | **Built.** A changed server could otherwise redirect the fee | 4.8.6 |
 | B4 | Pauses and the sanctions list checked before signing, in words | Otherwise people see a failure they can't understand | 4.8.4, 10.1.6 |
 | B5 | Country and age confirmation; the warning about losing a password account; signing out | xStocks aren't offered everywhere, and a lost key can't be reset | 9.2.3, 9.1.5, 13.4.4 |
 | B6 | A low limit on each payment, and a warning when the relayer's OKB runs low | Keeps early mistakes small | 17.5, 4.8.5 |
@@ -219,7 +219,7 @@ The first release is the hackathon's: a small, honest version of Pouch live on m
 | T3 | Pool depth (the 30-minute average: confirmed) | 5.3 |
 | T4 | Passkey PRF on phones and browsers | 9.1.6 |
 | T5 | "Safe" and "finalized" delays | 7.2.4 |
-| T6 | Relayer nonces under load | 4.8.2 |
+| T6 | Relayer nonces under load | **Answered:** technical §12.1 |
 | T7 | OKX Wallet's post-quantum accounts | H.2.2 |
 | T8 | RPC provider | 0.2.4 |
 | T9 | Sanctions-screening provider | 5.5.1 |
@@ -241,7 +241,7 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 | **Wallet app** (`apps/web`) | **Carried over and connected** | Design system, app shell, offline screen, security headers, landing page. Live at `usepouch.xyz`. Working screens: Welcome, Home, Receive, Send, Pay (from one stock or everything you hold), Buy, Sell, Swap, Stock, Activity with receipts, recovery, Security and a basic Settings list | "Change sources" (10.2.3), Request, Scan, Add money and most Settings |
 | **Brand** (`docs/brand`, `brand.md`) | **Carried over and adapted** | Logo, colour, type, icons, components, 87 screens, website design. Onboarding (recovery code) and the pay page (dollars from any wallet) redrawn for quantum-safe accounts | Rules for an official X Layer mark, if one is wanted |
 | **Specs** | **Rewritten for X Layer** | `product.md`, `technical.md`, this plan, `setup-plan.md` | |
-| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 174 unit tests, 67 contract tests, 61 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
+| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 185 unit tests, 67 contract tests, 61 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
 | **SDK, demo shop** | Not started | Specified in technical §13 | Everything (Stage 15) |
 
 ---
@@ -559,11 +559,11 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 4.8 The relayer
 
 - [x] 4.8.1 `/v1/relay/pay` and `/sell`: check the token, the pool, the fee and its recipient; simulate the exact call, signature included; send it; never above 1,500,000 gas.
-- [ ] 4.8.2 **Nonces when two payments arrive together:** one place that hands them out, and a retry for a transaction that was never included (T6).
+- [x] 4.8.2 **Nonces when two payments arrive together:** one place that hands them out, and a retry for a transaction that was never included (T6). *One Durable Object, `sender.ts`; 8 payments at once succeeded on a local copy of X Layer.*
 - [x] 4.8.3 `convertAndPay` (1.6), with the same checks on every step: listed tokens and pools only, and every `amountOut` against the reference price. No fee is due when nothing leaves the account but a wrap or unwrap.
 - [ ] 4.8.4 The sanctions list and the token's pause state checked before sending, to answer in words.
 - [ ] 4.8.5 An alert when the relayer's OKB is low.
-- [ ] 4.8.6 The app checks the fee address it is given against one built into the app (technical §16.1).
+- [x] 4.8.6 The app checks the fee address it is given against one built into the app (technical §16.1). *Built. The app signs nothing until `FEE_TO_ADDRESS` holds the owner's fee wallet.*
 
 ### Test cases
 
@@ -915,7 +915,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 10.1.4 The relayer delivers and pays the network fee.
 - [x] 10.1.5 "Paid" only on a confirmed receipt with the account's own `Paid` event.
 - [ ] 10.1.6 Compare with Chainlink as well, and check the sequencer, pauses and the sanctions list before signing.
-- [ ] 10.1.7 A payment kept on the device before it is sent: on reopening, check `paid(paymentId)` first; a retry reuses the same ID; no second payment for the same intent. Do the same check before signing a new payment while an earlier one that failed or got no answer hasn't expired, because anyone can still deliver it.
+- [x] 10.1.7 A payment kept on the device before it is sent: on reopening, check `paid(paymentId)` first; a retry reuses the same ID; no second payment for the same intent. Do the same check before signing a new payment while an earlier one that failed or got no answer hasn't expired, because anyone can still deliver it. *`lib/pending.ts`. Tested with 300 random runs of lost, late and repeated payments.*
 - [ ] 10.1.8 Prices refresh every 30 seconds; changed lines are highlighted and confirmed again.
 
 ### Phase 10.2 Send and Pay

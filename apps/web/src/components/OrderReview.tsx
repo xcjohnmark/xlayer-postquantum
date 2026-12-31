@@ -37,6 +37,14 @@ export const headline = (o: Order, assets: readonly Rates[]) =>
     ? `About ${tokenAmount(o.conversion.token, o.swap.about, assets)}`
     : tokenAmount(cashOf(o), terms(o).amount, assets);
 
+/** An order in a few words that stay true whatever the rates do: "payment of $5.00 USDC". */
+export function describe(o: Order, self: string): string {
+  const [dollars, ticker] = named(cashOf(o));
+  if (o.kind === "conversion" && o.swap) return isBuy(o) ? `purchase of ${ticker}` : `swap to ${ticker}`;
+  const what = dollars ? tokenAmount(cashOf(o), terms(o).amount, []) : `${ticker} shares`;
+  return `${terms(o).to === self ? "sale for" : "payment of"} ${what}`;
+}
+
 /** Built from the exact fields that get signed (R18), never from what was typed. */
 export function reviewRows(o: Order, self: string, assets: readonly Rates[]): KeyValue[] {
   const { to, amount, fee } = terms(o);

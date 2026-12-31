@@ -27,7 +27,7 @@ import {
 } from "@app/shared";
 import * as v from "valibot";
 import { bytesToHex, type Hex, parseEventLogs } from "viem";
-import { API_URL } from "./api";
+import { API_URL, FEE_TO } from "./api";
 import { type Asset, client, type KeyState, readKeys, readNonce, readRate } from "./chain";
 import { inOrder, planPayment, planSwap, type Quote } from "./convert";
 import type { Order } from "./order";
@@ -64,6 +64,9 @@ async function once(from: Address) {
     readNonce(from),
     client.getBlock(),
   ]);
+  if (!FEE_TO || info.feeTo.toLowerCase() !== FEE_TO) {
+    throw new PouchApiError("FEE_ADDRESS", "Pouch's fee address didn't match this app, so nothing was signed.", 0);
+  }
   const paymentId = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
   return { feeTo: info.feeTo, nonce, paymentId, deadline: block.timestamp + TEN_MINUTES };
 }

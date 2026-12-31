@@ -39,7 +39,6 @@ import {
   BaseError,
   ContractFunctionRevertedError,
   createPublicClient,
-  createWalletClient,
   defineChain,
   encodeFunctionData,
   type Hex,
@@ -50,6 +49,9 @@ import {
 } from "viem";
 import { type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
 import type { Env } from "./env";
+import type { Outgoing, SendResult } from "./sender";
+
+export { Sender } from "./sender";
 
 const MAX_BODY = 20_000;
 const MAX_GAS = 1_500_000n;
@@ -279,6 +281,16 @@ function createThen(account: Address, keys: Keys, next: Call): Target | undefine
 }
 
 /** Submits `first` while the account doesn't exist yet, and `later` to the account itself afterwards. */
+/** Every transaction goes through the one sender. If it can't answer, the payment may still have been sent. */
+async function send(env: Env, tx: Outgoing): Promise<SendResult> {
+  const sender = env.SENDER.get(env.SENDER.idFromName("relayer") as never);
+  const request = new Request("https://sender/", { method: "POST", body: JSON.stringify(tx) });
+  return sender.fetch(request).then(
+    async (r) => (r.ok ? ((await r.json()) as SendResult) : { failed: "unsure" as const }),
+    () => ({ failed: "unsure" as const }),
+  );
+}
+
 async function deliver(env: Env, account: Address, calls: { first?: Target | undefined; later: Call }): Promise<Sent> {
   const chain = xlayer(env.RPC_URL);
   const transport = http(env.RPC_URL, { timeout: 15_000 });
@@ -307,12 +319,15 @@ async function deliver(env: Env, account: Address, calls: { first?: Target | und
     });
     const gas = await reader.estimateContractGas(request);
     if (gas > MAX_GAS) throw new Refused("TOO_COSTLY", "This payment costs too much to deliver.");
-    const wallet = createWalletClient({ chain, transport, account: relayer });
     // A node can take a transaction and lose its answer, so from here on "nothing moved" could be false (R20).
-    const txHash = await wallet.writeContract({ ...request, gas: (gas * 12n) / 10n }).catch(() => {
-      throw new Refused("UNCONFIRMED", "We couldn't confirm that this was sent. Check Activity before you retry.", 502);
-    });
-    return { txHash };
+    const { address: to, abi, functionName, args } = target;
+    const data = encodeFunctionData({ abi, functionName, args } as Parameters<typeof encodeFunctionData>[0]);
+    const sent = await send(env, { to, data, gas: ((gas * 12n) / 10n).toString() });
+    if ("txHash" in sent) return sent;
+    if (sent.failed === "refused") {
+      throw new Refused("NETWORK", "X Layer isn't taking payments right now. No money has moved.", 502);
+    }
+    throw new Refused("UNCONFIRMED", "We couldn't confirm that this was sent. Check Activity before you retry.", 502);
   } catch (e) {
     throw e instanceof Refused ? e : reverted(e);
   }

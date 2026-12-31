@@ -292,3 +292,14 @@ dialog.sheet::backdrop {
 .banner .btn {
   flex: none;
 }
+/* Above whatever the screen starts with, on every screen (EarlierPayments). */
+.notices {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+
+  & .banner {
+    align-items: center;
+    justify-content: space-between;
+  }
+}

@@ -5,6 +5,8 @@ export interface Env {
   /** Who receives Pouch's 0.5% fee. */
   FEE_TO: string;
   LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
+  /** The one object that sends every transaction (sender.ts). */
+  SENDER: { idFromName(name: string): unknown; get(id: never): { fetch(request: Request): Promise<Response> } };
   // secrets
   RELAYER_PRIVATE_KEY: string;
 }

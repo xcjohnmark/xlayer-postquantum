@@ -1032,8 +1032,8 @@ sequenceDiagram
 ### 11.5 Retries and exactly-once
 
 - `paymentId` = 32 random bytes for ad-hoc payments; for a single-use request, `keccak256(abi.encode("pouch.request", requestId))`; for a reusable request, `keccak256(abi.encode("pouch.request", requestId, payer, nonce))`.
-- It is fixed before the user confirms. If the app loses track (crash, timeout, closed tab), on return it checks `paid(paymentId)` on the account before offering anything. A retry **reuses the same `paymentId`**, so a duplicate can only be refused.
-- The nonce makes two pending payments impossible: the second fails with `WrongNonce` and is signed again after the first.
+- It is fixed before the user confirms. Just before sending, the app stores the `paymentId`, nonce and deadline on the device (`apps/web/src/lib/pending.ts`), and removes them only when the account itself says what happened. On return it checks `paid(paymentId)` and says so in words.
+- **A new try can't pay twice.** Pressing confirm again sends the same instruction, with the same `paymentId`. A newly prepared one has a new `paymentId` but the same nonce, so the account takes only one of the two. Before anything can be signed, the app reads every unsettled payment at one block. It stops if one was paid, if one is still open under another nonce, or if they can't be read.
 
 ### 11.6 After-hours flow differences
 
@@ -1057,7 +1057,7 @@ All services are TypeScript running in **one Cloudflare Worker** (routes for the
 
 **Relayer (built):** §10.6. Its settings are `FEE_TO`, `RPC_URL` and `APP_ORIGIN`; its key is a Worker secret. Its wallet's OKB balance is watched (§18.4).
 
-⚠ **Two payments sent at the same moment can pick the same relayer nonce**, and one would fail. Before launch the relayer needs one place that hands out nonces (a Durable Object or a queue), and a retry for a transaction that was never included (T6).
+**One sender (built, T6).** X Layer takes a wallet's transactions in the order of their numbers. A single Durable Object (`apps/api/src/sender.ts`) sends every one, one at a time, so two payments that arrive together can't get the same number. It stores each signed transaction before sending it, and sends the same bytes again (every 5 seconds, then every minute) until X Layer has included it, so a lost one can't hold up the rest or be paid twice. If X Layer refuses, the number is free again; if no answer comes, the wallet is told `UNCONFIRMED`.
 
 **Price engine:** today it passes on the issuer's share price (`GET /v1/relay/price/{ticker}`). The full version, run inside a price or quote request:
 
@@ -1323,7 +1323,7 @@ Unknown tokens are never fetched or notified (product §10.5).
 | One post-quantum scheme turns out weak | The recovery key uses a different kind of mathematics; the owner can replace either key |
 | Bug in the account contract | Small surface; unit, fuzz and live tests; reviews; low limits; independent audit before volume. It can't be patched in place, so features and review come before launch (§9.6) |
 | A verifier missing or changed | Only an exact answer of 1 counts; live tests on every X Layer upgrade |
-| Compromised Pouch backend or relayer | It can't sign or change an instruction; the wallet compares prices itself; the fee address it reports is part of what is signed. ⚠ A compromised API could name its own fee address, and the wallet doesn't show it, so the wallet will check it against a built-in one before launch (plan 4.8.6) |
+| Compromised Pouch backend or relayer | It can't sign or change an instruction; the wallet compares prices itself; the fee address it reports is part of what is signed. A compromised API could name its own fee address, so the wallet signs nothing unless it matches the one built in (`FEE_TO_ADDRESS`) |
 | Compromised website | The strongest remaining risk: malicious code could ask for a signature on something it doesn't show. Strict Content-Security-Policy, Trusted Types, no third-party scripts, protected deploys (§16.2, §16.3) |
 | Malicious SDK app | The user signs in Pouch, which builds its own preview; requests are signed by recipients |
 | Dishonest pool, price manipulation, sandwich | A signed limit on both sides of every step, taken from the reference price; only pools on the reviewed list; one instruction at a time; gap check; average check after hours; size limits |
@@ -1523,7 +1523,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 | T3 | How deep is each pool at 1% price impact? *The 30-minute average part is answered: all eight pools support it (§7.5)* | Compute depth per pool from its liquidity | Limits per stock |
 | T4 | Which phones and browsers support passkey PRF, including in an installed iOS web app? | Device tests | Onboarding |
 | T5 | How long do "safe" and "finalized" really take on X Layer? | Measure for a week | Shop thresholds |
-| T6 | How should the relayer hand out nonces when payments arrive together? | Build with a Durable Object; load test | Launch |
+| T6 | How should the relayer hand out nonces when payments arrive together? | **Answered:** one Durable Object sends them all (§12.1); 8 at once succeeded on a local copy of X Layer | n/a |
 | T7 | Can an OKX Wallet post-quantum account pay a Pouch request, or hold a Pouch account's key? | OKX Wallet documentation; a mainnet test | OKX Wallet integration |
 | T8 | Which RPC provider covers X Layer with a free plan, longer log ranges and address webhooks? | Compare providers; owner picks | §3.4, §15.2 |
 | T9 | Which sanctions-screening provider covers X Layer addresses at no or low cost? | Vendor comparison | §12.5 |

@@ -14,16 +14,19 @@ import {
 } from "@app/shared";
 import { encodeErrorResult } from "viem";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import worker from "../src/index";
+import type { Env } from "../src/env";
+import worker, { Sender } from "../src/index";
+import { memory } from "./memory";
 
 const TOO_MUCH_STOCK = encodeErrorResult({ abi: quantumAccountAbi, errorName: "TooMuchStock", args: [2n, 1n] });
 const CODE = accountCode(IMPLEMENTATION_ADDRESS);
 const FEE_TO = "0x0000000000000000000000000000000000fee501";
-const env = {
+const env: Env = {
   APP_ORIGIN: "https://app.example",
   RPC_URL: "https://rpc.example",
   FEE_TO,
   RELAYER_PRIVATE_KEY: `0x${"11".repeat(32)}`,
+  SENDER: { idFromName: () => "", get: () => new Sender(memory(), env) },
 };
 const body = (over: Partial<RelayPayment["payment"]> = {}): RelayPayment => ({
   signerHash: `0x${"01".repeat(32)}`,
