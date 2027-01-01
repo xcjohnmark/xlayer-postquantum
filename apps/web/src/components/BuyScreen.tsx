@@ -19,7 +19,7 @@ import { displayTicker } from "../lib/display";
 import { useHidden } from "../lib/hidden";
 import { usable, worthListing } from "../lib/paying";
 import { useAccount, useAssets, useLive } from "../lib/queries";
-import { prepareSwap } from "../lib/relay";
+import { prepareSwap, waitsToTrade } from "../lib/relay";
 import { useMarket } from "../lib/useMarket";
 import type { StoredAccount } from "../lib/vault";
 import { AfterHoursConsent } from "./AfterHoursConsent";
@@ -39,9 +39,6 @@ export const searchStocks = (text: string): StockConfig[] => {
   const q = text.trim().toLowerCase();
   return STOCKS.filter((s) => s.ticker.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
 };
-
-/** Stocks without their own price feed (Tier 2, product.md §4.4) are only bought while the US market is open. */
-export const buyableNow = (s: Pick<StockConfig, "feed">, marketOpen: boolean) => marketOpen || !!s.feed;
 
 const priceOf = (s: StockConfig, assets: readonly Asset[]) => assets.find((a) => a.token === s.token)?.shareE8 ?? null;
 
@@ -109,7 +106,7 @@ function StockList({
   onPick: (s: StockConfig) => void;
 }) {
   const [text, setText] = useState("");
-  const market = useMarket();
+  useMarket(); // looks at the trading hours again every minute
   const found = searchStocks(text);
   return (
     <Page path="/buy">
@@ -126,7 +123,8 @@ function StockList({
       <section className="card" aria-label="Stocks you can buy">
         {found.map((s) => {
           const price = priceOf(s, assets);
-          const now = buyableNow(s, market?.state === "open");
+          const now = !waitsToTrade(s);
+          const when = s.feed ? "Not on weekends or US market holidays" : "Only while the US market is open";
           return (
             <button
               key={s.token}
@@ -138,7 +136,7 @@ function StockList({
               <StockTile token={s.token} />
               <span className="row-main">
                 <b className="ticker">{displayTicker(s.ticker)}</b>
-                <small>{now ? `Tracks ${s.name}` : "Only while the US market is open"}</small>
+                <small>{now ? `Tracks ${s.name}` : when}</small>
               </span>
               <span className="row-end">{price === null ? "Price unavailable" : formatUsd(price / 100n)}</span>
             </button>
@@ -181,7 +179,7 @@ function BuyForm({
   const raw = all ? from.raw : amountValue(amount).value;
   const over = raw > from.raw;
   const afterHours = market?.state !== "open";
-  const now = buyableNow(stock, !afterHours);
+  const waits = waitsToTrade(stock);
   const ticker = displayTicker(stock.ticker);
   const price = priceOf(stock, assets);
   /** Near enough to decide by. The sheet that follows shows the least they can get. */
@@ -249,8 +247,8 @@ function BuyForm({
             )
           }
         />
-        {!now ? <ErrorNote text={`${ticker} can only be bought while the US market is open.`} /> : null}
-        {now && afterHours ? (
+        {waits ? <ErrorNote text={waits} /> : null}
+        {!waits && afterHours ? (
           <AfterHoursConsent
             checked={consent}
             onChange={setConsent}
@@ -263,7 +261,7 @@ function BuyForm({
           variant="primary"
           size="lg"
           block
-          disabled={raw === 0n || over || !now || (afterHours && !consent)}
+          disabled={raw === 0n || over || !!waits || (afterHours && !consent)}
           busy={flow.busy && !flow.review}
           onClick={() => flow.prepare(() => prepareSwap(account.address, from, raw, stock.token))}
         >

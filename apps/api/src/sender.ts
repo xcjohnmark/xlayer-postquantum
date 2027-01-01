@@ -56,8 +56,9 @@ export class Sender {
     this.client = createPublicClient({ transport: http(env.RPC_URL, { timeout: 10_000, retryCount: 0 }) });
   }
 
-  /** Reached only through the Worker's own binding, never from the internet. */
+  /** Reached only through the Worker's own binding, never from the internet. A GET asks for the relayer's address. */
   async fetch(request: Request): Promise<Response> {
+    if (request.method === "GET") return Response.json({ address: this.relayer.address });
     const tx = (await request.json()) as Outgoing;
     return Response.json(await this.inTurn(() => this.send(tx)));
   }

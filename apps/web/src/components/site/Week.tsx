@@ -13,6 +13,8 @@ function kind(day: number, h: number): "market" | "half" | undefined {
   return h === 9 ? "half" : h > 9 && h < 16 ? "market" : undefined;
 }
 const SAYS = { market: "market and Pouch open", half: "market opens at 9:30" };
+/** From Friday 8 pm to Sunday 8 pm no stock is sold (technical.md §11.6), so people pay from dollars. */
+const weekend = (day: number, h: number) => (day === 4 && h >= 20) || day === 5 || (day === 6 && h < 20);
 
 function newYork(): { day: string; h: number } {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -50,7 +52,7 @@ export function Week() {
         className="week"
         data-on={seen ? "" : undefined}
         role="img"
-        aria-label="The 168 hours of a week. The US market is open Monday to Friday from 9:30 am to 4 pm New York time, 32.5 hours. Pouch works in all 168."
+        aria-label="The 168 hours of a week. The US market is open Monday to Friday from 9:30 am to 4 pm New York time, 32.5 hours. Pouch works in all 168, from your dollars on weekends."
         onPointerMove={(e) => {
           const c = (e.target as Element).closest<HTMLElement>("i");
           setOver(c ? { day: +(c.dataset.day ?? 0), h: +(c.dataset.h ?? 0) } : undefined);
@@ -85,7 +87,9 @@ export function Week() {
         ])}
       </div>
       <div ref={tip} className="week-tip" data-on={over ? "" : undefined} aria-hidden="true">
-        {over ? `${DAYS[over.day]} ${clock(over.h)}: ${k ? SAYS[k] : "only Pouch open"}` : ""}
+        {over
+          ? `${DAYS[over.day]} ${clock(over.h)}: ${k ? SAYS[k] : weekend(over.day, over.h) ? "Pouch open, paying from dollars" : "only Pouch open"}`
+          : ""}
       </div>
       <div className="week-key">
         <span data-k="both">US market and Pouch open</span>

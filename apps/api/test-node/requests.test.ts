@@ -19,9 +19,9 @@ import {
 } from "@app/shared";
 import { encodeAbiParameters, encodeEventTopics, type Hex, keccak256, toHex } from "viem";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Env } from "../src/env";
-import worker, { RequestBox } from "../src/index";
+import { RequestBox } from "../src/index";
 import { memory } from "./memory";
+import { type Setup, serve } from "./server";
 
 const key = signerFromSeed(new Uint8Array(32).fill(7));
 const recoveryHash: Hex = `0x${"0a".repeat(32)}`;
@@ -35,7 +35,7 @@ const YES = `0x${"0".repeat(63)}1`;
 const soon = () => BigInt(Math.floor(Date.now() / 1_000)) + 86_400n;
 
 let boxes: Map<string, { box: RequestBox; state: ReturnType<typeof memory> }>;
-let env: Env;
+let env: Setup;
 beforeEach(() => {
   boxes = new Map();
   const get = (id: string) => {
@@ -100,7 +100,7 @@ function node(answers: Record<string, unknown>) {
 }
 const send = async (path: string, body?: unknown) => {
   const init = body ? { method: "POST", body: toWire(body) } : {};
-  const res = await worker.fetch(new Request(`https://api.example/v1/requests${path}`, init), env);
+  const res = await serve(new Request(`https://api.example/v1/requests${path}`, init), env);
   // biome-ignore lint/suspicious/noExplicitAny: whatever the worker answered
   return { status: res.status, body: (await res.json()) as any };
 };

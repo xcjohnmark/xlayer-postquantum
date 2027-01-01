@@ -66,7 +66,6 @@ import {
   multicall3Abi,
   parseAbi,
 } from "viem";
-import { type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
 import {
   checkoutPaid,
   createCheckout,
@@ -97,9 +96,10 @@ const MAX_GAS = 1_500_000n;
 const ACCOUNT_ERRORS = quantumAccountAbi.filter((x) => x.type === "error");
 const TOKENS = new Set<string>([...Object.values(CASH), ...STOCKS.flatMap((s) => [s.token, s.xStock])]);
 
+const switchedOff = () => new Refused("NOT_READY", "Payments aren't switched on yet.", 503);
 function feeTo(env: Env): Address {
   const c = checkAddress(env.FEE_TO);
-  if (!c.ok || !canReceive(c.address)) throw new Refused("NOT_READY", "Payments aren't switched on yet.", 503);
+  if (!c.ok || !canReceive(c.address) || !env.RELAYER_PRIVATE_KEY) throw switchedOff();
   return c.address;
 }
 
@@ -176,7 +176,6 @@ async function pay(request: Request, env: Env): Promise<Sent> {
 }
 
 async function sell(request: Request, env: Env): Promise<Sent> {
-  checkRegion(request);
   const { account, signerHash, recoveryHash, sale, publicKey, signature } = await body(RelaySaleSchema, request);
   const stock = STOCKS.find((s) => s.token === sale.stock);
   if (!stock || stock.pool !== sale.pool || CASH[stock.poolCash] !== sale.cash) {
@@ -219,7 +218,6 @@ async function reference(env: Env, s: StockConfig): Promise<Reference> {
 
 /** Swaps, payments from several sources, and spending plain xStocks. Every step is checked, the middle ones too. */
 async function convert(request: Request, env: Env): Promise<Sent> {
-  checkRegion(request);
   const {
     account: recovered,
     signerHash,
@@ -313,14 +311,21 @@ function createThen(account: Address, keys: Keys, next: Call): Target | undefine
   return { address: MULTICALL3, abi: multicall3Abi as Abi, functionName: "aggregate3", args: [calls] };
 }
 
+const senderOf = (env: Env) => env.SENDER.get(env.SENDER.idFromName("relayer") as never);
+
+/** Only the sender reads the key, so it is the one that knows the address. */
+const relayerAddress = async (env: Env) =>
+  ((await (await senderOf(env).fetch(new Request("https://sender/"))).json()) as { address: Address }).address;
+
 /** Every transaction goes through the one sender. If it can't answer, the payment may still have been sent. */
 async function send(env: Env, tx: Outgoing): Promise<SendResult> {
-  const sender = env.SENDER.get(env.SENDER.idFromName("relayer") as never);
   const request = new Request("https://sender/", { method: "POST", body: JSON.stringify(tx) });
-  return sender.fetch(request).then(
-    async (r) => (r.ok ? ((await r.json()) as SendResult) : { failed: "unsure" as const }),
-    () => ({ failed: "unsure" as const }),
-  );
+  return senderOf(env)
+    .fetch(request)
+    .then(
+      async (r) => (r.ok ? ((await r.json()) as SendResult) : { failed: "unsure" as const }),
+      () => ({ failed: "unsure" as const }),
+    );
 }
 
 interface Delivery {
@@ -332,10 +337,11 @@ interface Delivery {
 
 /** Submits `first` while the account doesn't exist yet, and `later` to the account itself afterwards. */
 async function deliver(env: Env, account: Address, calls: Delivery): Promise<Sent> {
+  // Without its key the sender can't answer, and that would read as "this may have been sent".
+  if (!env.RELAYER_PRIVATE_KEY) throw switchedOff();
   const chain = xlayer(env.RPC_URL);
   const transport = http(env.RPC_URL, { timeout: 15_000 });
   const reader = createPublicClient({ chain, transport });
-  const relayer: PrivateKeyAccount = privateKeyToAccount(env.RELAYER_PRIVATE_KEY as `0x${string}`);
   try {
     const code = await reader.getCode({ address: account });
     // Never spend gas on a contract that only claims to be an account.
@@ -346,14 +352,15 @@ async function deliver(env: Env, account: Address, calls: Delivery): Promise<Sen
         ? undefined
         : calls.first;
     if (!target) throw new Refused("NOT_FOUND", "That isn't a Pouch account, or it isn't on X Layer yet.", 404);
-    const request = { ...target, account: relayer };
+    // Tried without the relayer's address: the contracts don't look at who delivers. Working that address out from its key
+    // took most of the 10 ms a free request gets, and naming a key also made viem ask the node four needless questions.
     // The simulation runs the real signature check, so nothing invalid costs us gas. It comes before the estimate
     // because only a call keeps the contract's reason when it refuses.
     const stopped = calls.check ? blockedNow(reader as Reader, { from: account, ...calls.check }) : null;
     // A stock's pause also fails the simulation, without saying why, so the plain reason goes first.
     const known: Blocked | null | undefined = await Promise.resolve(stopped).catch(() => undefined);
     if (known) throw new Refused(known.code, known.message);
-    await reader.simulateContract(request).catch((e: unknown) => {
+    await reader.simulateContract(target).catch((e: unknown) => {
       // Two calls in one keep only "call failed". Here that can only be the key change: creating the account can't fail.
       const bundled = target.address === MULTICALL3 && e instanceof BaseError;
       if (bundled && e.walk((x) => x instanceof ContractFunctionRevertedError)) {
@@ -363,11 +370,11 @@ async function deliver(env: Env, account: Address, calls: Delivery): Promise<Sen
     });
     // Unknown isn't the same as allowed: without the sanctions list's answer, nothing is sent.
     if (known === undefined) throw new Refused("NETWORK", "X Layer couldn't be reached. No money has moved.", 502);
-    const gas = await reader.estimateContractGas(request);
-    if (gas > MAX_GAS) throw new Refused("TOO_COSTLY", "This payment costs too much to deliver.");
-    // A node can take a transaction and lose its answer, so from here on "nothing moved" could be false (R20).
     const { address: to, abi, functionName, args } = target;
     const data = encodeFunctionData({ abi, functionName, args } as Parameters<typeof encodeFunctionData>[0]);
+    const gas = await reader.estimateGas({ to, data });
+    if (gas > MAX_GAS) throw new Refused("TOO_COSTLY", "This payment costs too much to deliver.");
+    // A node can take a transaction and lose its answer, so from here on "nothing moved" could be false (R20).
     const sent = await send(env, { to, data, gas: ((gas * 12n) / 10n).toString() });
     if ("txHash" in sent) return sent;
     if (sent.failed === "refused") {
@@ -442,9 +449,8 @@ async function health(env: Env) {
     chain: xlayer(env.RPC_URL),
     transport: http(env.RPC_URL, { timeout: 10_000 }),
   });
-  const { address } = privateKeyToAccount(env.RELAYER_PRIVATE_KEY as Hex);
   const [balance, block, factory, index] = await Promise.all([
-    reader.getBalance({ address }),
+    relayerAddress(env).then((address) => reader.getBalance({ address })),
     reader.getBlock(),
     reader.getCode({ address: FACTORY_ADDRESS }),
     indexState(env),
@@ -539,83 +545,144 @@ const ONE_REQUEST = /^\/v1\/requests\/(0x[0-9a-f]{64})(?:\/(cancel|paid))?$/;
 
 const ONE_CHECKOUT = /^\/v1\/checkouts\/(0x[0-9a-f]{64})(\/paid)?$/;
 
+const replies = (env: Env) => {
+  const headers = {
+    "access-control-allow-origin": env.APP_ORIGIN,
+    "access-control-allow-credentials": "true",
+    "access-control-allow-headers": "content-type",
+    "access-control-allow-methods": "GET, POST",
+    "cache-control": "no-store",
+    vary: "origin",
+  };
+  return { headers, reply: (body: unknown, status = 200) => Response.json(body, { status, headers }) };
+};
+
+/** Runs one route and puts a refusal into words. */
+async function answered(env: Env, work: () => Promise<Response>): Promise<Response> {
+  try {
+    return await work();
+  } catch (e) {
+    const { reply } = replies(env);
+    if (e instanceof Refused) return reply({ error: { code: e.code, message: e.message } }, e.status);
+    // Whatever failed may have failed after a payment was sent, so this never says that nothing moved (R20).
+    return reply(
+      { error: { code: "INTERNAL", message: "Something went wrong. Check Activity before retrying." } },
+      500,
+    );
+  }
+}
+
+/** Everything the front doesn't answer by itself. */
+async function answer(request: Request, env: Env): Promise<Response> {
+  const { reply } = replies(env);
+  const { pathname, searchParams } = new URL(request.url);
+  if (request.method === "GET" && pathname === "/v1/health") {
+    const state = await health(env).catch(() => ({ ok: false, xlayer: "unreachable" }));
+    return reply(state, state.ok ? 200 : 503);
+  }
+  if (request.method === "GET" && pathname === "/v1/activity") {
+    return reply(await history(env.DB, await signedIn(request, env.DB), searchParams.get("before")));
+  }
+  const payment = ONE_PAYMENT.exec(pathname)?.[1];
+  if (request.method === "GET" && payment) return reply(await payments(env.DB, payment as Hex));
+  if (request.method === "GET" && pathname === "/v1/business") return reply(await getBusiness(request, env));
+  if (request.method === "GET" && pathname === "/v1/checkouts") return reply(await listCheckouts(request, env));
+  if (request.method === "POST" && pathname === CHECKOUTS) return reply(await createCheckout(request, env));
+  const checkout = ONE_CHECKOUT.exec(pathname);
+  if (checkout && request.method === "GET" && !checkout[2]) return reply(await readCheckout(checkout[1] as Hex, env));
+  const one = ONE_REQUEST.exec(pathname);
+  if (one && request.method === "GET" && !one[2]) return reply(await box(env, one[1] as Hex));
+  const known = one?.[2] ? (one[2] === "cancel" ? cancelRequest : requestPaid) : undefined;
+  const named = checkout?.[2]
+    ? (r: Request, e: Env) => checkoutPaid(checkout[1] as Hex, r, e)
+    : known && ((r: Request, e: Env) => known(one?.[1] as Hex, r, e));
+  const route = request.method === "POST" && (named ?? (Object.hasOwn(POST, pathname) ? POST[pathname] : undefined));
+  if (!route) throw new Refused("NOT_FOUND", "Nothing here.", 404);
+  const { cookie, ...said } = (await route(request, env)) as { cookie?: string };
+  const res = reply(said);
+  if (cookie) res.headers.set("set-cookie", cookie);
+  return res;
+}
+
 /** Must match wrangler.toml. */
 const DAILY = "10 0 * * *";
 
+/** Every minute the indexer, and once a day the clean-up. A run that fails is made up for by the next one. */
+async function tick(cron: string, env: Env): Promise<void> {
+  if (cron === DAILY) return void (await cleanUp(env.DB));
+  try {
+    if (!env.INDEX_FROM) return;
+    const run = await indexOnce(env.DB, batchedReader(env.RPC_URL), BigInt(env.INDEX_FROM));
+    if (!run) return;
+    // None may stop another.
+    await Promise.allSettled([settleRequests(env, run.rows), settleCheckouts(env, run.rows), sendNotices(env, run)]);
+  } finally {
+    await sendWebhooks(env);
+  }
+}
+
+/*//////////////////////////////////////////////////////////////
+                     WHERE THE WORK IS DONE
+//////////////////////////////////////////////////////////////*/
+
+/**
+ * Cloudflare's free plan stops a Worker that computes for more than 10 ms, and a first payment after a quiet spell needs
+ * about twice that. Cloudflare gives a Durable Object 30 seconds, without saying whether that holds on the free plan
+ * (technical.md T11). So the Worker below only answers what is light and hands the rest to these two. They keep nothing. There is one of each, because a free account pays for how long its objects are awake.
+ */
+export class Desk {
+  constructor(
+    _: unknown,
+    private readonly env: Env,
+  ) {}
+  fetch(request: Request): Promise<Response> {
+    return answered(this.env, () => answer(request, this.env));
+  }
+}
+
+/** Apart from Desk, so that nothing that arrives from the internet can reach it. */
+export class Clock {
+  constructor(
+    _: unknown,
+    private readonly env: Env,
+  ) {}
+  async fetch(request: Request): Promise<Response> {
+    await tick(await request.text(), this.env);
+    return new Response(null, { status: 204 });
+  }
+}
+
+const the = (objects: Env["DESK"]) => objects.get(objects.idFromName("one") as never);
+
+const PRICE = "/v1/relay/price/";
+/** A business's own server calls this, so it has its own limit (business.ts). */
+const CHECKOUTS = "/v1/checkouts";
+const TRADES = new Set(["/v1/relay/sell", "/v1/relay/convert"]);
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const headers = {
-      "access-control-allow-origin": env.APP_ORIGIN,
-      "access-control-allow-credentials": "true",
-      "access-control-allow-headers": "content-type",
-      "access-control-allow-methods": "GET, POST",
-      "cache-control": "no-store",
-      vary: "origin",
-    };
-    const reply = (body: unknown, status = 200) => Response.json(body, { status, headers });
+    const { headers, reply } = replies(env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-    const { pathname, searchParams } = new URL(request.url);
-    try {
-      if (request.method === "GET" && pathname === "/v1/relay") return reply({ ok: true, feeTo: feeTo(env) });
-      if (request.method === "GET" && pathname === "/v1/health") {
-        const state = await health(env).catch(() => ({ ok: false, xlayer: "unreachable" }));
-        return reply(state, state.ok ? 200 : 503);
-      }
-      if (request.method === "GET" && pathname.startsWith("/v1/relay/price/")) {
-        return reply(await price(pathname.slice("/v1/relay/price/".length)));
-      }
-      if (request.method === "GET" && pathname === "/v1/activity") {
-        return reply(await history(env.DB, await signedIn(request, env.DB), searchParams.get("before")));
-      }
-      if (request.method === "GET" && pathname === "/v1/push") return reply(pushKey(env));
-      const payment = ONE_PAYMENT.exec(pathname)?.[1];
-      if (request.method === "GET" && payment) return reply(await payments(env.DB, payment as Hex));
-      if (request.method === "GET" && pathname === "/v1/business") return reply(await getBusiness(request, env));
-      if (request.method === "GET" && pathname === "/v1/checkouts") return reply(await listCheckouts(request, env));
-      // A business's own server calls this, so it has its own limit (business.ts).
-      if (request.method === "POST" && pathname === "/v1/checkouts") return reply(await createCheckout(request, env));
-      const checkout = ONE_CHECKOUT.exec(pathname);
-      if (checkout && request.method === "GET" && !checkout[2])
-        return reply(await readCheckout(checkout[1] as Hex, env));
-      const one = ONE_REQUEST.exec(pathname);
-      if (one && request.method === "GET" && !one[2]) return reply(await box(env, one[1] as Hex));
-      const known = one?.[2] ? (one[2] === "cancel" ? cancelRequest : requestPaid) : undefined;
-      const named = checkout?.[2]
-        ? (r: Request, e: Env) => checkoutPaid(checkout[1] as Hex, r, e)
-        : known && ((r: Request, e: Env) => known(one?.[1] as Hex, r, e));
-      const route =
-        request.method === "POST" && (named ?? (Object.hasOwn(POST, pathname) ? POST[pathname] : undefined));
-      if (route) {
+    return answered(env, async () => {
+      const { pathname } = new URL(request.url);
+      const get = request.method === "GET";
+      if (get && pathname === "/v1/relay") return reply({ ok: true, feeTo: feeTo(env) });
+      if (get && pathname.startsWith(PRICE)) return reply(await price(pathname.slice(PRICE.length)));
+      if (get && pathname === "/v1/push") return reply(pushKey(env));
+      if (!pathname.startsWith("/v1/")) throw new Refused("NOT_FOUND", "Nothing here.", 404);
+      if (TRADES.has(pathname)) checkRegion(request);
+      if (!get && pathname !== CHECKOUTS) {
         const key = request.headers.get("cf-connecting-ip") ?? "local";
         if (env.LIMITER && !(await env.LIMITER.limit({ key })).success) {
           throw new Refused("LIMIT_REACHED", "Too many tries at once. Try again in a minute.", 429);
         }
-        const { cookie, ...answer } = (await route(request, env)) as { cookie?: string };
-        const res = reply(answer);
-        if (cookie) res.headers.set("set-cookie", cookie);
-        return res;
       }
-      throw new Refused("NOT_FOUND", "Nothing here.", 404);
-    } catch (e) {
-      if (e instanceof Refused) return reply({ error: { code: e.code, message: e.message } }, e.status);
-      return reply(
-        { error: { code: "INTERNAL", message: "Something went wrong. Check Activity before retrying." } },
-        500,
-      );
-    }
+      return the(env.DESK).fetch(request);
+    });
   },
 
-  /** Every minute the indexer, and once a day the clean-up. A run that fails is made up for by the next one. */
+  /** If the run fails, so does this, and Cloudflare's log shows it. */
   async scheduled({ cron }: { cron: string }, env: Env): Promise<void> {
-    if (cron === DAILY) return void (await cleanUp(env.DB));
-    try {
-      if (!env.INDEX_FROM) return;
-      const run = await indexOnce(env.DB, batchedReader(env.RPC_URL), BigInt(env.INDEX_FROM));
-      if (!run) return;
-      // None may stop another.
-      await Promise.allSettled([settleRequests(env, run.rows), settleCheckouts(env, run.rows), sendNotices(env, run)]);
-    } finally {
-      await sendWebhooks(env);
-    }
+    await the(env.CLOCK).fetch(new Request("https://clock/", { method: "POST", body: cron }));
   },
 };

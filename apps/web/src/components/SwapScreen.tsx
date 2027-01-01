@@ -19,7 +19,7 @@ import { displayTicker } from "../lib/display";
 import { useHidden } from "../lib/hidden";
 import { usable } from "../lib/paying";
 import { useAccount, useAssets, useLive } from "../lib/queries";
-import { prepareSwap, tradableNow } from "../lib/relay";
+import { prepareSwap, waitsToTrade } from "../lib/relay";
 import { useMarket } from "../lib/useMarket";
 import type { StoredAccount } from "../lib/vault";
 import { AfterHoursConsent } from "./AfterHoursConsent";
@@ -107,7 +107,7 @@ function SwapForm({ account, assets }: { account: StoredAccount; assets: readonl
   const hidden = useHidden();
   const held = assets.filter((a) => usable("/sell", a));
   const [token, setToken] = useState(
-    () => held.find((a) => STOCKS.some((s) => s.token === a.stock && tradableNow(s)))?.token,
+    () => held.find((a) => STOCKS.some((s) => s.token === a.stock && !waitsToTrade(s)))?.token,
   );
   const from = held.find((a) => a.token === token) ?? (held[0] as Asset);
   const others = STOCKS.filter((s) => s.token !== from.stock);
@@ -115,7 +115,7 @@ function SwapForm({ account, assets }: { account: StoredAccount; assets: readonl
   // Until someone chooses, both sides are stocks that can trade at this hour.
   const to =
     others.find((s) => s.token === wanted) ??
-    others.find((s) => tradableNow(s)) ??
+    others.find((s) => !waitsToTrade(s)) ??
     (others[0] as (typeof STOCKS)[number]);
   const [amount, setAmount] = useState<AmountInput>({ unit: "usd", text: "" });
   // "All" is the exact balance. What is typed has fewer digits, and would leave a little behind.
@@ -133,7 +133,9 @@ function SwapForm({ account, assets }: { account: StoredAccount; assets: readonl
   /** Near enough to decide by. The sheet that follows shows the least they can get. */
   const gets = usd && price ? ((usd - pouchFee(usd)) * 10n ** 20n) / price : 0n;
   const afterHours = market?.state !== "open";
-  const waits = [from.stock, to.token].map((t) => STOCKS.find((s) => s.token === t)).find((s) => s && !tradableNow(s));
+  const waits = STOCKS.filter((s) => s.token === from.stock || s.token === to.token)
+    .map((s) => waitsToTrade(s))
+    .find(Boolean);
   const back = held.find((a) => a.stock === to.token);
   const clear = () => {
     setAll(false);
@@ -229,9 +231,7 @@ function SwapForm({ account, assets }: { account: StoredAccount; assets: readonl
           </>
         }
       />
-      {waits ? (
-        <ErrorNote text={`${displayTicker(waits.ticker)} can only be traded while the US market is open.`} />
-      ) : null}
+      {waits ? <ErrorNote text={waits} /> : null}
       {afterHours && !waits ? (
         <AfterHoursConsent
           checked={consent}

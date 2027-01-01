@@ -13,6 +13,7 @@ import {
   formatUsd,
   type PaymentRequest,
   pouchFee,
+  stockByToken,
   WAD,
 } from "@app/shared";
 import Link from "next/link";
@@ -34,7 +35,7 @@ import {
   usable,
 } from "../lib/paying";
 import { useAccount, useAssets, useLive } from "../lib/queries";
-import { prepareFromSeveral, preparePayment, prepareSale } from "../lib/relay";
+import { prepareFromSeveral, preparePayment, prepareSale, waitsToTrade } from "../lib/relay";
 import { forRequest, reportPaid, stillOpen } from "../lib/requests";
 import { MAX_NAME, type Saved, savedPeople, savePerson } from "../lib/saved";
 import { useMarket } from "../lib/useMarket";
@@ -251,6 +252,14 @@ function SaveThem({ address }: { address: Addr }) {
   );
 }
 
+/** Why this can't be sold now, or null: dollars never wait, and most stocks do on weekends (technical.md §11.6). */
+const waitsFor = (a: Asset): string | null => {
+  const stock = a.stock && stockByToken(a.stock);
+  return stock ? waitsToTrade(stock) : null;
+};
+export const startWith = (path: MoveScreen, held: readonly Asset[]): Asset | undefined =>
+  (path === "/send" ? undefined : held.find((a) => !waitsFor(a))) ?? held[0];
+
 function SendForm({
   path,
   account,
@@ -276,7 +285,8 @@ function SendForm({
     },
   );
   const fixed = asked?.request.amountType === AMOUNT.fixedUsd ? asked.request.usdMicros : undefined;
-  const [token, setToken] = useState<string>(held[0]?.token as Addr);
+  // Starts on something that can be spent now: on a weekend that is dollars.
+  const [token, setToken] = useState<string>(() => startWith(path, held)?.token as Addr);
   const everything = path === "/pay" && held.length > 1 && token === EVERYTHING;
   const asset = held.find((a) => a.token === token) ?? (held[0] as Asset);
   const [people, setPeople] = useState<Saved[]>([]);
@@ -307,15 +317,17 @@ function SendForm({
 
   const recipient = checkAddress(to.trim());
   const toError = recipientError(to.trim(), account.address);
-  const sources = everything ? held : [asset];
+  const sources = everything ? held.filter((a) => !waitsFor(a)) : [asset];
   const selling = path !== "/send" && sources.some((a) => a.kind === "stock");
   const raw = selling || everything ? amountValue(amount).value : typedRaw(amount, asset);
-  const max = everything ? maxFromAll(held) : selling ? maxFrom(asset) : maxSendable(asset.raw);
+  const max = everything ? maxFromAll(sources) : selling ? maxFrom(asset) : maxSendable(asset.raw);
   const available = selling || everything ? formatUsd(max) : shown(asset, max);
   const afterHours = selling && market?.state !== "open";
   const target = path === "/sell" ? account.address : recipient.ok && !toError ? recipient.address : undefined;
   const over = raw > max;
-  const ready = !!target && raw > 0n && !over && (!afterHours || consent);
+  /** Why nothing can be sold for this now. A stock sent as it is never waits. */
+  const waits = path === "/send" || (everything && sources.length) ? null : waitsFor(asset);
+  const ready = !!target && raw > 0n && !over && !waits && (!afterHours || consent);
   const person = people.find((p) => p.address === target);
 
   /** What stays, near enough to decide by. The sheet that follows works it out from the exact instruction. */
@@ -472,7 +484,8 @@ function SendForm({
           <p className="hint muted">{hint}</p>
         </div>
       )}
-      {afterHours ? (
+      {waits ? <ErrorNote text={waits} /> : null}
+      {afterHours && !waits ? (
         <AfterHoursConsent
           checked={consent}
           onChange={setConsent}

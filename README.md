@@ -13,13 +13,20 @@ You hold stock. The person you pay gets exact dollars. Pouch sells just enough s
 - **Sell:** turns stock into your own cash.
 - **Swap:** turns one stock into another in one signed step, with one fee.
 - **Activity:** money in and out, read from X Layer itself, with a receipt for each payment.
+- **Charts:** how the market moved what you hold, and each stock's price, worked out on the device from X Layer's own past blocks.
+- **Bring your stocks:** connect OKX Wallet once, tick what to move, and confirm each move there. Pouch then lets go of it.
+- **Hidden amounts:** one tap puts your balance away on every screen.
 - **Buy:** turns cash into stock.
 - **Request:** a link or QR code, signed by the account it pays. The payer's app checks the signature on their device, so nobody can change who gets paid. Someone without Pouch can pay from any wallet.
+- **Business payments:** checkouts tied to a profile the business signed, taken in person or on a website, with API keys, signed webhooks and [an SDK](packages/sdk/README.md). The guide is at [usepouch.xyz/developers](https://usepouch.xyz/developers).
+- **Notices:** money in and out, and security warnings, on the device and in a list in the app.
 - **Recovery:** a saved code replaces a lost key after 3 days. The owner is warned, and can stop it.
 - **Price protection:** you sign the most stock a sale may take. The app refuses to sell when the pool is more than 2% from the issuer's price, or Chainlink's.
-- **Honest limits:** $250 a payment while Pouch is new, and no stock trading in countries where xStocks aren't offered.
+- **Honest limits:** $250 a payment while Pouch is new. No stock trading in countries where xStocks aren't offered, on weekends or US market holidays, or whenever the issuer gives no price. Paying from dollars, and sending a stock as it is, still work then.
 
-Not built yet: notifications, names, contacts, and developer tools. These need the database in the plan.
+What needs the relayer (payments, requests, notices and business payments) is built and tested, and waits for it to go online.
+
+Not built yet: names, weekend trading, and bringing stocks in from wallets other than OKX Wallet. [docs/plan.md](docs/plan.md) has the full list.
 
 ## How post-quantum signing is used
 
@@ -45,9 +52,13 @@ A relayer submits signed payments and pays the network fee. It uses an ordinary 
 |---|---|
 | `contracts/` | `QuantumAccount`, its factory and the precompile wrapper (Foundry) |
 | `packages/shared` | Addresses, unit maths, keys and message formats |
-| `apps/api` | The relayer (Cloudflare Worker) |
-| `apps/web` | The wallet (Next.js static export) |
+| `packages/sdk` | What a business installs on its server |
+| `apps/api` | The relayer and API (Cloudflare Worker, Durable Objects and D1) |
+| `apps/web` | The wallet and the website (Next.js static export) |
 | `tests/live` | Checks real signatures and sales against X Layer mainnet's state, without sending a transaction |
+| `scripts/` | Checks of the deployed contract, real usage and prices; key making; lint rules |
+| `docs/` | The product, technical and build plans, the brand, and the owner's setup steps |
+| `vendor/xlayer-sdk` | OKX's post-quantum library (git submodule) |
 
 ## Run the checks
 
@@ -86,12 +97,21 @@ cd contracts
 forge script script/Deploy.s.sol --rpc-url xlayer --account <keystore name> --broadcast
 ```
 
-**3. Relayer** (Cloudflare Worker at `api.usepouch.xyz`). Set `FEE_TO` in `apps/api/wrangler.toml` first. The key belongs to a separate wallet that only pays network fees.
+**3. Relayer** (Cloudflare Worker at `api.usepouch.xyz`). The key belongs to a separate wallet that only pays network fees. Set these first:
+
+| Setting | Where | What |
+|---|---|---|
+| `FEE_TO` | `apps/api/wrangler.toml` | The wallet that receives the 0.5% fee |
+| `FEE_TO_ADDRESS` | `packages/shared/src/addresses.ts` | The same address, built into the app, which signs nothing until it is set |
+| `INDEX_FROM` | `apps/api/wrangler.toml` | The block the contract was deployed in |
+| `VAPID_PUBLIC_KEY` | `apps/api/wrangler.toml` | Printed by `scripts/keys/vapid-keys.mjs`; needed only for notices |
 
 ```sh
 npm run deploy:api
 cd apps/api && npx wrangler secret put RELAYER_PRIVATE_KEY
 ```
+
+`VAPID_PRIVATE_KEY` (notices) and `WEBHOOK_SECRET` (business webhooks) are secrets too: [docs/setup-plan.md](docs/setup-plan.md), Phase 5. Payments work without them. Last, set the repository variable `API_LIVE` to `1`, which starts the hourly health check.
 
 ## What was reused
 

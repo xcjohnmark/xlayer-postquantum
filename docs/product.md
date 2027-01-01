@@ -13,7 +13,7 @@
 | L2 | **One operator** for now: the owner runs Pouch alone. The fee wallet and the relayer wallet are the owner's (technical.md §9.7). |
 | L3 | **Pouch fee: 0.5% on every outgoing transaction** (pay, send, buy, sell, swap), paid by the sender on top of the amount. Receiving is free. |
 | L4 | **People in countries where xStocks aren't offered are blocked by IP** (the US first of all), together with a country confirmation at onboarding. |
-| L5 | **Two ways in from day one:** create a quantum-safe account and add money to it, or bring the stocks you already hold: connect OKX Wallet once and tick what to move, or send them from any wallet. Pouch never asks for another wallet's recovery phrase. |
+| L5 | **Two ways in from day one:** create a quantum-safe account and add money to it, or bring the stocks you already hold: connect the wallet they are in once and tick what to move, or send them to your Pouch address (§3.3). Pouch never asks for another wallet's recovery phrase. |
 | L6 | **Website `usepouch.xyz`**, registered at Pxxl (pxxl.app). |
 | L7 | The owner creates the hosting account and the two wallets Pouch needs: one that receives fees, one that delivers payments and holds a little OKB. |
 | L8 | **Pouch pays the network fee.** A quantum-safe account can't send its own transaction, so Pouch's relayer delivers it and pays the OKB, out of the 0.5%. |
@@ -62,7 +62,7 @@ A person holds xStocks (for example AAPLx or NVDAx on X Layer) in an account onl
 - **send and pay** anyone or any business from cash or from any stock they hold. **The recipient gets what they want** (cash by default, or a stock they chose), and Pouch converts in between, so neither side has to agree on anything;
 - **swap** one stock for another, or **sell** a stock for cash, in one step;
 
-and they can do all of this **at any hour, including nights, weekends and US market holidays**.
+and they can do all of this **at any hour, including nights, weekends and US market holidays**. *(The goal. For now, stocks can't be traded on weekends and US market holidays; paying from dollars and sending a stock as it is always work. See technical.md §11.6.)*
 
 People keep savings in Pouch for years. So the account that holds them is **quantum-safe from the first day**: only post-quantum signatures, checked by X Layer itself, can move money out (§1.9).
 
@@ -211,7 +211,7 @@ Three rules make this work:
 | **Receive** | "Show my address so someone can send me stock or cash." | Anyone transfers an xStock or dollars to the user's address. Nothing to sign for the receiver. |
 | **Request** | "Ask someone to pay me a set amount." | A payment link or QR code with the amount, a note and what I want to receive (my default, or a choice for this request). The payer's transaction converts if needed. |
 | **Add money** | "Move money in from an exchange or another wallet." | The user sends dollars or xStocks on X Layer to their Pouch address from outside. |
-| **Bring your stocks** | "Use the stocks I already hold." | Send them from the wallet they are in to the Pouch address. From then on they are protected by the quantum-safe account. |
+| **Bring your stocks** | "Use the stocks I already hold." | Connect the wallet they are in once, tick the stocks and confirm there; or send them to the Pouch address. From then on they are protected by the quantum-safe account. |
 
 **Converting**
 
@@ -304,9 +304,14 @@ Every scenario below is **started and confirmed by the person themselves** in th
 
 **Situation.** Wei already holds AAPLx and METAx in another wallet on X Layer.
 
-**Flow.** Wei creates a Pouch account. Asked "Where are your stocks?", he picks **In OKX Wallet**, connects it once, ticks AAPL and META and confirms each move in OKX Wallet. Each turns lime as it lands, whether it arrives plain or wrapped, and OKX Wallet is disconnected. From any other wallet or an exchange he **sends** them to his Pouch address instead.
+**Flow.** Wei creates a Pouch account. Asked "Where are your stocks?", he picks **In OKX Wallet**, connects it once, ticks AAPL and META and confirms each move in OKX Wallet. Each turns lime as it lands, whether it arrives plain or wrapped, and OKX Wallet is disconnected.
 
-Pouch never spends from the other wallet, because then an ordinary key would still control the savings: moving them is what makes them quantum-safe.
+- **The stocks move; the wallet isn't imported.** Pouch never spends from the old wallet, because then an ordinary key would still control the savings. Moving them is what makes them quantum-safe.
+- **Which wallets:** OKX Wallet, on a computer and on a phone. Next, on a computer, any wallet with a browser extension (plan 9.5.7). Everywhere else, and for anyone who prefers it, the address and QR code.
+- **Stocks on an exchange** (the OKX exchange included) can't be connected: the person withdraws them to their Pouch address.
+- **Cost:** no Pouch fee. The other wallet pays X Layer's network fee, so it needs a little OKB; Pouch says so before asking for anything.
+- **Confirmations:** one for each stock.
+- **Privacy:** anyone can see on X Layer that the stocks went from one address to the other. Pouch says so before the move.
 
 ### 3.4 Paying a business online
 
@@ -800,7 +805,8 @@ Home (portfolio chart, Spendable now, holdings) ─┬─ Pay (scan / link / add
 - For those payments the page shows the address, the exact amount and the network warning. A plain transfer can't carry the request's ID, so the page explains that the recipient will see it as money received, not as "request paid".
 
 **Add money**
-- Explains the way in: send dollars or stocks **on X Layer** from an exchange or another wallet (shows address, QR and the network warning). Incoming funds appear automatically.
+- **Bring stocks from a wallet:** connect it once, tick what to move, confirm there (§3.3).
+- Explains the other way in: send dollars or stocks **on X Layer** from an exchange or another wallet (shows address, QR and the network warning). Incoming funds appear automatically.
 
 **Buy / Sell / Swap**
 - **Buy:** from Cash, choose a stock from the **stock list** (search by name or ticker; shows its logo, price and move over the past 24 hours; only stocks with a price feed can be bought) and an amount → preview (shares received at least, price vs reference, fee, cash after) → confirm. If the stock has a pending corporate action, the preview warns first.
@@ -949,7 +955,7 @@ WCAG AA contrast and touch targets; screen-reader labels for amounts ("zero poin
 | Receive | Your address and QR code for stocks and cash, with incoming funds detected automatically |
 | Get paid your way | Choose once whether you receive cash (default) or a stock; every Pouch payment to your address follows it |
 | Request | Payment links and QR codes for a set amount; your receive setting by default, changeable per request |
-| Add money | Transfer dollars or stocks in from an exchange or another wallet on X Layer |
+| Add money | Connect a wallet once to bring its stocks in, or transfer dollars or stocks from an exchange or another wallet on X Layer |
 | Buy and Sell | Cash → stock and stock → cash, with price checks |
 | Swap | Stock → stock in one step |
 | Send | To any address, from cash and/or any stocks; the recipient receives what they chose (cash for unknown addresses) |
@@ -1122,6 +1128,8 @@ Converting stock is usually a sale for tax purposes. Receipts show the shares so
 Tokenized stocks trade around the clock, but the reference price follows US sessions and stops being a fair guide when the market closes. Emergencies, weekends and holidays are exactly when people most need to pay. Pouch keeps stocks spendable at every hour **without exposing users to unfair prices**, and without requiring users to keep cash on the side.
 
 ### 8.2 What works in each market state
+
+> **Today:** every conversion in the CLOSED column is switched off until prices have been watched over a weekend (technical.md §11.6, T1). The rest of this section describes the finished product.
 
 | Action | LIVE | CLOSED (nights not covered, weekends, holidays) | PAUSED | UNPRICED |
 |---|---|---|---|---|

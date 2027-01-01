@@ -15,15 +15,15 @@ import {
 } from "@app/shared";
 import { encodeErrorResult } from "viem";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Env } from "../src/env";
 import worker, { RequestBox, Sender } from "../src/index";
 import { memory } from "./memory";
 import { answerChecks } from "./multicall";
+import { type Setup, serve, whole } from "./server";
 
 const TOO_MUCH_STOCK = encodeErrorResult({ abi: quantumAccountAbi, errorName: "TooMuchStock", args: [2n, 1n] });
 const CODE = accountCode(IMPLEMENTATION_ADDRESS);
 const FEE_TO = "0x0000000000000000000000000000000000fee501";
-const env: Env = {
+const env: Setup = {
   APP_ORIGIN: "https://app.example",
   RPC_URL: "https://rpc.example",
   FEE_TO,
@@ -58,7 +58,7 @@ const body = (over: Partial<RelayPayment["payment"]> = {}): RelayPayment => ({
 });
 const post = async (payload: string, e: typeof env & { LIMITER?: object } = env, route = "pay") => {
   const request = new Request(`https://api.example/v1/relay/${route}`, { method: "POST", body: payload });
-  const res = await worker.fetch(request, e as never);
+  const res = await serve(request, e as never);
   return {
     status: res.status,
     body: (await res.json()) as { txHash?: string; error?: { code: string; message: string } },
@@ -202,7 +202,7 @@ describe("relayer", () => {
 
   it("passes on the issuer's price exactly, cut to 8 decimals, for listed stocks only", async () => {
     const get = async (t: string) =>
-      (await worker.fetch(new Request(`https://api.example/v1/relay/price/${t}`), env as never)).json();
+      (await serve(new Request(`https://api.example/v1/relay/price/${t}`), env as never)).json();
     vi.stubGlobal("fetch", async () => new Response('{"quote":340.123456789}'));
     expect(await get("AAPLx")).toEqual({ shareE8: "34012345678" });
     expect(await get("../x")).toMatchObject({ error: { code: "NOT_FOUND" } });
@@ -265,7 +265,7 @@ describe("relayer", () => {
     const from = async (country: string, route: string, payload: string) => {
       const headers = { "cf-ipcountry": country };
       const request = new Request(`https://api.example/v1/relay/${route}`, { method: "POST", body: payload, headers });
-      const res = await worker.fetch(request, env);
+      const res = await serve(request, env);
       return ((await res.json()) as { error?: { code: string } }).error?.code;
     };
     for (const country of ["US", "PR", "GB", "CA", "AU", "KP"]) {
@@ -282,7 +282,7 @@ describe("relayer", () => {
     const block = (age: number) => ({ number: "0x64", timestamp: `0x${(now - age).toString(16)}`, transactions: [] });
     const ask = async (balance: string, age = 0, code = CODE) => {
       node({ eth_getBalance: balance, eth_getBlockByNumber: block(age), eth_getCode: code });
-      const res = await worker.fetch(new Request("https://api.example/v1/health"), env);
+      const res = await serve(new Request("https://api.example/v1/health"), env);
       return { status: res.status, ...((await res.json()) as object) };
     };
     const on = { relayer: "enough", xlayer: "running", contract: "live" };
@@ -329,15 +329,83 @@ describe("relayer", () => {
     expect(asked).not.toContain("eth_sendRawTransaction");
   });
 
-  it("isn't open until a fee address is set, and limits callers", async () => {
+  it("isn't open until it has a fee address and a key, and limits callers", async () => {
     node({});
+    expect((await post(toWire(body()), { ...env, RELAYER_PRIVATE_KEY: "" })).status).toBe(503);
     expect((await post(toWire(body()), { ...env, FEE_TO: "" })).status).toBe(503);
     const LIMITER = { limit: async () => ({ success: false }) };
     expect((await post(toWire(body()), { ...env, LIMITER })).status).toBe(429);
   });
 
+  it("answers what is light at the front, and hands over only what may pass", async () => {
+    node({});
+    const all = whole(env);
+    const handed: string[] = [];
+    const desk = (r: Request) => {
+      handed.push(new URL(r.url).pathname);
+      return all.DESK.get("" as never).fetch(r);
+    };
+    const front = { ...all, DESK: { idFromName: () => "", get: () => ({ fetch: desk }) } };
+    const ask = async (path: string, init?: RequestInit, e = front) =>
+      (await worker.fetch(new Request(`https://api.example${path}`, init), e)).status;
+    const payment = { method: "POST", body: "{}" };
+    expect(await ask("/v1/relay")).toBe(200);
+    expect(await ask("/v1/push")).toBe(200);
+    expect(await ask("/wp-login.php")).toBe(404);
+    expect(await ask("/v1/relay/pay", { method: "OPTIONS" })).toBe(204);
+    expect(await ask("/v1/relay/sell", { ...payment, headers: { "cf-ipcountry": "US" } })).toBe(451);
+    const LIMITER = { limit: async () => ({ success: false }) };
+    expect(await ask("/v1/relay/pay", payment, { ...front, LIMITER })).toBe(429);
+    expect(handed).toEqual([]);
+    expect(await ask("/v1/relay/pay", payment)).toBe(400);
+    expect(await ask("/v1/nothing")).toBe(404);
+    expect(handed).toEqual(["/v1/relay/pay", "/v1/nothing"]);
+  });
+
+  it("does the timed work in its own object, and fails out loud", async () => {
+    const all = whole(env);
+    const crons: string[] = [];
+    const clock = async (r: Request) => {
+      crons.push(await r.text());
+      return new Response(null, { status: 204 });
+    };
+    await worker.scheduled(
+      { cron: "* * * * *" },
+      { ...all, CLOCK: { idFromName: () => "", get: () => ({ fetch: clock }) } },
+    );
+    expect(crons).toEqual(["* * * * *"]);
+    await expect(worker.scheduled({ cron: "10 0 * * *" }, all)).rejects.toThrow("no database");
+  });
+
+  it("tries a payment before sending it without needing the relayer's key", async () => {
+    const tried: object[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+      const { id, method, params } = JSON.parse(init.body) as Asked;
+      const checks = method === "eth_call" && params[0].to.toLowerCase() === MULTICALL3;
+      if (method === "eth_call" && !checks) tried.push(params[0]);
+      const result = checks ? answerChecks(params[0].data, {}) : method === "eth_getCode" ? CODE : "0x";
+      return Response.json({ jsonrpc: "2.0", id, result: method === "eth_estimateGas" ? "0x186a0" : result });
+    });
+    const sent: { to: string; data: string; gas: string }[] = [];
+    const SENDER = {
+      idFromName: () => "",
+      get: () => ({
+        fetch: async (r: Request) => {
+          sent.push((await r.json()) as (typeof sent)[number]);
+          return Response.json({ txHash: `0x${"ab".repeat(32)}` });
+        },
+      }),
+    };
+    const { status } = await post(toWire(body()), { ...env, RELAYER_PRIVATE_KEY: "only the sender reads it", SENDER });
+    expect(status).toBe(200);
+    expect(tried).toHaveLength(1);
+    expect(tried[0]).not.toHaveProperty("from");
+    // What was tried is exactly what is sent, with a fifth more gas than it needed.
+    expect(sent).toEqual([{ ...tried[0], gas: "120000" }]);
+  });
+
   it("answers browsers from the wallet's origin only", async () => {
-    const res = await worker.fetch(new Request("https://api.example/v1/relay"), env as never);
+    const res = await serve(new Request("https://api.example/v1/relay"), env as never);
     expect(res.headers.get("access-control-allow-origin")).toBe("https://app.example");
     expect(await res.json()).toEqual({ ok: true, feeTo: FEE_TO });
   });

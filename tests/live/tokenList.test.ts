@@ -3,7 +3,7 @@ import { CASH, STOCKS, valueUsdcRaw, WAD } from "@app/shared";
 import { createPublicClient, erc20Abi, http, parseAbi } from "viem";
 import { xLayer } from "viem/chains";
 import { describe, expect, it } from "vitest";
-import { issuerPriceE8 } from "./issuer";
+import { issuerShareE8 } from "./issuer";
 
 const client = createPublicClient({ chain: xLayer, transport: http(process.env.XLAYER_RPC_URL, { batch: true }) });
 const wrapperAbi = parseAbi([
@@ -55,9 +55,9 @@ describe("the token list on X Layer mainnet", () => {
     expect(decimals).toBe(8);
     // The feed prices one wrapped token; the issuer prices one share (R5). They must agree within 5%.
     const got = valueUsdcRaw(WAD, round[1]);
-    const issuer = await issuerPriceE8(ticker);
-    if (issuer === null) return;
-    const expected = valueUsdcRaw(rate, issuer);
+    const share = await issuerShareE8(ticker);
+    if (share === null) return;
+    const expected = valueUsdcRaw(rate, share);
     const gap = got > expected ? got - expected : expected - got;
     expect(gap * 20n, `${ticker}: feed ${got}, issuer ${expected}`).toBeLessThan(expected);
   });

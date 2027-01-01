@@ -491,6 +491,7 @@ Screens on the website are the product's own components on sample money, and say
 | 2027-01-01 | **Stocks is a bar chart**, Phosphor `chart-bar`, outlined at rest and solid on its own tab | Your request. Three solid bars read at a glance, where the thin line chart did not | §7.1 |
 | 2027-01-01 | **Amounts can be hidden**, everywhere at once. What you own and what has moved is hidden; what you are typing, asking for or signing never is | Your request, from Plasma One. Paying happens in public, so a balance has to stay private there too, and nobody should ever sign an amount they can't see | §5.4, product §5.3 |
 | 2026-12-31 | App icon and favicon are the flat white pouch on black. The lit pouch and the sky icons are retired | No gradients | §3 |
+| 2027-01-01 | **People can connect a wallet once, to bring their stocks in.** On a computer, any browser-extension wallet; on a phone, OKX Wallet first; the address and QR code for the rest. It moves the stocks and never imports the wallet. *Built for OKX Wallet; other extension wallets are plan 9.5.7* | You: copying an address by hand is worse for someone who already holds stocks. Rules in technical.md §10.12 | §10 |
 
 ---
 

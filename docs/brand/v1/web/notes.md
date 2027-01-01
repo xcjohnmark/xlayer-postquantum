@@ -106,6 +106,7 @@ Talking points sit in cards.
   - **Weekend:** prices from Friday's close, with consent.
 
   The card for the current market state is fully lit; the others are dimmed until hovered.
+- **On the live page for now:** the last card covers weeknights and weekends together, and says stocks on weeknights, dollars at weekends. Stocks can't be traded on weekends and US market holidays yet (technical §11.6), and the page says only what the app can do.
 - **Hover (desktop):** the sky's colour layers drift 8–12px and brighten slightly over 300ms (`ease-standard`), and the card's edge brightens. No tilt or scale.
 - **Touch:** the same drift plays once when the card scrolls into view.
 
@@ -117,7 +118,7 @@ Talking points sit in cards.
   - Send to @kofi;
   - Swap TSLA for MSFT.
 - **Decision, 30 December 2026:** the third path was "Pay in one stock while they receive another". The wallet can't do that yet, and the simulator shows only what the app can do. It returns when the app has it.
-- **Market switch:** outside the frame you can switch the market (Open / After hours / Weekend), and the sky and the after-hours consent change to match.
+- **Market switch:** outside the frame you can switch the market (Open / After hours / Overnight), and the sky and the after-hours consent change to match. "Weekend" returns when the app can trade then.
 - **Screens:** the same ones as the app (§10), so every rule stays true. The preview ends in "You keep", after-hours needs consent, and "Confirmed" only appears at the end. "You keep" and the consent box stay in view while the rest of the screen scrolls.
 - **Simulated pieces:** a pretend passkey step and quotes made up locally. It makes no network calls and holds no wallet or funds.
 
@@ -184,7 +185,7 @@ Gates are named; there are no dates.
 
 **W2 · Try it simulator** (gate: Stage 10 Pay and Send screens; Stage 11 after-hours consent)
 - W2.1 The rules are a pure state machine (`components/site/simulation.ts`) that calls the app's own quotes (`lib/sale.ts`, `lib/convert.ts`) and builds the app's own order. The confirm sheet's lines come from that order, as in the app. The screens are drawn with the app's components.
-- W2.2 Three task buttons, a market switch (Open / After hours / Weekend), Reset, and the label "Simulator · sample money, nothing real moves".
+- W2.2 Three task buttons, a market switch (Open / After hours / Overnight for now), Reset, and the label "Simulator · sample money, nothing real moves".
 - W2.3 Tests:
   - the simulator makes no fetch, XHR, WebSocket or storage writes;
   - its quotes match `packages/shared` for the same inputs;

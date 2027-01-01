@@ -105,7 +105,7 @@ export default function Page() {
                 </div>
                 <div>
                   <dt>24/7</dt>
-                  <dd>weekends and holidays too</dd>
+                  <dd>from your dollars on weekends and holidays</dd>
                 </div>
               </dl>
             </div>
@@ -125,7 +125,8 @@ export default function Page() {
             <div className="week-head">
               <h2 className="d2">Wall Street opens 32.5 hours a week. Pouch opens 168.</h2>
               <p className="say">
-                Pay at midnight or on a Sunday. When the market is closed, you see the price gap before you agree to it.
+                On weeknights you agree to after-hours pricing first. On weekends and US market holidays, you pay from
+                your dollars.
               </p>
             </div>
             <Week />

@@ -2,11 +2,11 @@ import type { Address } from "@app/shared";
 import { sha256, toHex } from "viem";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { Database, Env } from "../src/env";
-import worker from "../src/index";
 import type { Run } from "../src/indexer";
 import { sendNotices } from "../src/notices";
 import { b64uDecode, b64uEncode, encryptPayload, isPushEndpoint, vapidAuthorization } from "../src/webpush";
 import { emptyTables, localDatabase } from "./db";
+import { serve } from "./server";
 
 // RFC 8291, Appendix A.
 const RFC = {
@@ -67,7 +67,7 @@ async function post(path: string, body: unknown, as?: Address) {
       .run();
   }
   const headers = { cookie: as ? `__Host-pouch=${token(as)}` : "" };
-  const r = await worker.fetch(
+  const r = await serve(
     new Request(`https://api.example${path}`, { method: "POST", headers, body: JSON.stringify(body) }),
     env,
   );
@@ -199,7 +199,7 @@ it("keeps ten devices at most for one account", async () => {
 });
 
 it("offers nothing until the server has its key", async () => {
-  const ask = async (e: Env) => (await worker.fetch(new Request("https://api.example/v1/push"), e)).json();
+  const ask = async (e: Env) => (await serve(new Request("https://api.example/v1/push"), e)).json();
   expect(await ask(env)).toEqual({ publicKey: env.VAPID_PUBLIC_KEY });
   expect(await ask({ ...env, VAPID_PRIVATE_KEY: "" })).toEqual({ publicKey: null });
 });

@@ -40,6 +40,15 @@ name = "SELLERS"
 namespace_id = "1002"
 simple = { limit = 300, period = 60 }
 
+# These two do the work that can take more than the 10 ms of computing a free request gets (src/index.ts).
+[[durable_objects.bindings]]
+name = "DESK"
+class_name = "Desk"
+
+[[durable_objects.bindings]]
+name = "CLOCK"
+class_name = "Clock"
+
 # One object sends every transaction, so two payments that arrive together can't collide (src/sender.ts).
 [[durable_objects.bindings]]
 name = "SENDER"
@@ -52,4 +61,4 @@ class_name = "RequestBox"
 
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["Sender", "RequestBox"]
+new_sqlite_classes = ["Sender", "RequestBox", "Desk", "Clock"]
