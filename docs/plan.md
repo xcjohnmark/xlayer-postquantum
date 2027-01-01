@@ -190,6 +190,7 @@ The first release is the hackathon's: a small, honest version of Pouch live on m
 | C1 | **Built.** Request money, the pay link and scanning | 12.0, 3.3.3, 3.4.2, 12.1, 12.3, 12.5 |
 | C2 | **Built.** Add money: how to send dollars and stocks from OKX Wallet or an exchange | 9.5.2, H.2.2 |
 | C3 | **Built.** An honest explanation of "quantum-safe" in the app | 9.2.4 |
+| C4 | Connect a wallet once to bring stocks in, on a computer first. Starts after A: nothing can arrive before the contract is live | 9.5.4 |
 
 **D. Submit** (before 6 January 2027, 23:59 UTC): invite real people (H.3.1), publish the real numbers (H.3.2), record the video (H.4.1), finish the README (H.4.2), send the form (H.4.3).
 
@@ -875,6 +876,8 @@ Step by step in setup-plan Phases 0–2.
 - [x] 9.5.1 Receive: address, QR code, copy, and the "X Layer only" warning.
 - [x] 9.5.2 Add money: how to send xStocks and dollars from OKX Wallet, an exchange or another wallet, step by step. *`/add-money`.*
 - [ ] 9.5.3 "Money arrived" when a balance grows while the app is open.
+- [ ] 9.5.4 **Bring stocks from another wallet** (product §3.3, technical §10.12): connect once, tick, confirm there, disconnect. On a computer, any browser-extension wallet.
+- [ ] 9.5.5 The same on a phone with OKX Wallet, after a security review of the hand-off between the two browsers.
 
 ### Phase 9.6 Holding screens
 
@@ -895,6 +898,9 @@ Step by step in setup-plan Phases 0–2.
 | TC9.8 | 5 plain AAPLx and 3 wrapped | One row, 8.01 shares |
 | TC9.9 | An unknown token in the account | Not on Home, never priced |
 | TC9.10 | A visitor from the US | A clear "not available" screen |
+| TC9.11 | Connect a wallet holding plain AAPLx, wrapped TSLAx and an unknown token | The two stocks listed, the unknown token not; both arrive at the Pouch address shown |
+| TC9.12 | Every request made to the connected wallet | Its address, the network and plain transfers to the person's own account; never an approval, a permit or a message |
+| TC9.13 | The wallet has no OKB; is on another network; the person refuses the second of two transfers | Said before any confirmation; asked to switch; the first has arrived and the second hasn't moved |
 
 ### Exit gate
 
@@ -1381,3 +1387,4 @@ How Pouch answers each one:
 | 2026-12-30 | 11.1 | Buy: exact dollars into any listed stock, from any of the three dollars. Two purchases made in the app on a local copy of X Layer |
 | 2026-12-30 | 2.2 | Finished tasks ticked against evidence, and the path to the first release reordered: live first, then safe for others, then requests |
 | 2026-12-31 | 7.5, 15 | Business payments built: signed profiles, checkouts whose link is their fingerprint, API keys, webhooks, the SDK and its guide. The demo shop is dropped, and "shop" became "business" everywhere |
+| 2027-01-01 | 9.5.4, 9.5.5 | Decided by the owner: people can connect a wallet once to bring their stocks in. Before, the specs said Pouch never connects one. Not built yet |

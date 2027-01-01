@@ -73,7 +73,7 @@ These were decided by Pouch's owner and override anything older in either docume
 | L2 | **One operator**: the owner runs Pouch alone for now | The contracts have no admin, so there is no admin key to protect. Two wallets matter: the fee wallet and the relayer wallet (§9.7) | §9.7, §16.3 |
 | L3 | **Pouch fee: 0.5% on every outgoing transaction**: pay, send, buy, sell and swap. Receiving is free | `feeBps = 50`. Added on top for the payer, so the recipient always receives the exact amount. Taken in dollars when dollars are paid out, and in the stock itself when a stock is delivered without passing through a sale | §6.2, §9.5 |
 | L4 | **Countries where xStocks aren't offered are blocked by IP** (the US first of all), together with the self-attestation at onboarding | Geo-IP check on onboarding and every quote; `REGION_NOT_SUPPORTED`. VPNs can bypass IP checks, which is why the attestation stays | §12.5 |
-| L5 | **Two ways in from day one**: create a quantum-safe account and add money, or bring stocks by sending them from the wallet they are in | No connecting of an ordinary wallet: its ordinary key would stay in control of the money. **Pouch never asks for or imports another wallet's recovery phrase or private key** | §10.1, §10.2 |
+| L5 | **Two ways in from day one**: create a quantum-safe account and add money, or bring stocks by connecting the wallet they are in once, or by sending them | An ordinary wallet is connected only to **move** stocks out of it. It never becomes a way to sign for, or spend from, a Pouch account. **Pouch never asks for or imports another wallet's recovery phrase or private key** | §10.1, §10.2, §10.12 |
 | L6 | **Domain `usepouch.xyz`**, registered at Pxxl (pxxl.app). Hosting is on Cloudflare (L9) | App at `usepouch.xyz`, API at `api.usepouch.xyz`, pay links at `usepouch.xyz/pay/…`. **Passkeys are bound to this domain, so it must not change** | §10.11, §18.2 |
 | L7 | The owner creates the hosting account and the two wallets | The relayer's key is entered by the owner as a Worker secret; nobody else sees it | §3.4, §9.7 |
 | L8 | **Pouch pays the network fee** | A post-quantum key can't send an X Layer transaction by itself, so the relayer delivers every payment and pays OKB, out of the 0.5% | §4.4, §10.6 |
@@ -908,7 +908,7 @@ Token errors (paused, blocked, not enough balance) come through unchanged; the w
 
 ### 10.1 One kind of account
 
-Every Pouch user has a `QuantumAccount`. Pouch doesn't connect other wallets: an ordinary wallet's key could still move the money, which would defeat the purpose. People bring what they hold in another wallet by **sending** it to their Pouch address.
+Every Pouch user has a `QuantumAccount`, and nothing else can hold or spend their money in Pouch: an ordinary wallet's key could still move the money, which would defeat the purpose. What people hold in another wallet is **moved** to their Pouch address, by connecting that wallet once (§10.12) or by sending it.
 
 | Key | Scheme | Where it lives | What it can do |
 |---|---|---|---|
@@ -984,6 +984,22 @@ SLH-DSA signing is slow in a browser (about 8 seconds on a laptop), so the scree
 - A passkey, and the secret it gives, is bound to **Pouch's exact host**. Changing the domain would lock out every passkey user, so `usepouch.xyz` must stay. Accounts made on `localhost` or a preview address belong to that address only.
 - PRF needs a recent platform. ⚠ Support on current iPhones, Android phones and desktop browsers is tested on devices before launch (T4); where it is missing, the app offers a password.
 - Embedded browsers inside other apps have limited passkey support: open Pouch in the real browser.
+
+### 10.12 Bringing stocks from another wallet
+
+The person connects an ordinary wallet once, ticks stocks, and confirms in that wallet. Nothing in the account contract changes.
+
+1. **What Pouch asks the wallet for:** its address, X Layer as the network, and plain token transfers. Pouch MUST NOT ask it for an approval, a permit or a signed message, and MUST NOT spend from it in any other way.
+2. **Where the stocks go:** only to the person's own Pouch address, worked out on the device from the account's keys (§10.2). It MUST NOT come from a link or a server. Its start and end are shown before the wallet opens. Nothing is offered before the factory is live on mainnet.
+3. **What is listed:** the reviewed xStocks in both forms (`addresses.ts`), with balances read from X Layer by token address (R9) as integers (R1). Anything else in the wallet is ignored.
+4. **The network fee** is paid by that wallet in OKB. Pouch reads its OKB balance and estimates the fee first, and says what is missing before asking for a confirmation. Pouch takes no fee (L3).
+5. **Confirmations:** one for all the stocks if the wallet says it can group calls on chain 196 (EIP-5792), otherwise one transfer for each stock. Each transfer stands alone, so stopping halfway loses nothing. ⚠ Which wallets group calls on X Layer is tested before launch.
+6. **Arrived** means a successful receipt with the token's own `Transfer` event to the Pouch address. Until then the screen says it is waiting.
+7. **Afterwards** Pouch forgets the wallet: its address isn't stored and isn't sent to Pouch's server. The transfer itself is public on X Layer, and the screen says so beforehand.
+
+**On a computer** wallets are found through the browser's own announcement standard (EIP-6963), so any extension works. No wallet company's script or server is added, and the Content-Security-Policy (§16.2) doesn't change.
+
+**On a phone** OKX Wallet opens a Pouch page in its own browser, which can't reach the person's passkey or account. So rule 2 can't be met by working the address out there, and someone could send a victim a page that points at their own address. The page MUST make the person confirm that it belongs to the Pouch they have open (the design uses a short code) and that step gets its own security review before release. Until it does, phones use the address and QR code.
 
 ---
 
@@ -1365,6 +1381,7 @@ Unknown tokens are never fetched or notified (product §10.5).
 | Wrong or stale reference price | Two sources and the pool must agree; freshness, sequencer and continuity checks |
 | Look-alike tokens, address poisoning | Address-only list; hidden unknown tokens; look-alike address warnings (product §10.5) |
 | Phishing | Passkeys work only on Pouch's domain; the key signs only known messages (§10.9) |
+| A fake or altered "bring your stocks" page that sends them to someone else | The address is worked out on the device and shown; only plain transfers are ever asked for, and the other wallet shows each one; the phone hand-off is confirmed from the person's own Pouch (§10.12) |
 | Stolen device | The key is sealed; every payment needs the passkey or password |
 | Stolen recovery code | 3-day delay, notification, cancel and replace both keys |
 | Lost device and lost code | Not recoverable by anyone; said plainly at onboarding |

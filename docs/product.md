@@ -13,7 +13,7 @@
 | L2 | **One operator** for now: the owner runs Pouch alone. The fee wallet and the relayer wallet are the owner's (technical.md §9.7). |
 | L3 | **Pouch fee: 0.5% on every outgoing transaction** (pay, send, buy, sell, swap), paid by the sender on top of the amount. Receiving is free. |
 | L4 | **People in countries where xStocks aren't offered are blocked by IP** (the US first of all), together with a country confirmation at onboarding. |
-| L5 | **Two ways in from day one:** create a quantum-safe account and add money to it, or bring the stocks you already hold by sending them from the wallet they are in. Pouch never asks for another wallet's recovery phrase. |
+| L5 | **Two ways in from day one:** create a quantum-safe account and add money to it, or bring the stocks you already hold: connect the wallet they are in once and tick what to move, or send them to your Pouch address (§3.3). Pouch never asks for another wallet's recovery phrase. |
 | L6 | **Website `usepouch.xyz`**, registered at Pxxl (pxxl.app). |
 | L7 | The owner creates the hosting account and the two wallets Pouch needs: one that receives fees, one that delivers payments and holds a little OKB. |
 | L8 | **Pouch pays the network fee.** A quantum-safe account can't send its own transaction, so Pouch's relayer delivers it and pays the OKB, out of the 0.5%. |
@@ -211,7 +211,7 @@ Three rules make this work:
 | **Receive** | "Show my address so someone can send me stock or cash." | Anyone transfers an xStock or dollars to the user's address. Nothing to sign for the receiver. |
 | **Request** | "Ask someone to pay me a set amount." | A payment link or QR code with the amount, a note and what I want to receive (my default, or a choice for this request). The payer's transaction converts if needed. |
 | **Add money** | "Move money in from an exchange or another wallet." | The user sends dollars or xStocks on X Layer to their Pouch address from outside. |
-| **Bring your stocks** | "Use the stocks I already hold." | Send them from the wallet they are in to the Pouch address. From then on they are protected by the quantum-safe account. |
+| **Bring your stocks** | "Use the stocks I already hold." | Connect the wallet they are in once, tick the stocks and confirm there; or send them to the Pouch address. From then on they are protected by the quantum-safe account. |
 
 **Converting**
 
@@ -304,7 +304,14 @@ Every scenario below is **started and confirmed by the person themselves** in th
 
 **Situation.** Wei already holds AAPLx and METAx in another wallet on X Layer.
 
-**Flow.** Wei creates a Pouch account and **sends** the stocks to his Pouch address from the other wallet. They appear in Pouch with shares, value and liquidity tier, whether they arrive plain or wrapped. Pouch doesn't connect to the old wallet and spend from there, because then an ordinary key would still control the savings: moving them is what makes them quantum-safe.
+**Flow.** Wei creates a Pouch account and is asked where his stocks are. He **connects the other wallet once**, sees the xStocks it holds on X Layer, ticks the ones to move and confirms in that wallet. They arrive in Pouch with shares, value and liquidity tier, whether they were plain or wrapped, and the other wallet is disconnected.
+
+- **The stocks move; the wallet isn't imported.** Pouch never spends from the old wallet, because then an ordinary key would still control the savings. Moving them is what makes them quantum-safe.
+- **Which wallets:** on a computer, any wallet with a browser extension. On a phone, OKX Wallet first. Everywhere else, and for anyone who prefers it, the address and QR code.
+- **Stocks on an exchange** (the OKX exchange included) can't be connected: the person withdraws them to their Pouch address.
+- **Cost:** no Pouch fee. The other wallet pays X Layer's network fee, so it needs a little OKB; Pouch says so before asking for anything.
+- **Confirmations:** one for everything where the wallet can group transfers, otherwise one for each stock.
+- **Privacy:** anyone can see on X Layer that the stocks went from one address to the other. Pouch says so before the move.
 
 ### 3.4 Paying a business online
 
@@ -432,7 +439,7 @@ Nothing in the system can start a transaction. Offchain services only prepare qu
 - **The everyday key is never stored in the clear.** It is rebuilt for one signature at a time, either from the user's **passkey** (its PRF secret, so a synced passkey works on a new device) or by decrypting it with the user's **password**. Email or SMS login is not offered: whoever takes over the inbox or phone number would hold the wallet.
 - **The address comes first.** It is worked out from the two key hashes, so it can receive money straight away. The first payment creates the contract, in the same transaction.
 - **Network fees:** Pouch's relayer pays them in OKB (L8). The confirm screen shows the Pouch fee and nothing else to pay.
-- **Two ways in (L5):** "Create an account", or "Open my account" with a synced passkey. Stocks held elsewhere are brought in by sending them. Pouch never asks for, accepts or imports another wallet's recovery phrase or private key.
+- **Two ways in (L5):** "Create an account", or "Open my account" with a synced passkey. Stocks held elsewhere are moved in, by connecting that wallet once or by sending them (§3.3). Pouch never asks for, accepts or imports another wallet's recovery phrase or private key.
 - **Recovery:** the recovery code is shown once at the start and kept only by the user. It can replace a lost everyday key after a **3-day wait**, during which the everyday key can cancel it. So a stolen code alone doesn't take the money at once, and losing the only device doesn't lose it. The user confirms they saved the code before the account is shown as ready.
 - **What you see is what you sign:** the wallet builds every preview from the exact instruction it is about to sign (recipient, amounts, tokens, fee), never from text an app or the Pouch server supplies. If it doesn't match the request, the wallet refuses to sign.
 - **Signature firewall:** the quantum-safe key signs only Pouch's own typed instructions (pay, sell and pay, convert and pay, change keys, cancel a recovery) and the user's own requests, name and receive preference, each shown in plain words first. There are no token approvals, permits or open-ended signatures to phish.
@@ -733,7 +740,7 @@ Home (portfolio chart, Spendable now, holdings) ─┬─ Pay (scan / link / add
    Then **save the recovery code**: shown once, to download or write down. The person confirms they saved it before the account opens.
 2. Country confirmation, confirmation of being 18 or older, and plain-language disclosures: what a stock token is (a token that tracks a share, issued by Backed Assets (JE) Limited, not the share itself); that Pouch is not available to US persons or in the other excluded countries; that only customers verified by the issuer can redeem; and that selling may be taxable where you live.
 3. Optional: choose a **Pouch name** (e.g. `amara`), which other people can pay instead of pasting an address. The account signs the name, so Pouch's server can't point it at a different address.
-4. Get started: **Add money** (send dollars or stocks on X Layer to your address), then **Buy your first stock** or pay someone. Anything already sent to the address appears automatically.
+4. Get started: **Where are your stocks?** In a wallet (connect it once and pick, §3.3), on an exchange (withdraw to your address), or none yet: **Add money** (send dollars or stocks on X Layer to your address), then **Buy your first stock** or pay someone. Anything already sent to the address appears automatically.
 
 **Home**
 - **Total value** in USD and the user's local currency, with the **value change** for the selected range.
@@ -801,7 +808,8 @@ Home (portfolio chart, Spendable now, holdings) ─┬─ Pay (scan / link / add
 - For those payments the page shows the address, the exact amount and the network warning. A plain transfer can't carry the request's ID, so the page explains that the recipient will see it as money received, not as "request paid".
 
 **Add money**
-- Explains the way in: send dollars or stocks **on X Layer** from an exchange or another wallet (shows address, QR and the network warning). Incoming funds appear automatically.
+- **Bring stocks from a wallet:** connect it once, tick what to move, confirm there (§3.3).
+- Explains the other way in: send dollars or stocks **on X Layer** from an exchange or another wallet (shows address, QR and the network warning). Incoming funds appear automatically.
 
 **Buy / Sell / Swap**
 - **Buy:** from Cash, choose a stock from the **stock list** (search by name or ticker; shows price, today's change, a 1-day sparkline and the liquidity tier; only stocks with a price feed can be bought) and an amount → preview (shares received at least, price vs reference, fee, cash after) → confirm. If the stock has a pending corporate action, the preview warns first.
@@ -941,7 +949,7 @@ The charts are deliberately simple: one line, a few ranges, tap and hold to read
 | Receive | Your address and QR code for stocks and cash, with incoming funds detected automatically |
 | Get paid your way | Choose once whether you receive cash (default) or a stock; every Pouch payment to your address follows it |
 | Request | Payment links and QR codes for a set amount; your receive setting by default, changeable per request |
-| Add money | Transfer dollars or stocks in from an exchange or another wallet on X Layer |
+| Add money | Connect a wallet once to bring its stocks in, or transfer dollars or stocks from an exchange or another wallet on X Layer |
 | Buy and Sell | Cash → stock and stock → cash, with price checks |
 | Swap | Stock → stock in one step |
 | Send | To any address, from cash and/or any stocks; the recipient receives what they chose (cash for unknown addresses) |

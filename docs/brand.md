@@ -924,6 +924,7 @@ Regenerate colors with `node docs/brand/system/build/colors.mjs`, then `showcase
 | 2026-12-30 | Flow 5 saves a recovery code instead of a second passkey; flow 7 pays with dollars from any wallet instead of connecting one | An account accepts only its own two quantum-safe keys, so another wallet can't sign for it | §10 |
 | 2026-12-31 | **We say "business", never "shop".** Freelancers, cafés, websites and online stores all take payments the same way | You: "shop" is too specific | §2, §10 |
 | 2026-12-31 | **No demo shop, and nothing else pretend.** Businesses use a real Business screen, checkout page and SDK instead | You: everything must be live and working | §10 |
+| 2027-01-01 | **People can connect a wallet once, to bring their stocks in.** On a computer, any browser-extension wallet; on a phone, OKX Wallet first; the address and QR code for the rest. It moves the stocks and never imports the wallet | You: copying an address by hand is worse for someone who already holds stocks. Rules in technical.md §10.12 | §10 |
 
 ---
 
