@@ -731,7 +731,7 @@ Home (portfolio chart, Spendable now, holdings) ─┬─ Pay (scan / link / add
 
 **Bringing stocks from OKX Wallet**
 1. Three promises, before anything opens: you confirm every move in OKX Wallet; we never ask for a recovery phrase; it disconnects when your stocks arrive.
-2. **On a computer** with OKX Wallet's extension, the wallet answers on the same page. **On a phone**, Pouch shows a four-digit code and opens OKX Wallet, which opens a Pouch page. That page shows the full address the stocks will go to and asks for the code.
+2. **On a computer** with OKX Wallet's extension, the wallet answers on the same page. **On a phone**, Pouch shows a four-digit code and opens OKX Wallet, which opens a Pouch page. That page shows the full address the stocks will go to, asks whether it is yours, and asks for the code. It warns against a link or a code from anyone else. The code is for one account only: if the link changes, the page asks again.
 3. Pouch lists the xStocks found on X Layer, all ticked, and says that anyone can see transfers on X Layer.
 4. The person confirms each stock in OKX Wallet. It turns lime when X Layer confirms it arrived, never sooner. Stopping halfway is fine: what moved has moved, the rest stays.
 5. Clear answers when it can't go ahead: no OKX Wallet here; no stocks found on X Layer; not enough OKB for the network fee (how much is needed); the person said no.

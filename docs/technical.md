@@ -994,24 +994,28 @@ One page, `/bring`, connects OKX Wallet, moves the chosen xStocks to the person'
 | Step | Rule |
 |---|---|
 | Find the wallet | EIP-6963 announcement with `rdns` `com.okex.wallet`, or `window.okxwallet`. No other wallet is offered: the address covers those |
-| Which account | **On a computer**, the address comes from this browser's own account record. **On a phone**, OKX Wallet's browser has no account record, so the link carries it: `/bring#to=<address>&until=<unix seconds>`, in the fragment, which browsers never send to a server |
-| Check the link | 20 bytes with a valid checksum; not zero, a listed token, a pool or the factory (R12); not past its 15 minutes. Then the person types the four-digit code their own Pouch shows. It is made from the address and the expiry, so a different destination has a different code |
+| Which account | **On a computer**, the address comes from this browser's own account record. A computer never uses a link, and refuses one. **On a phone**, OKX Wallet's browser has no account record, so the link carries it: `/bring#to=<address>&until=<unix seconds>&n=<16 random bytes>`. If that browser does have an account, a link that names another one is refused |
+| Check the link | 20 bytes with a valid checksum; not zero, a listed token, a pool or the factory (R12); not past its 15 minutes. Then the person types the four-digit code their own Pouch shows. It is made from the address, the expiry and the random number. Without the random number, anyone who knew the address and the second it was tapped could work the code out, and pick an account of their own that has the same one |
+| One code, one destination | The stocks go to the destination the code was typed for, and nothing can change it while the page is open. If the link in the address bar changes, the page starts again and asks for the new code |
 | Contract live | Nothing is offered until the factory is live (§10.2) |
 | Network | `wallet_switchEthereumChain` to 196, or add it with Pouch's own RPC details. Checked again before every move |
 | What it lists | Only the reviewed list, by address (R9), plain and wrapped. Read by Pouch from X Layer, never from the wallet |
 | Fee | The fee for every move is worked out first and compared with the wallet's OKB. Too little: say how much is needed, move nothing |
-| Each move | Simulated from Pouch's own node first. Then one `transfer(person's Pouch address, amount)`, no value attached. Amounts are the whole balance in raw units (R1) |
+| Each move | Simulated from Pouch's own node first. Then one `transfer(person's Pouch address, amount)`, no value attached, naming chain 196 so a wallet that has moved to another network refuses it. Amounts are the whole balance in raw units (R1) |
 | Landed | Only a successful receipt, read by Pouch, whose `Transfer` event matches the token, the sender, the recipient and the amount (as R22). A hash from the wallet proves nothing |
 | The wallet changes account or network | Stop, and read everything again |
+| The person goes back or leaves | No further move is asked for. Going back also lets the wallet go |
 | Afterwards | `wallet_revokePermissions` where supported; otherwise say where to remove Pouch in OKX Wallet. Nothing about the wallet is stored, and nothing is sent to Pouch's server |
 
 **Kept apart from the keys.** `/bring` never imports the vault, the signing code or the session. A flaw in how it talks to a wallet can't reach the Pouch account's key. The build stops if the scripts of `/bring` or the public page hold any key code, and it first proves that the same check finds key code in Send.
 
 **On a phone** the link is `https://web3.okx.com/download?deeplink=<okx://wallet/dapp/url?dappUrl=…>`, which opens OKX Wallet, or its download page. ⚠ That the fragment survives on both iPhone and Android is checked on real devices (T13).
 
-**What the code does and doesn't stop.** Someone could send a link that names their own account. The page shows the whole destination, says to close it if someone sent it, and won't go on without the code. A thief who also talks the person into typing a code they supply still wins, as with any transfer; the full address in OKX Wallet's own confirmation is the last check.
+**What the code does and doesn't stop.** Someone could send a link that names their own account. The page shows the whole destination, says to close it if someone sent it, and won't go on without the code. A thief who also talks the person into typing a code they supply still wins, as with any transfer: the code proves which Pouch the link came from, never whose it is. So the page asks "Is this your Pouch account?", warns against any link or code from someone else, and shows the whole address again while OKX Wallet asks. The screen with the code says to keep it private.
 
-**Before phones may use it.** The hand-off to OKX Wallet's browser gets its own security review (plan 9.5.8). Nothing is offered until the factory is live, so the review comes before that.
+**What OKX can see.** The part of a link after `#` never reaches Pouch's server. But on a phone the whole link travels inside OKX's own (`deeplink=`), so OKX's server can see the address, the expiry and the random number when the phone opens that link in a browser. The address is public on X Layer as soon as the stocks arrive.
+
+**Reviewed** on 2 January 2027, before the factory is live: [`apps/web/REVIEW.md`](../apps/web/REVIEW.md). Still to do on real phones: T13.
 
 **Next: other wallets on a computer** (decided, not built; plan 9.5.7). Any extension wallet that announces itself through EIP-6963, under the same rules. No wallet company's script or server is added, and the Content-Security-Policy (§16.2) doesn't change.
 
@@ -1407,7 +1411,7 @@ Unknown tokens are never fetched or notified (product §10.5).
 | Wrong or stale reference price | Two sources and the pool must agree; freshness, sequencer and continuity checks |
 | Look-alike tokens, address poisoning | Address-only list; hidden unknown tokens; look-alike address warnings (product §10.5) |
 | Phishing | Passkeys work only on Pouch's domain; the key signs only known messages (§10.9) |
-| A false `/bring` link that names a thief's account | The full destination is shown; the code from the person's own Pouch; 15-minute links; OKX Wallet shows the recipient again (§10.12) |
+| A false `/bring` link that names a thief's account | Refused on a computer, and in a browser that has another account; the full destination is shown; a code from the person's own Pouch that can't be worked out from public facts, good for that one destination; 15-minute links; OKX Wallet shows the recipient again (§10.12) |
 | A hostile or faulty connected wallet | It is asked for transfers only; every fact comes from Pouch's own node; the page never holds a Pouch key (§10.12) |
 | Stolen device | The key is sealed; every payment needs the passkey or password |
 | Stolen recovery code | 3-day delay, notification, cancel and replace both keys |
@@ -1612,7 +1616,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 | T9 | Which sanctions-screening provider covers X Layer addresses at no or low cost? | Vendor comparison | §12.5 |
 | T10 | **Answered 30 December 2026.** Is there a USDC/USDG pool deep enough for the middle step? | Yes: `0xbb9a35f790ea6ea9763b99e885f33bcf95860d40`, fee 0.01%, with about $870K USDG and $2.1M USDC. USDC/USDT0 is `0xeeeb3c1f61dc3070c675c2670a3f2188a060012d`, fee 0.01%, about $1.4M | n/a |
 | T11 | Free-tier fit: does a Durable Object really get more than 10 ms CPU on the free plan, does every route fit, and do the free plans allow commercial use? | Measure once online; read terms | §18.2 |
-| T13 | Does the `/bring` link, with its fragment, open correctly in OKX Wallet on iPhone and Android? | A real device of each | §10.12 on phones |
+| T13 | Does the `/bring` link, with its fragment, open correctly in OKX Wallet on iPhone and Android, and does its browser count as a phone (`pointer: coarse`)? | A real device of each | §10.12 on phones |
 | T12 | Can money sent to a Pouch address on another network be recovered? | Assume no. The factory's address could exist elsewhere, but the verifiers don't | Support process |
 
 ---

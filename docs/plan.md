@@ -190,7 +190,7 @@ The first release is the hackathon's: a small, honest version of Pouch live on m
 | C1 | **Built.** Request money, the pay link and scanning | 12.0, 3.3.3, 3.4.2, 12.1, 12.3, 12.5 |
 | C2 | **Built.** Add money: how to send dollars and stocks from OKX Wallet or an exchange | 9.5.2, H.2.2 |
 | C3 | **Built.** An honest explanation of "quantum-safe" in the app | 9.2.4 |
-| C4 | **Built for OKX Wallet.** Connect a wallet once to bring stocks in. Nothing can arrive before the contract is live. Left: the security review of the phone hand-off, a try on real devices, and other wallets | 9.5.5 to 9.5.8 |
+| C4 | **Built for OKX Wallet.** Connect a wallet once to bring stocks in. Nothing can arrive before the contract is live. Its phone hand-off is reviewed (`apps/web/REVIEW.md`). Left: a try on real devices, and other wallets | 9.5.5 to 9.5.8 |
 
 **D. Submit** (before 6 January 2027, 23:59 UTC): invite real people (H.3.1), publish the real numbers (H.3.2), record the video (H.4.1), finish the README (H.4.2), send the form (H.4.3).
 
@@ -887,7 +887,7 @@ Step by step in setup-plan Phases 0–2.
 - [ ] 9.5.6 [Owner] Try 9.5.5 on a real iPhone and a real Android phone with OKX Wallet (T13), and on a computer with its extension.
 - [ ] 9.5.3 "Money arrived" when a balance grows while the app is open.
 - [ ] 9.5.7 **Bring stocks from any other wallet** (product §3.3, technical §10.12): on a computer, any browser-extension wallet, with the steps of 9.5.5.
-- [ ] 9.5.8 **Before the contract goes live:** a security review of the phone hand-off between the two browsers in 9.5.5.
+- [x] 9.5.8 **Before the contract goes live:** a security review of the phone hand-off between the two browsers in 9.5.5. *`apps/web/REVIEW.md`: seven gaps and one wrong statement, all fixed. One was serious.*
 
 ### Phase 9.6 Holding screens
 
@@ -908,14 +908,17 @@ Step by step in setup-plan Phases 0–2.
 | TC9.8 | 5 plain AAPLx and 3 wrapped | One row, 8.01 shares |
 | TC9.9 | An unknown token in the account | Not on Home, never priced |
 | TC9.11 | A `/bring` link past its time, with a bad checksum, or naming a token, a pool or zero | Refused before the wallet is asked for anything |
-| TC9.12 | The wrong four-digit code | Cleared; nothing is asked |
+| TC9.12 | The wrong four-digit code; the right one after the link has run out | Cleared; "This link has run out". Nothing is asked |
 | TC9.13 | Everything `/bring` can ask a wallet for | Account, network and `transfer` only; no approval, permit or signature |
 | TC9.14 | A move whose receipt pays someone else, or failed | Never shown as arrived |
 | TC9.15 | What the `/bring` bundle contains | No vault, no signing code |
 | TC9.10 | A visitor from the US | A clear "not available" screen |
-| TC9.11 | Connect a wallet holding plain AAPLx, wrapped TSLAx and an unknown token | The two stocks listed, the unknown token not; both arrive at the Pouch address shown |
-| TC9.12 | Every request made to the connected wallet | Its address, the network and plain transfers to the person's own account; never an approval, a permit or a message |
-| TC9.13 | The wallet has no OKB; is on another network; the person refuses the second of two transfers | Said before any confirmation; asked to switch; the first has arrived and the second hasn't moved |
+| TC9.16 | Connect a wallet holding plain AAPLx, wrapped TSLAx and an unknown token | The two stocks listed, the unknown token not; both arrive at the Pouch address shown |
+| TC9.17 | Every request made to the connected wallet | Its address, the network and plain transfers to the person's own account; never an approval, a permit or a message |
+| TC9.18 | The wallet has no OKB; is on another network; the person refuses the second of two transfers | Said before any confirmation; asked to switch; the first has arrived and the second hasn't moved |
+| TC9.19 | The link changes to another account after the right code was typed | Nothing ever goes to the other account; the new link needs its own code |
+| TC9.20 | A link on a computer, or naming another account than the one in this browser | Refused, and nothing is asked |
+| TC9.21 | Two links for one account at the same second | Different codes, so a code can't be worked out from public facts |
 
 ### Exit gate
 
@@ -1418,3 +1421,4 @@ How Pouch answers each one:
 | 2027-01-01 | 0.3.5 | The live tests failed on the New Year's Day holiday because the issuer gave no price. They now skip only that comparison, and only while US markets are closed |
 | 2027-01-01 | All | Docs, site text and settings compared with the code, part by part, and corrected. Two differences were in the code. On weekends and US holidays the app still offered to trade stocks with a feed, which technical §11.6 rules out until T1 is answered; now it says why it can't. And without its key the relayer said a payment might have been sent; now it says payments aren't switched on |
 | 2027-01-02 | All | The version 2 design and the corrections made on GitHub combined. On weekends and US holidays Pay starts on dollars, "Everything I have" counts only what can be sold, and the website says so |
+| 2027-01-02 | 9.5.8 | Security review of the phone hand-off. After the right code was typed, a changed link could have sent the stocks to someone else. Fixed, with a test for each attack. Nothing could have been lost: nobody can bring stocks in before the contract is live |

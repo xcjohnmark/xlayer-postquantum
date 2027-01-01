@@ -8,10 +8,20 @@
 import { type Address as Addr, formatShares, formatUsd, WAD } from "@app/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { getAddress } from "viem";
 import { addressHere } from "../lib/accountHere";
-import { bringPath, codeFor, type Destination, LINK_LIFE, nowSeconds, openInOkx, readLink } from "../lib/bringLink";
+import {
+  bringPath,
+  codeFor,
+  type Destination,
+  newLink,
+  nowSeconds,
+  openInOkx,
+  readLink,
+  type Start,
+  whereTo,
+} from "../lib/bringLink";
 import type { Asset } from "../lib/chain";
 import { useLive } from "../lib/chainQueries";
 import { displayTicker } from "../lib/display";
@@ -27,23 +37,20 @@ import { Money } from "./Money";
 import { Address } from "./Recipient";
 import { SetupStep } from "./SetupStep";
 
-/** Where the stocks will go: this browser's own account, or the one a link from the person's Pouch names. */
-type Start =
-  { from: "here"; to: Addr } | { from: "link"; link: Destination } | { from: "nowhere"; why: "none" | "bad" | "late" };
+/** A phone hands over to OKX Wallet's app with a link. A computer has the extension, and never uses one. */
+const onPhone = () => window.matchMedia("(pointer: coarse)").matches;
 
+/** Where the stocks will go is read once. Another link in the address bar starts the whole page again. */
 function useStart(): Start | undefined {
   const [start, setStart] = useState<Start>();
   useEffect(() => {
-    const read = () => {
+    setStart(whereTo(window.location.hash, nowSeconds(), addressHere(), onPhone()));
+    const changed = () => {
       const link = readLink(window.location.hash, nowSeconds());
-      const to = addressHere();
-      if (link.ok) setStart({ from: "link", link: link.destination });
-      else if (link.why === "none" && to) setStart({ from: "here", to });
-      else setStart({ from: "nowhere", why: link.why });
+      if (link.ok || link.why !== "none") window.location.reload();
     };
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
   }, []);
   return start;
 }
@@ -51,7 +58,8 @@ function useStart(): Start | undefined {
 export function BringScreen() {
   const start = useStart();
   const live = useLive();
-  const [typed, setTyped] = useState(false);
+  /** The destination the code was typed for. Nothing else is ever used in its place. */
+  const [confirmed, setConfirmed] = useState<Destination>();
   if (!start) return <div aria-busy="true" />;
   if (start.from === "nowhere") return <Lost why={start.why} />;
   if (!live.data) {
@@ -61,15 +69,23 @@ export function BringScreen() {
       </SetupStep>
     );
   }
-  if (start.from === "here") return <Bring key={start.to} to={start.to} here />;
-  if (!typed) return <TypeCode link={start.link} onRight={() => setTyped(true)} />;
-  return <Bring key={start.link.to} to={start.link.to} />;
+  if (start.from === "here") return <Bring to={start.to} here />;
+  if (!confirmed) return <TypeCode link={start.link} onRight={setConfirmed} />;
+  return <Bring to={confirmed.to} />;
 }
 
 const LOST = {
   none: ["Start from your Pouch", "Open this page from the Pouch you already have: tap Add, then Bring your stocks."],
   late: ["This link has run out", "Go back to your Pouch and tap Bring your stocks again. Nothing was moved."],
   bad: ["This link isn't right", "It doesn't name a Pouch account. Close this page and start from your own Pouch."],
+  computer: [
+    "Don't use this link",
+    "On a computer, Pouch never needs one. If someone sent it to you, your stocks would go to them.",
+  ],
+  other: [
+    "This link names another account",
+    "Your own Pouch is already in this browser. If someone sent you the link, your stocks would go to them.",
+  ],
 } as const;
 
 function Lost({ why }: { why: keyof typeof LOST }) {
@@ -81,6 +97,10 @@ function Lost({ why }: { why: keyof typeof LOST }) {
         why === "none" ? (
           <Link className="btn btn-primary btn-lg btn-block" href="/welcome">
             Create an account
+          </Link>
+        ) : why === "computer" || why === "other" ? (
+          <Link className="btn btn-primary btn-lg btn-block" href="/home">
+            Open my Pouch
           </Link>
         ) : null
       }
@@ -95,22 +115,29 @@ function Lost({ why }: { why: keyof typeof LOST }) {
 const TRIES = 3;
 
 /** The code ties this page to the Pouch the person is holding: a link to another account has another code. */
-function TypeCode({ link, onRight }: { link: Destination; onRight: () => void }) {
+function TypeCode({ link, onRight }: { link: Destination; onRight: (confirmed: Destination) => void }) {
   const [code, setCode] = useState("");
   const [wrong, setWrong] = useState(0);
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLate(true), (link.until - nowSeconds()) * 1_000);
+    return () => clearTimeout(t);
+  }, [link]);
   const type = (text: string) => {
     const next = text.replace(/\D/g, "").slice(0, 4);
     setCode(next);
     if (next.length < 4) return;
-    // The link may have run out while this page was open.
-    if (next === codeFor(link) && link.until > nowSeconds()) onRight();
+    // A phone that was asleep may not have noticed the time.
+    if (link.until <= nowSeconds()) setLate(true);
+    else if (next === codeFor(link)) onRight(link);
     else {
       setWrong((n) => n + 1);
       setCode("");
     }
   };
+  if (late) return <Lost why="late" />;
   return (
-    <SetupStep title="Your stocks go to this Pouch account">
+    <SetupStep title="Is this your Pouch account?" detail="Your stocks will go here.">
       <p className="card card-pad">
         <Address address={link.to} />
       </p>
@@ -143,7 +170,11 @@ function TypeCode({ link, onRight }: { link: Destination; onRight: () => void })
           </span>
         </div>
       ) : null}
-      <p className="muted small">Did someone send you this page? Close it. Only start from your own Pouch.</p>
+      {wrong ? null : (
+        <div className="banner banner-warning">
+          <span>Did someone send you this page, or a code? Close it. Your stocks would go to them.</span>
+        </div>
+      )}
     </SetupStep>
   );
 }
@@ -186,6 +217,14 @@ function Bring({ to, here }: { to: Addr; here?: boolean }) {
   const [error, setError] = useState<string>();
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const wallet = "wallet" in now ? now.wallet : undefined;
+  /** False once the person has left this page: then nothing more is asked of the wallet. */
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
 
   const attempt = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -207,7 +246,7 @@ function Bring({ to, here }: { to: Addr; here?: boolean }) {
     attempt(async () => {
       const w = await findOkx();
       if (w) await look(w);
-      else setNow({ at: here && matchMedia("(pointer: coarse)").matches ? "phone" : "nowallet" });
+      else setNow({ at: here && onPhone() ? "phone" : "nowallet" });
     });
 
   // A list read from one account is never used for another. While it works, every move checks for itself.
@@ -235,6 +274,7 @@ function Bring({ to, here }: { to: Addr; here?: boolean }) {
       };
       try {
         for (const [i, a] of list.entries()) {
+          if (!open.current) return;
           mark(i, "ask");
           await move(w, from, to, a, () => mark(i, "moving"));
           mark(i, "done");
@@ -261,10 +301,20 @@ function Bring({ to, here }: { to: Addr; here?: boolean }) {
       <span>{error}</span>
     </div>
   ) : null;
-  const back = here && now.at === "connect" ? () => router.push("/home") : () => setNow({ at: "connect" });
-  const yours = (
+  const leave = () => {
+    setNow({ at: "connect" });
+    if (wallet) void letGo(wallet);
+  };
+  // Not while a move is being prepared: it would go on to ask the wallet after the person had turned back.
+  const back = busy ? undefined : here && now.at === "connect" ? () => router.push("/home") : leave;
+  // Pouch knows whose account this is only where it was made. Inside OKX Wallet the whole address is there to check.
+  const yours = here ? (
     <p className="muted small center">
       To <Address address={to} short />, your Pouch account
+    </p>
+  ) : (
+    <p className="muted small center">
+      To <Address address={to} />
     </p>
   );
 
@@ -362,7 +412,7 @@ function Bring({ to, here }: { to: Addr; here?: boolean }) {
     const { wallet: w, from, found, need, has } = now;
     return (
       <SetupStep
-        back={() => setNow({ at: "pick", wallet: w, from, found })}
+        back={busy ? undefined : () => setNow({ at: "pick", wallet: w, from, found })}
         title="Add a little OKB first"
         detail="X Layer takes its network fee in OKB, from the wallet that sends. Nothing has moved."
         foot={
@@ -445,7 +495,11 @@ function Bring({ to, here }: { to: Addr; here?: boolean }) {
         }
         foot={
           <>
-            <p className="muted small center">Each stock is its own move. Say no to any of them to stop.</p>
+            <p className="muted small center">
+              {here
+                ? "Each stock is its own move. Say no to any of them to stop."
+                : "Say no if OKX Wallet would send to any other address."}
+            </p>
             {yours}
           </>
         }
@@ -459,7 +513,7 @@ function Bring({ to, here }: { to: Addr; here?: boolean }) {
     <div className="setup">
       <div className="landed-in">
         <Landing landed />
-        <h1 className="h2">In your Pouch</h1>
+        <h1 className="h2">{here ? "In your Pouch" : "Your stocks have moved"}</h1>
         {total === null ? null : <Money usdcRaw={total} size="xl" />}
         <p className="muted center">
           {now.list.map((a) => `${formatShares(a.raw, a.multiplierWad, 4)} ${displayTicker(a.ticker)}`).join(", ")}
@@ -476,7 +530,7 @@ function Bring({ to, here }: { to: Addr; here?: boolean }) {
             Go to Home
           </Link>
         ) : (
-          <p className="strong center">Close this page and go back to your Pouch.</p>
+          <p className="strong center">Close this page and see them in your Pouch.</p>
         )}
       </div>
     </div>
@@ -486,10 +540,10 @@ function Bring({ to, here }: { to: Addr; here?: boolean }) {
 const Mid = ({ children }: { children: ReactNode }) => <div className="join">{children}</div>;
 
 /** On a phone the move happens inside OKX Wallet's own browser. This one shows the code, and what arrives. */
-function CarryOn({ to, back, instead }: { to: Addr; back: () => void; instead: ReactNode }) {
-  const [link, setLink] = useState<Destination>(() => ({ to, until: nowSeconds() + LINK_LIFE }));
+function CarryOn({ to, back, instead }: { to: Addr; back: (() => void) | undefined; instead: ReactNode }) {
+  const [link, setLink] = useState(() => newLink(to, nowSeconds()));
   useEffect(() => {
-    const t = setTimeout(() => setLink({ to, until: nowSeconds() + LINK_LIFE }), (link.until - nowSeconds()) * 1_000);
+    const t = setTimeout(() => setLink(newLink(to, nowSeconds())), (link.until - nowSeconds()) * 1_000);
     return () => clearTimeout(t);
   }, [link, to]);
   const code = codeFor(link);
@@ -521,6 +575,7 @@ function CarryOn({ to, back, instead }: { to: Addr; back: () => void; instead: R
       <p className="muted small center">
         Check the address there is yours: <Address address={to} />
       </p>
+      <p className="muted small center">Type it only in OKX Wallet. Nobody from Pouch will ask you for it.</p>
       <Arrivals address={to} />
     </SetupStep>
   );

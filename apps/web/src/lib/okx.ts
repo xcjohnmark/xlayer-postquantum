@@ -28,7 +28,7 @@ type Ask =
         },
       ];
     }
-  | { method: "eth_sendTransaction"; params: [{ from: Address; to: Address; data: Hex }] }
+  | { method: "eth_sendTransaction"; params: [{ from: Address; to: Address; data: Hex; chainId: Hex }] }
   | { method: "wallet_revokePermissions"; params: [{ eth_accounts: Record<string, never> }] };
 
 export interface Wallet {
@@ -160,7 +160,9 @@ export async function move(wallet: Wallet, from: Address, to: Address, asset: As
     throw new BringError("BLOCKED");
   });
   const data = encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [to, asset.raw] });
-  const hash = await ask(wallet, { method: "eth_sendTransaction", params: [{ from, to: asset.token, data }] });
+  // Naming the network closes the moment between the check above and the wallet's own screen.
+  const tx = { from, to: asset.token, data, chainId: CHAIN };
+  const hash = await ask(wallet, { method: "eth_sendTransaction", params: [tx] });
   if (typeof hash !== "string" || !isHash(hash)) throw new BringError("UNSURE");
   sent();
   const receipt = await client

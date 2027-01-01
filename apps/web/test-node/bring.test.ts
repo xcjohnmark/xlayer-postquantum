@@ -2,7 +2,7 @@ import { type Address, CASH, FACTORY_ADDRESS, STOCKS } from "@app/shared";
 import { encodeAbiParameters, encodeEventTopics, encodeFunctionData, erc20Abi, getAddress, type Hex } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { addressHere, STORE } from "../src/lib/accountHere";
-import { bringPath, codeFor, LINK_LIFE, openInOkx, readLink } from "../src/lib/bringLink";
+import { bringPath, codeFor, LINK_LIFE, newLink, openInOkx, readLink, whereTo } from "../src/lib/bringLink";
 import { type Asset, client } from "../src/lib/chain";
 import { arrived, BringError, connect, feeFor, letGo, move, type Wallet } from "../src/lib/okx";
 
@@ -10,6 +10,7 @@ const TO: Address = `0x${"a1".repeat(20)}`;
 const FROM: Address = `0x${"b2".repeat(20)}`;
 const HASH = `0x${"cd".repeat(32)}` as const;
 const NOW = 1_800_000_000;
+const N = `0x${"5c".repeat(16)}` as const;
 const STOCK = STOCKS[0] as (typeof STOCKS)[number];
 const asset = { token: STOCK.token, kind: "stock", ticker: STOCK.ticker, raw: 5n * 10n ** 18n } as Asset;
 const code = async (p: Promise<unknown>) => {
@@ -21,7 +22,7 @@ const code = async (p: Promise<unknown>) => {
 };
 
 describe("the link that carries an account into OKX Wallet (TC9.11, TC9.12)", () => {
-  const good = { to: TO, until: NOW + LINK_LIFE };
+  const good = { to: TO, until: NOW + LINK_LIFE, n: N };
   const hash = bringPath(good).slice("/bring".length);
 
   it("reads back what Pouch wrote, and nothing of it reaches a server", () => {
@@ -33,14 +34,18 @@ describe("the link that carries an account into OKX Wallet (TC9.11, TC9.12)", ()
 
   it("refuses one past its time, or one that claims to last longer than Pouch allows", () => {
     expect(readLink(hash, NOW + LINK_LIFE)).toEqual({ ok: false, why: "late" });
-    expect(readLink(bringPath({ to: TO, until: NOW + 86_400 }).slice(6), NOW)).toEqual({ ok: false, why: "bad" });
+    expect(readLink(bringPath({ ...good, until: NOW + 86_400 }).slice(6), NOW)).toEqual({ ok: false, why: "bad" });
     for (const until of ["", "soon", "1e10", "99999999999", "-1"]) {
-      expect(readLink(`#to=${getAddress(TO)}&until=${until}`, NOW)).toEqual({ ok: false, why: "bad" });
+      expect(readLink(`#to=${getAddress(TO)}&until=${until}&n=${N.slice(2)}`, NOW)).toEqual({ ok: false, why: "bad" });
     }
   });
 
   it("refuses an address without its checksum, and every address that would swallow the money (R10, R11)", () => {
-    const link = (to: string) => readLink(`#to=${to}&until=${NOW + 60}`, NOW);
+    const link = (to: string) => readLink(`#to=${to}&until=${NOW + 60}&n=${N.slice(2)}`, NOW);
+    expect(link(getAddress(TO)).ok).toBe(true);
+    // Two addresses in one link: the first is the one shown, the one in the code and the one used.
+    const two = readLink(`${hash}&to=${getAddress(FROM)}&n=${"00".repeat(16)}`, NOW);
+    expect(two).toEqual({ ok: true, destination: good });
     expect(link(TO)).toEqual({ ok: false, why: "bad" });
     expect(link(getAddress(TO).slice(0, -1))).toEqual({ ok: false, why: "bad" });
     for (const swallows of [
@@ -59,12 +64,38 @@ describe("the link that carries an account into OKX Wallet (TC9.11, TC9.12)", ()
     expect(codeFor(good)).toMatch(/^\d{4}$/);
     expect(codeFor(good)).toBe(codeFor({ ...good }));
     const others = Array.from({ length: 200 }, (_, i) =>
-      codeFor({ to: `0x${(i + 1).toString(16).padStart(40, "0")}`, until: good.until }),
+      codeFor({ ...good, to: `0x${(i + 1).toString(16).padStart(40, "0")}` }),
     );
     // A link to somebody else's account fits by chance about once in ten thousand.
     expect(others.filter((c) => c === codeFor(good)).length).toBeLessThan(3);
     expect(new Set(others).size).toBeGreaterThan(190);
-    expect(codeFor({ to: TO, until: good.until + 1 })).not.toBe(codeFor(good));
+    expect(codeFor({ ...good, until: good.until + 1 })).not.toBe(codeFor(good));
+  });
+
+  it("the code can't be worked out from the address and the time, which others can know (TC9.21)", () => {
+    const links = Array.from({ length: 200 }, () => newLink(TO, NOW));
+    expect(new Set(links.map((l) => l.until))).toEqual(new Set([NOW + LINK_LIFE]));
+    expect(new Set(links.map((l) => l.n)).size).toBe(200);
+    expect(new Set(links.map(codeFor)).size).toBeGreaterThan(190);
+    for (const l of links.slice(0, 5)) {
+      expect(readLink(bringPath(l).slice("/bring".length), NOW)).toEqual({ ok: true, destination: l });
+    }
+    // A link without its random number, or with one Pouch wouldn't write, is no link.
+    for (const n of ["", "&n=", `&n=${"5C".repeat(16)}`, `&n=${"5c".repeat(15)}`]) {
+      expect(readLink(`#to=${getAddress(TO)}&until=${NOW + 60}${n}`, NOW)).toEqual({ ok: false, why: "bad" });
+    }
+  });
+
+  it("a link never overrules the account in this browser, and a computer refuses them all (TC9.20)", () => {
+    const why = (r: ReturnType<typeof whereTo>) => (r.from === "nowhere" ? r.why : r.from);
+    expect(whereTo(hash, NOW, null, true)).toEqual({ from: "link", link: good });
+    expect(whereTo(hash, NOW, TO, true)).toEqual({ from: "here", to: TO });
+    expect(why(whereTo(hash, NOW, FROM, true))).toBe("other");
+    for (const own of [null, TO, FROM]) expect(why(whereTo(hash, NOW, own, false))).toBe("computer");
+    expect(why(whereTo("#to=x", NOW, FROM, true))).toBe("bad");
+    expect(why(whereTo(hash, NOW + LINK_LIFE, null, true))).toBe("late");
+    expect(whereTo("", NOW, FROM, false)).toEqual({ from: "here", to: FROM });
+    expect(why(whereTo("", NOW, null, true))).toBe("none");
   });
 
   it("opens OKX's own page, which opens Pouch inside the wallet", () => {
@@ -136,7 +167,7 @@ describe("moving stock in from OKX Wallet (TC9.13, TC9.14)", () => {
     );
     const data = encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [TO, asset.raw] });
     expect(w.asked.find((a) => a.method === "eth_sendTransaction")?.params).toEqual([
-      { from: FROM, to: asset.token, data },
+      { from: FROM, to: asset.token, data, chainId: "0xc4" },
     ]);
   });
 
