@@ -579,7 +579,7 @@ Step by step in setup-plan Phases 0–2.
 | TC4.7 | A migration with a non-TEXT amount | **Built.** The schema test fails |
 | TC4.8 | The keyed RPC is down | The public RPC answers |
 | TC4.9 | The issuer's API is down | Last-known-good list; conversions stop only where a price is missing |
-| TC4.10 | Every route in production | Under 10 ms CPU, at most 5 outbound requests (the platform's limit is 50) |
+| TC4.10 | Every route in production | No request is stopped for computing too long; the Worker itself stays under 10 ms CPU. At most 5 outbound requests (the platform's limit is 50) |
 
 ### Exit gate
 
@@ -1389,3 +1389,4 @@ How Pouch answers each one:
 | 2026-12-30 | 1.9.3 | The owner approved the account contract for deployment, as it is in commit `04658f6`: factory `0x493730b1b8e65fbba7a241252196f386eb112556`. The deployment was rehearsed, sending included, on a local copy of X Layer mainnet; the testnet run (2.1.3) was not done |
 | 2026-12-31 | 7.5, 15 | Business payments built: signed profiles, checkouts whose link is their fingerprint, API keys, webhooks, the SDK and its guide. The demo shop is dropped, and "shop" became "business" everywhere |
 | 2027-01-01 | 9.5.4, 9.5.5 | Decided by the owner: people can connect a wallet once to bring their stocks in. Before, the specs said Pouch never connects one. Not built yet |
+| 2027-01-01 | 4.8 | The relayer now does less work for each payment, and does it where Cloudflare allows more computing time, so that it can stay on the free plan. Timed on a development machine: a first payment fell from about 50 ms to 21 ms. Not yet measured on Cloudflare (T11) |

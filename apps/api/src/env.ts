@@ -11,6 +11,12 @@ export interface Database {
   batch(statements: Statement[]): Promise<unknown>;
 }
 
+/** The parts of a Durable Object binding this Worker uses. */
+export interface Objects {
+  idFromName(name: string): unknown;
+  get(id: never): { fetch(request: Request): Promise<Response> };
+}
+
 export interface Env {
   DB: Database;
   /** The block the factory was deployed in. Empty until then, and nothing is indexed. */
@@ -23,10 +29,13 @@ export interface Env {
   LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
   /** How many checkouts one business can make in a minute. */
   SELLERS?: { limit(input: { key: string }): Promise<{ success: boolean }> };
+  /** Does the API's work, and the timed work (index.ts). */
+  DESK: Objects;
+  CLOCK: Objects;
   /** The one object that sends every transaction (sender.ts). */
-  SENDER: { idFromName(name: string): unknown; get(id: never): { fetch(request: Request): Promise<Response> } };
+  SENDER: Objects;
   /** One object for each payment request (requests.ts). */
-  REQUESTS: { idFromName(name: string): unknown; get(id: never): { fetch(request: Request): Promise<Response> } };
+  REQUESTS: Objects;
   /** Signs notices for browsers' push services. Without the pair, nobody is offered notices. */
   VAPID_PUBLIC_KEY?: string;
   // secrets

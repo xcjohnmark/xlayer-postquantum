@@ -15,8 +15,8 @@ import {
 import { type Hex, toHex } from "viem";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { Database, Env } from "../src/env";
-import worker from "../src/index";
 import { emptyTables, localDatabase } from "./db";
+import { serve } from "./server";
 
 let db: Database;
 let close: () => Promise<void>;
@@ -63,10 +63,7 @@ afterEach(() => {
 let verified = false;
 
 const post = (path: string, body: unknown = {}, cookie = "") =>
-  worker.fetch(
-    new Request(`https://api.example${path}`, { method: "POST", headers: { cookie }, body: toWire(body) }),
-    env,
-  );
+  serve(new Request(`https://api.example${path}`, { method: "POST", headers: { cookie }, body: toWire(body) }), env);
 const nonce = async () => ((await (await post("/v1/sign-in/nonce")).json()) as { nonce: Hex }).nonce;
 const now = () => BigInt(Math.floor(Date.now() / 1_000));
 
@@ -79,8 +76,7 @@ async function attempt(o: { by?: typeof key; as?: Address; nonce?: Hex; issuedAt
   return post("/v1/sign-in", { ...m, recoveryHash, publicKey, signature });
 }
 const cookieOf = (r: Response) => (r.headers.get("set-cookie") ?? "").split(";")[0] as string;
-const mine = (cookie: string) =>
-  worker.fetch(new Request("https://api.example/v1/activity", { headers: { cookie } }), env);
+const mine = (cookie: string) => serve(new Request("https://api.example/v1/activity", { headers: { cookie } }), env);
 
 it("signs in with the account's own key, before the account exists, and reads its history", async () => {
   const r = await attempt();

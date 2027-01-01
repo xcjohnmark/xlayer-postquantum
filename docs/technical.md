@@ -1076,6 +1076,8 @@ All services are TypeScript running in **one Cloudflare Worker** (routes for the
 
 **Relayer (built):** §10.6. Its settings are `FEE_TO`, `RPC_URL` and `APP_ORIGIN`; its key is a Worker secret. Its wallet's OKB balance is watched (§18.4).
 
+**Where the work runs (built).** The free plan gives a Worker 10 ms of computing per request, and a first payment after a quiet spell needs about twice that. So the Worker itself only answers what is light (is it open, a stock's price, refusals by country or rate) and hands the rest to a Durable Object, `Desk`. The timed jobs run in a second one, `Clock`, which nothing from the internet reaches. Both keep nothing, and both are in `apps/api/src/index.ts`. Cloudflare's documents give a Durable Object 30 seconds but don't say whether that holds on the free plan, so T11 stays open until it is measured there. Only the sender reads the relayer's key: payments are simulated without naming who delivers them, because the contracts don't look.
+
 **One sender (built, T6).** X Layer takes a wallet's transactions in the order of their numbers. A single Durable Object (`apps/api/src/sender.ts`) sends every one, one at a time, so two payments that arrive together can't get the same number. It stores each signed transaction before sending it, and sends the same bytes again (every 5 seconds, then every minute) until X Layer has included it, so a lost one can't hold up the rest or be paid twice. If X Layer refuses, the number is free again; if no answer comes, the wallet is told `UNCONFIRMED`.
 
 **Price engine:** today it passes on the issuer's share price (`GET /v1/relay/price/{ticker}`). The full version, run inside a price or quote request:
@@ -1196,7 +1198,7 @@ See §15.
 
 | Schedule | Job | Budget per run |
 |---|---|---|
-| Every minute | Copy new activity and settle requests (§15.2), then send notices (§12.10; built). Later: record new feed rounds, and send webhooks | A few outbound requests, well under 10 ms CPU |
+| Every minute | Copy new activity and settle requests (§15.2), then send notices (§12.10; built). Later: record new feed rounds, and send webhooks | A few outbound requests; about 7 to 10 ms of computing with nothing new to copy, and more on a first run, so it runs in `Clock` (§12.1) |
 | Every 5 minutes | Pool depth; the relayer's OKB balance | ≤ 10 outbound requests |
 | Daily 00:10 UTC | The issuer's list, multipliers and halts; FX; reconciliation (§15.4); cleanup of expired nonces and idempotency keys | Split across runs if needed |
 
@@ -1498,7 +1500,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 | Limit | Pouch's use | At the limit |
 |---|---|---|
 | 100,000 Worker requests/day | ~20–30 requests per active user per day (balances, prices, quote, report) → roughly **3,000–5,000 daily active users** | Requests fail with error 1027 until midnight UTC. Alert at 70%; upgrade to Workers Paid ($5/month, 10M requests/month) before reaching it |
-| 10 ms CPU per invocation | Workers mostly wait on the network; signature checks and encoding are small | Measure every route in staging (T11). If a route exceeds it, move that work to the client or upgrade |
+| 10 ms CPU per invocation | The Worker answers only light requests, in under 2 ms; the rest runs in Durable Objects (§12.1) | Measure every route once it is online (T11). If a Durable Object is held to 10 ms too, move more work to the client or upgrade |
 | 50 outbound requests per invocation | JSON-RPC batching keeps quotes at 2–5 | Batch more; never one request per call |
 | 100k D1 row writes/day | Quotes, nonces, payments, price points | Store quotes only when shown; daily cleanup |
 
@@ -1580,7 +1582,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 | T8 | Which RPC provider covers X Layer with a free plan, longer log ranges and address webhooks? | Compare providers; owner picks | §3.4, §15.2 |
 | T9 | Which sanctions-screening provider covers X Layer addresses at no or low cost? | Vendor comparison | §12.5 |
 | T10 | **Answered 30 December 2026.** Is there a USDC/USDG pool deep enough for the middle step? | Yes: `0xbb9a35f790ea6ea9763b99e885f33bcf95860d40`, fee 0.01%, with about $870K USDG and $2.1M USDC. USDC/USDT0 is `0xeeeb3c1f61dc3070c675c2670a3f2188a060012d`, fee 0.01%, about $1.4M | n/a |
-| T11 | Free-tier fit: does every route stay under 10 ms CPU, and do the free plans allow commercial use? | Measure in staging; read terms | §18.2 |
+| T11 | Free-tier fit: does a Durable Object really get more than 10 ms CPU on the free plan, does every route fit, and do the free plans allow commercial use? | Measure once online; read terms | §18.2 |
 | T12 | Can money sent to a Pouch address on another network be recovered? | Assume no. The factory's address could exist elsewhere, but the verifiers don't | Support process |
 
 ---

@@ -21,10 +21,10 @@ import { encodeAbiParameters, encodeEventTopics, type Hex, sha256, toHex } from 
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { settleCheckouts } from "../src/business";
 import type { Database, Env } from "../src/env";
-import worker from "../src/index";
 import type { Row } from "../src/indexer";
 import { deliver } from "../src/webhooks";
 import { emptyTables, localDatabase } from "./db";
+import { serve } from "./server";
 
 let db: Database;
 let close: () => Promise<void>;
@@ -90,7 +90,7 @@ afterEach(() => vi.unstubAllGlobals());
 const owner = { cookie: `__Host-pouch=${TOKEN}` };
 async function ask(path: string, body?: unknown, headers: Record<string, string> = owner) {
   const init = body === undefined ? { headers } : { method: "POST", headers, body: toWire(body) };
-  const r = await worker.fetch(new Request(`https://api.example/v1/${path}`, init), env);
+  const r = await serve(new Request(`https://api.example/v1/${path}`, init), env);
   // biome-ignore lint/suspicious/noExplicitAny: each test knows what it asked for
   return { status: r.status, body: (await r.json()) as any };
 }
