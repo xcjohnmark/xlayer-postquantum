@@ -1,7 +1,7 @@
-import { Placeholder } from "../../../components/Placeholder";
+import { CountrySettings } from "../../../components/CountryScreen";
 
 export const metadata = { title: "Country and disclosures" };
 
 export default function Page() {
-  return <Placeholder path="/settings/country" />;
+  return <CountrySettings />;
 }

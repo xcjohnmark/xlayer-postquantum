@@ -17,7 +17,7 @@
 |---|---|---|
 | **1. Solidity contracts** | `QuantumAccount`, the account every user owns, and the factory that creates it. It pays, sells stock to pay exact dollars, and changes or recovers its keys | `contracts/` |
 | **2. The wallet app** | Pouch Wallet: a mobile-first web app where people hold, spend, buy and receive | `apps/web/` |
-| **3. The API** | Delivers signed payments and pays the network fee; prices, requests, history, webhooks and an SDK for shops | `apps/api/`, `packages/` |
+| **3. The API** | Delivers signed payments and pays the network fee; prices, requests, history, webhooks and an SDK for businesses | `apps/api/`, `packages/` |
 | **4. The fee** | 0.5% on every outgoing payment, signed by the payer and taken in the same transaction. Receiving is free | technical §9.5 |
 
 **Why it is built quantum-safe.** Stocks are savings. People leave them alone for years, and that is exactly the money a future quantum computer threatens: it could work out an ordinary wallet's private key from what the chain already shows. Cash that is spent this week has little to fear; a pension held for fifteen years does. So a Pouch account never relies on an elliptic-curve key. It obeys only **ML-DSA-65** signatures for everyday use and an **SLH-DSA** key for recovery, both checked by verifiers built into X Layer. That is what makes "spend from your savings" safe to offer, and why Pouch belongs on X Layer.
@@ -142,7 +142,7 @@ Stages are ordered by dependency, and the gates decide when to move on. The one 
 | **12** | Requests, scan and the pay page | Getting paid works end to end | 6, 10 | To build |
 | **13** | Activity, receipts, notifications and settings | A trustworthy record and every control | 10 | **Activity built**; the rest to build |
 | **14** | Market data and charts | Honest charts and change figures | 9 | To build |
-| **15** | Developer platform | SDK, components, webhooks, a demo shop | 7, 12 | To build |
+| **15** | Developer platform | Business screen, checkouts, SDK, webhooks | 7, 12 | Built, except what needs Stage 5; real payments wait for the deployment |
 | **16** | Hardening and stress testing | Break it before users do | 9–15 | To do |
 | **17** | Mainnet rehearsal and launch | A safe public launch with low limits | 16 | To do |
 
@@ -166,7 +166,7 @@ The first release is the hackathon's: a small, honest version of Pouch live on m
 
 | # | Step | Who | Tasks |
 |---|---|---|---|
-| A1 | Freeze the contract: tag it, and write the deployment checklist | Claude, then your yes | 1.9.2, 1.9.3, 2.1.2, 2.1.3 |
+| A1 | **Ready: only your yes is missing.** Freeze the contract: tag it, and write the deployment checklist | Claude, then your yes | 1.9.2, 1.9.3, 2.1.2, 2.1.3 |
 | A2 | Three wallets (deploy, fees, relayer), a little OKB, and the fee wallet's **address** | Owner | 0.2.5 |
 | A3 | Deploy the contract; check its code and publish its source | Owner deploys, Claude checks | 2.2 |
 | A4 | Put the relayer online | Owner enters the key, Claude deploys | 4.7 |
@@ -176,20 +176,21 @@ The first release is the hackathon's: a small, honest version of Pouch live on m
 
 | # | Step | Why first | Tasks |
 |---|---|---|---|
-| B1 | Remember a payment on the device until its result is known | Closing the tab could lead someone to pay twice | 10.1.7 |
-| B2 | Two payments at the same moment | The relayer would give both the same number, and one would fail | 4.8.2 |
-| B3 | The app checks the fee address against one built in | A changed server could otherwise redirect the fee | 4.8.6 |
-| B4 | Pauses and the sanctions list checked before signing, in words | Otherwise people see a failure they can't understand | 4.8.4, 10.1.6 |
-| B5 | Country and age confirmation; the warning about losing a password account; signing out | xStocks aren't offered everywhere, and a lost key can't be reset | 9.2.3, 9.1.5, 13.4.4 |
-| B6 | A low limit on each payment, and a warning when the relayer's OKB runs low | Keeps early mistakes small | 17.5, 4.8.5 |
+| B1 | Remember a payment on the device until its result is known | **Built.** Closing the tab could lead someone to pay twice | 10.1.7 |
+| B2 | Two payments at the same moment | **Built.** The relayer would have given both the same number, and one would fail | 4.8.2 |
+| B3 | The app checks the fee address against one built in | **Built.** A changed server could otherwise redirect the fee | 4.8.6 |
+| B4 | Pauses and the sanctions list checked before signing, in words | **Built.** Otherwise people see a failure they can't understand | 4.8.4, 10.1.6 |
+| B5 | Country and age confirmation; the warning about losing a password account; signing out | **Built.** xStocks aren't offered everywhere, and a lost key can't be reset | 9.2.3, 9.1.5, 13.4.4 |
+| B6 | A low limit on each payment, and a warning when the relayer's OKB runs low | **Built.** Keeps early mistakes small | 17.5, 4.8.5 |
 
 **C. Bring in the next person.**
 
 | # | Step | Tasks |
 |---|---|---|
-| C1 | Request money and the pay link. **Decision 12.0 first:** it can work without a database | 12.0, 3.3.3, 3.4.2, 12.1, 12.3, 12.5 |
-| C2 | Add money: how to send dollars and stocks from OKX Wallet or an exchange | 9.5.2, H.2.2 |
-| C3 | An honest explanation of "quantum-safe" in the app | 9.2.4 |
+| C1 | **Built.** Request money, the pay link and scanning | 12.0, 3.3.3, 3.4.2, 12.1, 12.3, 12.5 |
+| C2 | **Built.** Add money: how to send dollars and stocks from OKX Wallet or an exchange | 9.5.2, H.2.2 |
+| C3 | **Built.** An honest explanation of "quantum-safe" in the app | 9.2.4 |
+| C4 | Connect a wallet once to bring stocks in, on a computer first. Starts after A: nothing can arrive before the contract is live | 9.5.4 |
 
 **D. Submit** (before 6 January 2027, 23:59 UTC): invite real people (H.3.1), publish the real numbers (H.3.2), record the video (H.4.1), finish the README (H.4.2), send the form (H.4.3).
 
@@ -219,7 +220,7 @@ The first release is the hackathon's: a small, honest version of Pouch live on m
 | T3 | Pool depth (the 30-minute average: confirmed) | 5.3 |
 | T4 | Passkey PRF on phones and browsers | 9.1.6 |
 | T5 | "Safe" and "finalized" delays | 7.2.4 |
-| T6 | Relayer nonces under load | 4.8.2 |
+| T6 | Relayer nonces under load | **Answered:** technical §12.1 |
 | T7 | OKX Wallet's post-quantum accounts | H.2.2 |
 | T8 | RPC provider | 0.2.4 |
 | T9 | Sanctions-screening provider | 5.5.1 |
@@ -241,8 +242,8 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 | **Wallet app** (`apps/web`) | **Carried over and connected** | Design system, app shell, offline screen, security headers, landing page. Live at `usepouch.xyz`. Working screens: Welcome, Home, Receive, Send, Pay (from one stock or everything you hold), Buy, Sell, Swap, Stock, Activity with receipts, recovery, Security and a basic Settings list | "Change sources" (10.2.3), Request, Scan, Add money and most Settings |
 | **Brand** (`docs/brand`, `brand.md`) | **Carried over and adapted** | Logo, colour, type, icons, components, 87 screens, website design. Onboarding (recovery code) and the pay page (dollars from any wallet) redrawn for quantum-safe accounts | Rules for an official X Layer mark, if one is wanted |
 | **Specs** | **Rewritten for X Layer** | `product.md`, `technical.md`, this plan, `setup-plan.md` | |
-| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 159 unit tests, 67 contract tests, 61 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
-| **SDK, demo shop** | Not started | Specified in technical §13 | Everything (Stage 15) |
+| **Checks** | **Replaced** | Lint, amounts guard, typecheck, 231 unit tests, 67 contract tests, 64 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
+| **Business payments, SDK** | Built | Business screen, checkout page, API keys, webhooks, SDK, guide | Reading and quoting methods; a real payment on mainnet |
 
 ---
 
@@ -361,7 +362,7 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 1.9 Freeze
 
 - [x] 1.9.1 `npm run abi:export`; commit the ABI and the final factory address. *Factory `0x493730b1b8e65fbba7a241252196f386eb112556`; CI fails if the export and the contracts differ.*
-- [ ] 1.9.2 Tag `account-v1`. From here any contract change is a new version with a new address.
+- [x] 1.9.2 Tag `account-v1`. From here any contract change is a new version with a new address. *The code hasn't changed since the review.*
 - [x] 1.9.3 [Owner] Approve deployment. *Approved on 30 December 2026 for the contracts in commit `04658f6`.*
 
 ### Test cases
@@ -397,8 +398,8 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 2.1 Prepare
 
 - [x] 2.1.1 `contracts/script/Deploy.s.sol`: one transaction, no owner, no settings.
-- [ ] 2.1.2 `contracts/DEPLOY.md`: the written checklist: what to check before, the command, what to check after, what to do if it fails (a failed deployment holds nothing and is simply repeated).
-- [ ] 2.1.3 Dry run on X Layer testnet, then a simulated run against mainnet.
+- [x] 2.1.2 `contracts/DEPLOY.md`: the written checklist: what to check before, the command, what to check after, what to do if it fails (a failed deployment holds nothing and is simply repeated).
+- [x] 2.1.3 Dry run on X Layer testnet, then a simulated run against mainnet. *Simulated on both; each printed the expected addresses. About 0.00015 OKB.*
 
 ### Phase 2.2 Deploy [Owner]
 
@@ -457,7 +458,7 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 3.4 Previews
 
 - [ ] 3.4.1 `describeInstruction`: turns any signed instruction into the lines a person confirms. The wallet and the SDK use the same code.
-- [ ] 3.4.2 `matchRequest(instruction, request)`: recipient, amount, token and payment ID all match, or it is refused. One exception: the payer's stock when the request accepts it while the market is closed.
+- [x] 3.4.2 `matchRequest(instruction, request)`: recipient, amount, token and payment ID all match, or it is refused. One exception: the payer's stock when the request accepts it while the market is closed. *`packages/shared/src/request.ts`. The closed-market exception comes with requests for a stock.*
 
 ### Phase 3.5 Market state and session calendar
 
@@ -516,26 +517,26 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 4.1 Worker scaffold
 
 - [x] 4.1.1 `apps/api`: one Worker with typed settings and a rate-limiting binding.
-- [ ] 4.1.2 Add the database, a queue, three cron schedules and the route `api.usepouch.xyz/*`. **[Port]**
+- [x] 4.1.2 Add the database, a queue, three cron schedules and the route `api.usepouch.xyz/*`. **[Port]** *The database and two schedules, every minute and once a day. A queue comes with webhooks and push, which need it.*
 - [x] 4.1.3 Tests that run the Worker's handler with a stand-in chain. *Tests with a local database come with 4.2.*
 
 ### Phase 4.2 Database
 
-- [ ] 4.2.1 Plain SQL migrations (decided, technical §3.3): the tables of product §4.7 and technical §14.2. Amounts are TEXT. **[Port]**
-- [ ] 4.2.2 A schema test that fails if an amount, price or multiplier column isn't TEXT (R1). **[Port]**
+- [ ] 4.2.1 Plain SQL migrations (decided, technical §3.3): the tables of product §4.7 and technical §14.2. Amounts are TEXT. **[Port]** *Built: accounts, activity, requests, sessions. Each later table comes with the feature that uses it.*
+- [x] 4.2.2 A schema test that fails if an amount, price or multiplier column isn't TEXT (R1). **[Port]** *Runs with the unit tests.*
 
 ### Phase 4.3 Cross-cutting rules
 
 - [x] 4.3.1 Errors as `{ error: { code, message } }`, body limit, CORS for the wallet's origin.
 - [x] 4.3.2 Rate limit: 10 deliveries a minute from one address.
 - [ ] 4.3.3 Per-key and per-payer limits, `Idempotency-Key`, registered origins per API key. **[Port]**
-- [ ] 4.3.4 Region check from Cloudflare's country code (L4), returning `REGION_NOT_SUPPORTED`. The IP is not stored. **[Port]**
+- [x] 4.3.4 Region check from Cloudflare's country code (L4), returning `REGION_NOT_SUPPORTED`. The IP is not stored. **[Port]** *Selling and converting only. Plain payments and recovery stay open everywhere, so nobody's money is locked in.*
 - [x] 4.3.5 Logs without personal data (R25). *The relayer writes no logs of its own. Check again when the database and indexer arrive.*
 
 ### Phase 4.4 Sign-in and sessions
 
-- [ ] 4.4.1 A single-use nonce, a `SignIn` message signed by the account's key, checked with X Layer's verifier through a read-only call (technical §10.4).
-- [ ] 4.4.2 A session cookie: HTTP-only, `SameSite=Strict`, 7-day rolling, revocable. A session can never move funds. **[Port]**
+- [x] 4.4.1 A single-use nonce, a `SignIn` message signed by the account's key, checked with X Layer's verifier through a read-only call (technical §10.4). *`POST /v1/sign-in/nonce` and `/v1/sign-in`. A replaced key is locked out.*
+- [x] 4.4.2 A session cookie: HTTP-only, `SameSite=Strict`, 7-day rolling, revocable. A session can never move funds. **[Port]** *Sign out on one device or everywhere. The wallet doesn't ask anyone to sign in yet: nothing it shows needs it.*
 
 ### Phase 4.5 Chain access
 
@@ -547,23 +548,23 @@ Step by step in setup-plan Phases 0–2.
 - [ ] 4.6.1 xStocks API client: tokens, share price, multipliers, halts, sessions; the price read from the response text, never as a floating-point number (R1). *The price route exists.*
 - [ ] 4.6.2 Last-known-good list served when the issuer's API is down. **[Port]**
 - [ ] 4.6.3 The daily token-list check (0.3.6), opening a review item on any difference. **[Port]**
-- [ ] 4.6.4 `GET /v1/health`: version, factory address, database, age of the newest block, relayer balance as "enough" or "low".
+- [ ] 4.6.4 `GET /v1/health`: version, factory address, database, age of the newest block, relayer balance as "enough" or "low". *Built, with whether the history is up to date. Left: the version.*
 
 ### Phase 4.7 Deploy
 
 - [ ] 4.7.1 [Owner] `npx wrangler login`.
-- [ ] 4.7.2 Create the Worker; set `APP_ORIGIN = "https://usepouch.xyz"`, `RPC_URL` and `FEE_TO`. *`APP_ORIGIN` and `RPC_URL` are set; `FEE_TO` waits for the fee wallet's address (0.2.5).*
+- [ ] 4.7.2 Create the Worker; set `APP_ORIGIN = "https://usepouch.xyz"`, `RPC_URL` and `FEE_TO`. *`APP_ORIGIN` and `RPC_URL` are set; `FEE_TO` waits for the fee wallet's address (0.2.5).* *`npm run deploy` also creates the database and its tables. `INDEX_FROM` waits for the contract's block.*
 - [ ] 4.7.3 [Owner] `npx wrangler secret put RELAYER_PRIVATE_KEY`: a wallet made only for this, holding a little OKB.
 - [ ] 4.7.4 The custom domain `api.usepouch.xyz`. *Written in `apps/api/wrangler.toml`; it takes effect with the first deploy.*
 
 ### Phase 4.8 The relayer
 
 - [x] 4.8.1 `/v1/relay/pay` and `/sell`: check the token, the pool, the fee and its recipient; simulate the exact call, signature included; send it; never above 1,500,000 gas.
-- [ ] 4.8.2 **Nonces when two payments arrive together:** one place that hands them out, and a retry for a transaction that was never included (T6).
+- [x] 4.8.2 **Nonces when two payments arrive together:** one place that hands them out, and a retry for a transaction that was never included (T6). *One Durable Object, `sender.ts`; 8 payments at once succeeded on a local copy of X Layer.*
 - [x] 4.8.3 `convertAndPay` (1.6), with the same checks on every step: listed tokens and pools only, and every `amountOut` against the reference price. No fee is due when nothing leaves the account but a wrap or unwrap.
-- [ ] 4.8.4 The sanctions list and the token's pause state checked before sending, to answer in words.
-- [ ] 4.8.5 An alert when the relayer's OKB is low.
-- [ ] 4.8.6 The app checks the fee address it is given against one built into the app (technical §16.1).
+- [x] 4.8.4 The sanctions list and the token's pause state checked before sending, to answer in words. *`packages/shared/src/checks.ts`, used by the wallet and the relayer. The list's answer is required: without it nothing is sent.*
+- [x] 4.8.5 An alert when the relayer's OKB is low. *`GET /v1/health`, asked every hour by `.github/workflows/health.yml`. It starts once the repository variable `API_LIVE` is 1.*
+- [x] 4.8.6 The app checks the fee address it is given against one built into the app (technical §16.1). *Built. The app signs nothing until `FEE_TO_ADDRESS` holds the owner's fee wallet.*
 
 ### Test cases
 
@@ -574,8 +575,8 @@ Step by step in setup-plan Phases 0–2.
 | TC4.3 | A payment that would fail on the chain | Refused with the plain reason; no OKB spent |
 | TC4.4 | 20 payments from 20 accounts at once | All included, each once |
 | TC4.5 | 11th delivery in a minute from one address | `429` |
-| TC4.6 | Sign-in nonce used twice, or older than 5 minutes | Refused |
-| TC4.7 | A migration with a non-TEXT amount | The schema test fails |
+| TC4.6 | Sign-in nonce used twice, or older than 5 minutes | **Built.** Refused |
+| TC4.7 | A migration with a non-TEXT amount | **Built.** The schema test fails |
 | TC4.8 | The keyed RPC is down | The public RPC answers |
 | TC4.9 | The issuer's API is down | Last-known-good list; conversions stop only where a price is missing |
 | TC4.10 | Every route in production | Under 10 ms CPU, at most 5 outbound requests (the platform's limit is 50) |
@@ -705,7 +706,7 @@ Step by step in setup-plan Phases 0–2.
 
 ## Stage 7: Indexer, settlement and delivery
 
-**Goal:** every Pouch payment and every incoming transfer is recorded exactly once, at the right finality; reorgs are undone; shops and users are told reliably; all on a one-minute schedule.
+**Goal:** every Pouch payment and every incoming transfer is recorded exactly once, at the right finality; reorgs are undone; businesses and users are told reliably; all on a one-minute schedule.
 **Spec:** technical §12.8–12.11, §13.4, §15; product §4.2.6–4.2.7, §4.3.6, §4.5, §5.6.
 **Needs:** 4.2; Stage 6 for requests.
 
@@ -716,31 +717,32 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 7.2 One-minute indexer
 
-- [ ] 7.2.1 From a stored cursor to the newest block, in steps of at most **100 blocks** (the public RPC's limit; about 60 blocks a minute). **[Port]**
-- [ ] 7.2.2 Events: `Paid`, `Sold`, `Converted`, `FeePaid`, `AccountCreated`, `KeysSet`, `RecoveryStarted`, `RecoveryCancelled`; stock pauses and multiplier changes. **[Port]**
+- [x] 7.2.1 From a stored cursor to the newest block, in steps of at most **100 blocks** (the public RPC's limit; about 60 blocks a minute). **[Port]** *At most 5 steps a run, so an hour missed is caught up in under ten runs. Checked against X Layer's own record of the busiest pools in `tests/live/indexer.test.ts`.*
+- [ ] 7.2.2 Events: `Paid`, `Sold`, `Converted`, `FeePaid`, `AccountCreated`, `KeysSet`, `RecoveryStarted`, `RecoveryCancelled`; stock pauses and multiplier changes. **[Port]** *Built for the accounts' own events. Left: stock pauses and multiplier changes.*
 - [ ] 7.2.3 New Chainlink rounds → `price_point`. **[Port]**
-- [ ] 7.2.4 Finality from the "safe" and "finalized" tags; measure both for a week (T5). **[Port]**
-- [ ] 7.2.5 Reorgs: delete from the changed block on and index again in one step. **[Port]**
+- [ ] 7.2.4 Finality from the "safe" and "finalized" tags; measure both for a week (T5). **[Port]** *Worked out from the safe and final blocks, which each run records. When measured, safe was 53 blocks behind and final 1,200. Left: measure for a week.*
+- [x] 7.2.5 Reorgs: delete from the changed block on and index again in one step. **[Port]** *Everything after the safe point is read again each run, so a replaced block corrects itself. If a safe block is replaced, it goes back to the final point.*
 
 ### Phase 7.3 Money arriving from outside
 
-- [ ] 7.3.1 `Transfer` logs of listed tokens to Pouch accounts, in groups; unknown tokens are never fetched or notified. **[Port]**
-- [ ] 7.3.2 The app reads balances itself, so new money shows without waiting for the indexer.
+- [x] 7.3.1 `Transfer` logs of listed tokens to Pouch accounts, in groups; unknown tokens are never fetched or notified. **[Port]** *Up to 1,000 accounts in one search.*
+- [x] 7.3.2 The app reads balances itself, so new money shows without waiting for the indexer. *Already how the app works.*
 
 ### Phase 7.4 Payments API
 
-- [ ] 7.4.1 `GET /v1/payments/{id}` and `GET /v1/transfers/{address}`. **[Port]**
+- [x] 7.4.1 `GET /v1/payments/{id}` and `GET /v1/transfers/{address}`. **[Port]** *`GET /v1/payments/{id}` for anyone, `GET /v1/activity` for the account's own session.*
 
 ### Phase 7.5 Developer webhooks
 
-- [ ] 7.5.1 One endpoint per app, its secret derived and shown once. **[Port]**
-- [ ] 7.5.2 `Pouch-Signature` header, body per technical §13.4, `finality` reported by block tag. *Signing and checking are in `packages/shared`; sending is to port.*
-- [ ] 7.5.3 At least once, with backoff for 24 hours; above the app's threshold only when finalized. **[Port]**
+- [x] 7.5.1 One endpoint for each business, its secret derived and shown once.
+- [x] 7.5.2 `Pouch-Signature` header and body per technical §13.4.
+- [x] 7.5.3 At least once, with backoff for 24 hours.
+- [ ] 7.5.4 Above a threshold, only when finalized; `payment.failed` and `request.expired`. *Needed before payments may exceed $250.*
 
 ### Phase 7.6 Push notifications
 
-- [ ] 7.6.1 Web Push on WebCrypto (decided); a default message without amounts or names. **[Port]**
-- [ ] 7.6.2 Security notices that can't be switched off: **a recovery was started**, keys changed, a sign-in from a new device.
+- [x] 7.6.1 Web Push on WebCrypto (decided); a default message without amounts or names. **[Port]**
+- [ ] 7.6.2 Security notices that can't be switched off: **a recovery was started**, keys changed, a sign-in from a new device. *Built: recovery started or stopped, and keys changed. Left: a sign-in from a new device. The owner makes the VAPID pair (`scripts/keys/vapid-keys.mjs`) when the relayer is deployed.*
 
 ### Phase 7.7 Daily reconciliation
 
@@ -750,14 +752,14 @@ Step by step in setup-plan Phases 0–2.
 
 | ID | Case | Expected |
 |---|---|---|
-| TC7.1 | A fake `Paid` event from an unknown contract | Ignored |
+| TC7.1 | A fake `Paid` event from an unknown contract | **Built.** Ignored |
 | TC7.2 | A report whose receipt has another payment ID | Refused |
-| TC7.3 | The app closes before reporting | The next run records it |
-| TC7.4 | Ten missed runs | Caught up in steps of 100 blocks |
-| TC7.5 | A block's hash changes | Rows undone and indexed again |
+| TC7.3 | The app closes before reporting | **Built.** The next run records it |
+| TC7.4 | Ten missed runs | **Built.** Caught up in steps of 100 blocks |
+| TC7.5 | A block's hash changes | **Built.** Rows undone and indexed again |
 | TC7.6 | A webhook receiver fails three times, then works | Delivered once; retries logged |
-| TC7.7 | $1,500 to a shop with the default threshold | Webhook only after finalized |
-| TC7.8 | A recovery started on an account | The owner is notified within a minute or two |
+| TC7.7 | $1,500 to a business with the default threshold | Webhook only after finalized |
+| TC7.8 | A recovery started on an account | **Built.** The owner is notified within a minute or two |
 | TC7.9 | A plain stock's multiplier changes | Balances still reconcile |
 
 ### Exit gate
@@ -840,7 +842,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 9.1.2 The key exists in memory only while it signs.
 - [x] 9.1.3 Open an existing account with its passkey on a new device.
 - [x] 9.1.4 The address computed on the device; no address is given out until the factory is live on mainnet.
-- [ ] 9.1.5 A password account warns that clearing the browser removes the key, and offers the recovery file again.
+- [x] 9.1.5 A password account warns that clearing the browser removes the key, and offers the recovery file again. *On the creation step, in Security and when signing out.*
 - [ ] 9.1.6 Device tests: iPhone, Android, Windows and Mac browsers, and the installed app (T4).
 - [x] 9.1.7 Nothing is awaited between a tap and the passkey prompt.
 
@@ -848,8 +850,8 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 9.2.1 Welcome: create with a passkey or a password. No field anywhere accepts another wallet's recovery phrase or key.
 - [x] 9.2.2 The recovery code, shown once, with copy; the account is saved only after the person confirms they kept it.
-- [ ] 9.2.3 Country and age confirmation, disclosures in plain words (product §5.3, §10.4); blocked countries see a clear screen.
-- [ ] 9.2.4 A short, honest explanation of "quantum-safe": what it protects, and what it doesn't.
+- [x] 9.2.3 Country and age confirmation, disclosures in plain words (product §5.3, §10.4); blocked countries see a clear screen. *`CountryScreen.tsx`. The answer stays on the device. Recovery is never blocked.*
+- [x] 9.2.4 A short, honest explanation of "quantum-safe": what it protects, and what it doesn't. *`/settings/about`, linked from Welcome and Settings.*
 - [ ] 9.2.5 Optional Pouch name (Stage 6).
 
 ### Phase 9.3 Home
@@ -865,15 +867,17 @@ Step by step in setup-plan Phases 0–2.
 - [x] 9.4.1 **Start a recovery:** paste the code on any device, make a new everyday key, sign with SLH-DSA, send it through the relayer. The saved text includes a key ID, so an account that has never paid can be recovered too.
 - [x] 9.4.2 The date from which it can be finished, then **Finish**.
 - [x] 9.4.3 **"Someone started a recovery"**: a banner on Home and Settings with one action, "Stop it and get a new code". It replaces the recovery key and keeps the everyday key, so whoever has the old code can't simply start again.
-- [ ] 9.4.4 A practice check of the code that sends nothing ("your code works").
+- [x] 9.4.4 A practice check of the code that sends nothing ("your code works"). *In Security.*
 - [x] 9.4.5 The relayer accepts key and recovery instructions.
 - [ ] 9.4.6 The whole recovery rehearsed on a real phone with a passkey. *So far only on a local copy of the chain, with stand-in signature checks and password accounts.*
 
 ### Phase 9.5 Receive and Add money
 
 - [x] 9.5.1 Receive: address, QR code, copy, and the "X Layer only" warning.
-- [ ] 9.5.2 Add money: how to send xStocks and dollars from OKX Wallet, an exchange or another wallet, step by step.
+- [x] 9.5.2 Add money: how to send xStocks and dollars from OKX Wallet, an exchange or another wallet, step by step. *`/add-money`.*
 - [ ] 9.5.3 "Money arrived" when a balance grows while the app is open.
+- [ ] 9.5.4 **Bring stocks from another wallet** (product §3.3, technical §10.12): connect once, tick, confirm there, disconnect. On a computer, any browser-extension wallet.
+- [ ] 9.5.5 The same on a phone with OKX Wallet, after a security review of the hand-off between the two browsers.
 
 ### Phase 9.6 Holding screens
 
@@ -894,6 +898,9 @@ Step by step in setup-plan Phases 0–2.
 | TC9.8 | 5 plain AAPLx and 3 wrapped | One row, 8.01 shares |
 | TC9.9 | An unknown token in the account | Not on Home, never priced |
 | TC9.10 | A visitor from the US | A clear "not available" screen |
+| TC9.11 | Connect a wallet holding plain AAPLx, wrapped TSLAx and an unknown token | The two stocks listed, the unknown token not; both arrive at the Pouch address shown |
+| TC9.12 | Every request made to the connected wallet | Its address, the network and plain transfers to the person's own account; never an approval, a permit or a message |
+| TC9.13 | The wallet has no OKB; is on another network; the person refuses the second of two transfers | Said before any confirmation; asked to switch; the first has arrived and the second hasn't moved |
 
 ### Exit gate
 
@@ -914,8 +921,8 @@ Step by step in setup-plan Phases 0–2.
 - [x] 10.1.3 The most stock that may be sold, signed from the reference price.
 - [x] 10.1.4 The relayer delivers and pays the network fee.
 - [x] 10.1.5 "Paid" only on a confirmed receipt with the account's own `Paid` event.
-- [ ] 10.1.6 Compare with Chainlink as well, and check the sequencer, pauses and the sanctions list before signing.
-- [ ] 10.1.7 A payment kept on the device before it is sent: on reopening, check `paid(paymentId)` first; a retry reuses the same ID; no second payment for the same intent. Do the same check before signing a new payment while an earlier one that failed or got no answer hasn't expired, because anyone can still deliver it.
+- [x] 10.1.6 Compare with Chainlink as well, and check the sequencer, pauses and the sanctions list before signing. *The same checks run before the confirm sheet opens. Chainlink's price must be fresh and within 2% of the issuer's. META and MSFT trade only while the US market is open, on every screen.*
+- [x] 10.1.7 A payment kept on the device before it is sent: on reopening, check `paid(paymentId)` first; a retry reuses the same ID; no second payment for the same intent. Do the same check before signing a new payment while an earlier one that failed or got no answer hasn't expired, because anyone can still deliver it. *`lib/pending.ts`. Tested with 300 random runs of lost, late and repeated payments.*
 - [ ] 10.1.8 Prices refresh every 30 seconds; changed lines are highlighted and confirmed again.
 
 ### Phase 10.2 Send and Pay
@@ -1011,29 +1018,29 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 12.0 How a request travels
 
-- [ ] 12.0 [Decision] Should the first pay links work without a database? The link itself would carry the request and its signature, and the payer's app would check it. *Recommendation: yes. It needs no server storage and nobody can alter it. The limits: such a link can't be cancelled, its status comes only from the chain, and it is too long for a QR code, which would hold only the address, amount and payment ID, unsigned. Technical §12.4 changes first; stored requests (6.1) follow with the database.*
+- [x] 12.0 [Decision] How the first pay links travel. **Decided: short links; the signed request is kept by the relayer, in one small Durable Object each, so no database is needed.** The link holds the request's fingerprint, so the server can't swap it for another. *The earlier idea, a link that carries the whole request, was dropped: a quantum-safe signature makes it about 7,000 characters, which Telegram cuts and a QR code can't hold. The first design here also let a server answer a random ID with someone else's validly signed request; the fingerprint closes that.*
 
 ### Phase 12.1 Create a request
 
-- [ ] 12.1.1 Amount or open; note; what to receive; expiry; one-time or reusable. Signed with the account's key.
-- [ ] 12.1.2 Share the link; show the QR code.
+- [x] 12.1.1 Amount or open; note; what to receive; expiry; one-time or reusable. Signed with the account's key. *Dollars, set or open. A request for a stock waits; its fields are already in the signed type. `RequestScreen.tsx`.*
+- [x] 12.1.2 Share the link; show the QR code.
 
 ### Phase 12.2 My requests
 
-- [ ] 12.2.1 Status, who paid, receipts, cancel.
+- [x] 12.2.1 Status, who paid, receipts, cancel. *For requests made on this device. Receipts are the OKLink link until 13.x.*
 
 ### Phase 12.3 Pay a request
 
-- [ ] 12.3.1 Open a link → verify the signature on the device → the pipeline with its fields locked.
+- [x] 12.3.1 Open a link → verify the signature on the device → the pipeline with its fields locked. *`PayLink.tsx`. Its status is read again just before signing.*
 
 ### Phase 12.4 Scan
 
-- [ ] 12.4.1 Pouch links, plain addresses and `ethereum:` links on `@196`; anything else is refused. Pasting does the same.
+- [x] 12.4.1 Pouch links, plain addresses and `ethereum:` links on `@196`; anything else is refused. Pasting does the same. *`ScanScreen.tsx`. The camera's picture stays on the device. Not yet tried with a real phone's camera.*
 
 ### Phase 12.5 The pay page for people without Pouch
 
-- [ ] 12.5.1 `/pay/{id}`: who asks, how much, for what, in a page anyone can open.
-- [ ] 12.5.2 Create an account in a minute and pay; or see the address and amount to send from any wallet on X Layer, with the note that the recipient will see "money received", not "request paid".
+- [x] 12.5.1 `/pay/{id}`: who asks, how much, for what, in a page anyone can open.
+- [x] 12.5.2 Create an account in a minute and pay; or see the address and amount to send from any wallet on X Layer, with the note that the recipient will see "money received", not "request paid".
 
 ### Phase 12.6 Get paid your way
 
@@ -1065,23 +1072,23 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 13.1.1 **First version from the chain:** past balances and counters show where something happened, then the events there say what. Receipts and "Show older" included. No server needed.
 - [x] 13.1.4 Show conversions: one line for a swap or a payment from several stocks, from its `Converted` events.
-- [ ] 13.1.2 Full history, filters and search from the indexer.
+- [ ] 13.1.2 Full history, filters and search from the indexer. *The full history is served by `GET /v1/activity`. Built in the app: filters and search over what is loaded. Left: read the server's copy, so old activity loads faster.*
 - [x] 13.1.3 Only listed assets and Pouch payments appear, so spam and look-alike transfers can't.
 
 ### Phase 13.2 Receipts
 
-- [ ] 13.2.1 What was sold and at what price, the reference price and its time, the fee, the OKLink transaction. Share as an image without balances. *Built: what was sold or bought, the price, the fee and the link. Left: the reference price with its time, and sharing.*
+- [ ] 13.2.1 What was sold and at what price, the reference price and its time, the fee, the OKLink transaction. Share as an image without balances. *Built: what was sold or bought, the price, the fee and the link. Also built: sharing as an image, with addresses instead of saved names. Left: the reference price with its time.*
 
 ### Phase 13.3 Notifications
 
-- [ ] 13.3.1 Push after a tap; a list in the app; a switch per kind, except security notices.
+- [x] 13.3.1 Push after a tap; a list in the app; a switch per kind, except security notices. *Done: push and the switches in Settings, and the list behind the bell on Home.*
 
 ### Phase 13.4 Settings
 
 - [ ] 13.4.1 Cash first, spending order, never spend, after hours, limits.
 - [ ] 13.4.2 **Security:** which key protects the account, check or replace the recovery code, replace both keys, recovery status.
-- [ ] 13.4.3 Saved addresses, display currency, country and disclosures, help.
-- [ ] 13.4.4 Sign out of this device (with a warning when a password account has no recovery code) and Delete my data.
+- [ ] 13.4.3 Saved addresses, display currency, country and disclosures, help. *Built: saved addresses on this device, with a warning about look-alikes; country and disclosures; help. Left: display currency.*
+- [x] 13.4.4 Sign out of this device (with a warning when a password account has no recovery code) and Delete my data. *Records of unsettled payments survive signing out, so nobody pays twice.*
 
 ### Test cases
 
@@ -1089,7 +1096,7 @@ Step by step in setup-plan Phases 0–2.
 |---|---|---|
 | TC13.1 | A zero-value transfer from a look-alike address | Not in Activity |
 | TC13.2 | A payment that failed | Shown as failed, with "nothing moved" |
-| TC13.3 | A shared receipt | No balance anywhere |
+| TC13.3 | A shared receipt | **Built.** No balance anywhere |
 | TC13.4 | Replace both keys | The old key and the old code no longer work |
 | TC13.5 | Own daily limit $100, a $150 payment | `LIMIT_REACHED` |
 
@@ -1143,31 +1150,38 @@ Step by step in setup-plan Phases 0–2.
 
 ## Stage 15: Developer platform
 
-**Goal:** any developer on X Layer can add "Pay with stocks", and a demo shop proves it end to end.
+**Goal:** any business can take payments in stocks on X Layer, in person or on its website.
 **Spec:** technical §13; product §3.4, §6.3, §7.5.
 **Needs:** Stages 7 and 12.
 
-### Phase 15.1 Apps and keys
+### Phase 15.1 Business profile and keys
 
-- [ ] 15.1.1 [Decision] A small `/developers` page: create an app, its webhook address and allowed origins.
-- [ ] 15.1.2 API keys, shown once, stored as HMAC-SHA-256 (decided), scoped and rotatable. **[Port]**
+- [x] 15.1.1 A **Business** screen: sign the profile once, make an API key, set the webhook address and test it. *Decided: one business for each account, instead of a separate page of "apps".*
+- [x] 15.1.2 API keys, shown once, replaceable, able to make and read checkouts and nothing else. *Kept as a SHA-256 (technical §13.1).*
 
 ### Phase 15.2 `@pouch/sdk`
 
-- [ ] 15.2.1 The methods of technical §13.2, built on `packages/shared`; it never holds keys and never signs by itself.
-- [ ] 15.2.2 `verifyWebhook` with a constant-time comparison and a 5-minute window. *The check is in `packages/shared`.*
+- [x] 15.2.1 `createCheckout` and `getCheckout`. It holds no key that can move money, and works out every link itself.
+- [x] 15.2.2 `verifyWebhook` with a constant-time comparison and a 5-minute window.
+- [ ] 15.2.3 The reading and quoting methods of technical §13.2. *Needs Stage 5.*
+- [ ] 15.2.4 [You] An npm account, if we want `npm install @pouch/sdk` by name. *Until then it installs from the site's own link.*
 
 ### Phase 15.3 React components
 
-- [ ] 15.3.1 `<PayWithStocks />`, `<StockAmount />`, `<MarketChip />`.
+- [x] 15.3.1 `<PayWithStocks />`.
+- [ ] 15.3.2 `<StockAmount />` and `<MarketChip />`.
 
-### Phase 15.4 Demo shop
+### Phase 15.4 Real business payments
 
-- [ ] 15.4.1 A product page and checkout; the order turns "Paid" only from the webhook.
+*This replaces the demo shop (decided 31 December 2026): nothing pretend. A business uses Pouch itself.*
+
+- [x] 15.4.1 **Take a payment** on the Business screen: amount and what it's for, a QR code and link, and "Paid" when X Layer has it.
+- [x] 15.4.2 The checkout page: proved on the customer's device, paid from stocks or dollars, with a link back to the business.
+- [ ] 15.4.3 [You] A real business takes a real payment on mainnet. *Waits for the deployment.*
 
 ### Phase 15.5 Documentation
 
-- [ ] 15.5.1 Quickstart, reference, errors, webhook checks.
+- [x] 15.5.1 The guide at `/developers`: quickstart, webhook checks, errors, and the API for other languages. *Tests run its code.*
 
 ### Test cases
 
@@ -1175,7 +1189,7 @@ Step by step in setup-plan Phases 0–2.
 |---|---|---|
 | TC15.1 | The SDK and the wallet describe the same instruction | Identical lines |
 | TC15.2 | A tampered webhook body; an old timestamp | Refused |
-| TC15.3 | The demo shop, end to end (product §3.4) | Paid only after the webhook |
+| TC15.3 | A business checkout, end to end (product §3.4) | Paid only from X Layer's record, then one signed webhook |
 | TC15.4 | The quickstart from an empty folder | Works without help |
 
 ### Exit gate (M5)
@@ -1253,7 +1267,7 @@ Step by step in setup-plan Phases 0–2.
 
 ### W2 Try it simulator (needs Stage 10)
 
-- [ ] W2.1 The real screens on sample money, labelled "Simulator · sample money, nothing real moves"; no requests, no storage.
+- [x] W2.1 The real screens on sample money, labelled "Simulator · sample money, nothing real moves"; no requests, no storage. *Pay, Send and Swap, with the app's own quotes, order and confirm sheet. Two things are ahead of the app: the price countdown (10.1.8) and the exact after-hours gap (11.4.2).*
 
 ### W3 Link previews (needs Stage 12)
 
@@ -1281,10 +1295,10 @@ How Pouch answers each one:
 - [ ] H.2.1 Re-read the event page for rule changes, and for what it says about OKX Wallet's post-quantum features and the event's soulbound token (SBT).
 - [ ] H.2.2 What fits honestly: Receive and Add money instructions for OKX Wallet users; the SBT if a Pouch account can hold it (T7).
 - [ ] H.3.1 [Owner] Invite real people with small amounts and low limits. No payments to yourself dressed up as users.
-- [ ] H.3.2 A short public page of real numbers, read from the chain: accounts, payments, dollars.
-- [ ] H.4.1 A 2–3 minute demo video of the live app.
+- [x] H.3.2 A short public page of real numbers, read from the chain: accounts, payments, dollars. *`/numbers`, filled by `scripts/checks/numbers.mjs`. It says nobody has paid yet until the script is run after the first payments.*
+- [ ] H.4.1 A 2–3 minute demo video of the live app. *The script is in `docs/submission.md`. It needs the live contract.*
 - [ ] H.4.2 README: what it does, how it uses post-quantum technology, addresses, how to check it, and **what was made during the event and what was reused**. The brand, the interface components and some unit maths predate it; the contracts, keys, relayer, xStocks support and payment screens were made during it. *A first version is there; the addresses and transaction links wait for Stage 2.*
-- [ ] H.4.3 [Owner] Send the form before the deadline, with time to spare.
+- [ ] H.4.3 [Owner] Send the form before the deadline, with time to spare. *The text is drafted in `docs/submission.md`; its blanks wait for the deployment.*
 
 ---
 
@@ -1373,3 +1387,5 @@ How Pouch answers each one:
 | 2026-12-30 | 11.1 | Buy: exact dollars into any listed stock, from any of the three dollars. Two purchases made in the app on a local copy of X Layer |
 | 2026-12-30 | 2.2 | Finished tasks ticked against evidence, and the path to the first release reordered: live first, then safe for others, then requests |
 | 2026-12-30 | 1.9.3 | The owner approved the account contract for deployment, as it is in commit `04658f6`: factory `0x493730b1b8e65fbba7a241252196f386eb112556`. The deployment was rehearsed, sending included, on a local copy of X Layer mainnet; the testnet run (2.1.3) was not done |
+| 2026-12-31 | 7.5, 15 | Business payments built: signed profiles, checkouts whose link is their fingerprint, API keys, webhooks, the SDK and its guide. The demo shop is dropped, and "shop" became "business" everywhere |
+| 2027-01-01 | 9.5.4, 9.5.5 | Decided by the owner: people can connect a wallet once to bring their stocks in. Before, the specs said Pouch never connects one. Not built yet |

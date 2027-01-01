@@ -70,7 +70,7 @@ Each step needs the one before it. A logo picked before the personality is agree
 ### 1.3 Audience *(from spec)*
 
 - **Primary:** people outside the US (Nigeria, India, the Philippines, Argentina, the Gulf, Europe…) who hold or want US stocks on X Layer as savings, from a few hundred to tens of thousands of dollars.
-- **Secondary:** freelancers and small online shops taking digital dollars on X Layer; friends and families; developers building on X Layer.
+- **Secondary:** freelancers and small online businesses taking digital dollars on X Layer; friends and families; developers building on X Layer.
 - **Judges and the X Layer community** for the hackathon.
 - **Not for:** US persons, or people in the UK, Canada, Australia or sanctioned countries: the issuer doesn't offer xStocks there.
 
@@ -503,7 +503,7 @@ Gain and loss follow Western convention. Markets that read red as up get their o
 
 **Rule:** gradients are only ever skies, and skies are smooth, never dotted. Text on a sky is always `--color-text-on-sky` (`#EDF1F4`).
 
-**The sky cap.** Every app screen starts with one sky: a band, flush at the top and rounded at the bottom (32px on phones, 28px from 768px), holding the status bar, the app bar and the screen's headline (balance, amount, stock, shop). Its sky is the market state: dawn pre-market, day open, dusk after hours, night closed. On tablets it spans the content column beside the rail; on desktop the main area beside the sidebar, with the breadcrumb and title. The cap keeps its dark sky in light mode too: its rounded edge never fades into the light page, so the contrast problem the old hero had is gone. A soft white glow at its lower edge is the only light effect; no grain on caps. The chart fill is the only other gradient in the app. Exceptions: the camera, the Welcome screens (already full sky), and the pay page and shop pages, which belong to other people's sites.
+**The sky cap.** Every app screen starts with one sky: a band, flush at the top and rounded at the bottom (32px on phones, 28px from 768px), holding the status bar, the app bar and the screen's headline (balance, amount, stock, business). Its sky is the market state: dawn pre-market, day open, dusk after hours, night closed. On tablets it spans the content column beside the rail; on desktop the main area beside the sidebar, with the breadcrumb and title. The cap keeps its dark sky in light mode too: its rounded edge never fades into the light page, so the contrast problem the old hero had is gone. A soft white glow at its lower edge is the only light effect; no grain on caps. The chart fill is the only other gradient in the app. Exceptions: the camera, the Welcome screens (already full sky), and the pay page and business pages, which belong to other people's sites.
 
 ### 4.6 Light and dark mode
 
@@ -753,12 +753,12 @@ Flows 1–5 are in `build.mjs`; flows 6–11 are in `flows2.mjs`.
 |---|---|---|---|---|---|
 | 1 | **Send shares to an address** | 0.2 AAPL to a pasted address that resolves to a Pouch user; market open; no conversion | Home, Amount, Recipient, Preview, Passkey, Sending, Sent, Receipt | Amount + recipient dialog, Preview dialog | Send page with live preview, Sent dialog |
 | 2 | **View a stock position** | AAPL on a Saturday night; reference price frozen, 24/7 price shown on request | Home, Stock detail, Read a point + 24/7 price, Your position | Stock detail (stacked) | Stock detail (chart + right column) |
-| 3 | **Pay a shop after hours** | Scan a café's request; after-hours consent; prices move; paid; liquidity error | Scan, Preview (consent needed), Prices moved, Passkey, Paid, Not enough liquidity | Scan, Preview dialog | Pay a request from its link, Paid |
+| 3 | **Pay a business after hours** | Scan a café's request; after-hours consent; prices move; paid; liquidity error | Scan, Preview (consent needed), Prices moved, Passkey, Paid, Not enough liquidity | Scan, Preview dialog | Pay a request from its link, Paid |
 | 4 | **Get paid straight into a stock** | Receive code, then a $350 request that pays out in NVDA | Receive, Request, Share, Paid + My requests | Request with live preview + list | Requests table + receive code |
 | 5 | **Get started** | Create an account with a passkey, recovery code, disclosures, Pouch name | Welcome, Create, Recovery code, Country and disclosures, Pouch name, Home (empty) | Welcome | Welcome with ways back in, Checks card |
 | 6 | **Send when they want a different stock** | $50 from NVDA to @lucas, who receives AAPL; one transaction sells, buys and delivers | Amount, Recipient, Pay from (source picker), Preview with two legs, Sent, What Lucas sees | Preview + sources dialog | Send page with source picker |
 | 7 | **Pay page, for people without Pouch** | Ngozi, who doesn't use Pouch, sends dollars for Chidi's request from another wallet; always light | Request, Pick the dollars, Send, Arrived | One centered card | Request beside the payment |
-| 8 | **Shop checkout with Pay with stocks** | Paso (a demo shop) adds `<PayWithStocks />`; Amara pays $140 from TSLA | Shop checkout, Pouch opens the request, Switched source, Paid, Back at the shop | Shop checkout | Checkout, SDK dialog (QR, Pouch here, or dollars), button kit |
+| 8 | **Business checkout with Pay with stocks** | A business adds `<PayWithStocks />`; Amara pays $140 from TSLA | Business checkout, Pouch opens the request, Switched source, Paid, Back at the business | Business checkout | Checkout, SDK dialog (QR, Pouch here, or dollars), button kit |
 | 9 | **Buy, sell and swap** | $300 of cash into MSFT; sell AAPL; swap AAPL to NVDA | Stock list, Buy, Bought, Sell, Swap, No cash | List beside the trade panel | Trade table + panel |
 | 10 | **Activity and receipts** | The week's feed with pending, failed and a two-leg receipt | Feed by day, Search, Receipt with two legs, Failed | Feed beside the receipt | Activity table + receipt |
 | 11 | **Settings** | What to receive, what to spend first, security, delete my data | Settings, When I get paid, Spending, Keys and recovery, Delete my data | List and detail | Two-pane settings |
@@ -772,7 +772,7 @@ Flows 1–5 are in `build.mjs`; flows 6–11 are in `flows2.mjs`.
   live preview on the right (no steps); success is a small dialog.
 - Every screen starts with the sky cap (§4.5); its sky follows the market state. On Home it holds the market chip, Scan and
   notifications, the balance, the week's line and the four tiles. On a stock it holds the ticker, price and change; on Pay,
-  the shop and the amount. Tablet: the cap spans the content column, balance left and tiles right. Desktop: it spans the
+  the business and the amount. Tablet: the cap spans the content column, balance left and tiles right. Desktop: it spans the
   main area with the breadcrumb, title and headline, content centred to 1080px.
 - Content under the cap sits on panels stacked with 8px gaps; rows have no dividers.
 - Every money screen ends with "You keep". Pay stays disabled until after-hours consent is ticked. "Sent" and
@@ -789,7 +789,7 @@ Flows 1–5 are in `build.mjs`; flows 6–11 are in `flows2.mjs`.
 | Request + QR | P0 | Flow 4 | `Draft` |
 | Send (recipient gets a different stock) | P0 | Flow 6 (flow 1 is the same-stock case) | `Draft` |
 | Pay page for people without Pouch (`usepouch.xyz/pay/{id}`) | P0 | Flow 7 | `Draft` |
-| Demo shop checkout with `<PayWithStocks />` | P0 | Flow 8 | `Draft` |
+| Business checkout with `<PayWithStocks />` | P0 | Flow 8 | `Draft` |
 | Stock detail | P1 | Flow 2 | `Draft` |
 | Buy / Sell / Swap | P1 | Flow 9 | `Draft` |
 | Activity | P1 | Flow 10 | `Draft` |
@@ -922,6 +922,9 @@ Regenerate colors with `node docs/brand/system/build/colors.mjs`, then `showcase
 | 2026-12-11 | Holdings rows and the website's stock cards read "Tracks {name} · {shares}" under the ticker; the name comes from a reviewed `name` field in the allowlist | People recognise Apple faster than AAPL; "Tracks" keeps it a description, not a claim of shares. One source for both | §1.6, §9 |
 | 2026-12-30 | **Pouch is built for xStocks on X Layer, with a quantum-safe account.** The sign-off is the words "Built on X Layer"; the quantum claim is limited to who can move money out of an account | Your direction. An X Layer mark needs its owner's permission, and a wider claim would be untrue | §1.7 |
 | 2026-12-30 | Flow 5 saves a recovery code instead of a second passkey; flow 7 pays with dollars from any wallet instead of connecting one | An account accepts only its own two quantum-safe keys, so another wallet can't sign for it | §10 |
+| 2026-12-31 | **We say "business", never "shop".** Freelancers, cafés, websites and online stores all take payments the same way | You: "shop" is too specific | §2, §10 |
+| 2026-12-31 | **No demo shop, and nothing else pretend.** Businesses use a real Business screen, checkout page and SDK instead | You: everything must be live and working | §10 |
+| 2027-01-01 | **People can connect a wallet once, to bring their stocks in.** On a computer, any browser-extension wallet; on a phone, OKX Wallet first; the address and QR code for the rest. It moves the stocks and never imports the wallet | You: copying an address by hand is worse for someone who already holds stocks. Rules in technical.md §10.12 | §10 |
 
 ---
 

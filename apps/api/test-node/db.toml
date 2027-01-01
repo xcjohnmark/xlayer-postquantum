@@ -1,0 +1,6 @@
+# Only for tests: a database that lives in memory (test-node/db.ts).
+name = "pouch-test"
+compatibility_date = "2026-08-15"
+[[d1_databases]]
+binding = "DB"
+database_name = "pouch"

@@ -7,13 +7,14 @@ import { iconSwap } from "../icons/generated";
 import type { Asset } from "../lib/chain";
 import { displayTicker } from "../lib/display";
 import { useAccount, useAssets, useLive } from "../lib/queries";
-import { prepareSwap } from "../lib/relay";
+import { prepareSwap, tradableNow } from "../lib/relay";
 import { useMarket } from "../lib/useMarket";
 import type { StoredAccount } from "../lib/vault";
 import { AfterHoursConsent } from "./AfterHoursConsent";
 import { AmountEntry } from "./AmountEntry";
 import { Button } from "./Button";
-import { ConfirmSheet, SentView, tokenAmount, useOrder } from "./OrderFlow";
+import { ConfirmSheet, SentView, useOrder } from "./OrderFlow";
+import { tokenAmount } from "./OrderReview";
 import { NoAccount, NotLive } from "./ReceiveScreen";
 import { ScreenCap } from "./ScreenCap";
 import { usable } from "./SendScreen";
@@ -70,6 +71,7 @@ function SwapForm({ account, assets }: { account: StoredAccount; assets: readonl
   const [consent, setConsent] = useState(false);
   const raw = all ? from.raw : rawFromShares(amountValue(amount).value, from.multiplierWad);
   const afterHours = market?.state !== "open";
+  const waits = [from.stock, to].map((t) => STOCKS.find((s) => s.token === t)).find((s) => s && !tradableNow(s));
   const total = `${formatShares(from.raw, from.multiplierWad, 6)} ${displayTicker(from.ticker)}`;
   const clear = () => {
     setAll(false);
@@ -137,7 +139,10 @@ function SwapForm({ account, assets }: { account: StoredAccount; assets: readonl
       <Button block onClick={() => setAll(true)} disabled={all}>
         Swap all of it
       </Button>
-      {afterHours ? (
+      {waits ? (
+        <ErrorNote text={`${displayTicker(waits.ticker)} can only be traded while the US market is open.`} />
+      ) : null}
+      {afterHours && !waits ? (
         <AfterHoursConsent
           checked={consent}
           onChange={setConsent}
@@ -151,7 +156,7 @@ function SwapForm({ account, assets }: { account: StoredAccount; assets: readonl
         size="lg"
         block
         icon={iconSwap}
-        disabled={raw === 0n || raw > from.raw || (afterHours && !consent)}
+        disabled={raw === 0n || raw > from.raw || !!waits || (afterHours && !consent)}
         busy={flow.busy && !flow.review}
         onClick={() => flow.prepare(() => prepareSwap(account.address, from, raw, to))}
       >

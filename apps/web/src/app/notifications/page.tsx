@@ -1,7 +1,7 @@
-import { Placeholder } from "../../components/Placeholder";
+import { NotificationsScreen } from "../../components/ActivityScreen";
 
 export const metadata = { title: "Notifications" };
 
 export default function Page() {
-  return <Placeholder path="/notifications" />;
+  return <NotificationsScreen />;
 }

@@ -28,7 +28,7 @@ import type { Asset } from "./chain";
 import { agreedPriceE8, quoteSale, type SaleInput, SaleRefused, TOLERANCE_BPS } from "./sale";
 
 /** What one stock costs now, from both sources. */
-export type Quote = Pick<SaleInput, "shareE8" | "multiplierWad" | "poolE8">;
+export type Quote = Pick<SaleInput, "shareE8" | "multiplierWad" | "poolE8" | "feedE8">;
 export type Quotes = ReadonlyMap<Address, Quote>;
 
 /** Changing one dollar into another may cost 0.3%. What isn't needed stays in the account as cash. */

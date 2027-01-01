@@ -73,7 +73,7 @@ These were decided by Pouch's owner and override anything older in either docume
 | L2 | **One operator**: the owner runs Pouch alone for now | The contracts have no admin, so there is no admin key to protect. Two wallets matter: the fee wallet and the relayer wallet (§9.7) | §9.7, §16.3 |
 | L3 | **Pouch fee: 0.5% on every outgoing transaction**: pay, send, buy, sell and swap. Receiving is free | `feeBps = 50`. Added on top for the payer, so the recipient always receives the exact amount. Taken in dollars when dollars are paid out, and in the stock itself when a stock is delivered without passing through a sale | §6.2, §9.5 |
 | L4 | **Countries where xStocks aren't offered are blocked by IP** (the US first of all), together with the self-attestation at onboarding | Geo-IP check on onboarding and every quote; `REGION_NOT_SUPPORTED`. VPNs can bypass IP checks, which is why the attestation stays | §12.5 |
-| L5 | **Two ways in from day one**: create a quantum-safe account and add money, or bring stocks by sending them from the wallet they are in | No connecting of an ordinary wallet: its ordinary key would stay in control of the money. **Pouch never asks for or imports another wallet's recovery phrase or private key** | §10.1, §10.2 |
+| L5 | **Two ways in from day one**: create a quantum-safe account and add money, or bring stocks by connecting the wallet they are in once, or by sending them | An ordinary wallet is connected only to **move** stocks out of it. It never becomes a way to sign for, or spend from, a Pouch account. **Pouch never asks for or imports another wallet's recovery phrase or private key** | §10.1, §10.2, §10.12 |
 | L6 | **Domain `usepouch.xyz`**, registered at Pxxl (pxxl.app). Hosting is on Cloudflare (L9) | App at `usepouch.xyz`, API at `api.usepouch.xyz`, pay links at `usepouch.xyz/pay/…`. **Passkeys are bound to this domain, so it must not change** | §10.11, §18.2 |
 | L7 | The owner creates the hosting account and the two wallets | The relayer's key is entered by the owner as a Worker secret; nobody else sees it | §3.4, §9.7 |
 | L8 | **Pouch pays the network fee** | A post-quantum key can't send an X Layer transaction by itself, so the relayer delivers every payment and pays OKB, out of the 0.5% | §4.4, §10.6 |
@@ -255,9 +255,9 @@ Measured on 30 December 2026:
 
 | Stage | Time | Meaning | Pouch uses it for |
 |---|---|---|---|
-| Included | ~1–2 seconds | In an X Layer block | Showing **Paid / Received**; webhooks below the shop's threshold |
+| Included | ~1–2 seconds | In an X Layer block | Showing **Paid / Received**; webhooks below the business's threshold |
 | "Safe" head | ~5 minutes behind | Posted to Ethereum | Indexer checkpoints |
-| "Finalized" head | ~30 minutes behind | Ethereum has finalised it | `payment.settled` above the shop's threshold (default $1,000); accounting |
+| "Finalized" head | ~30 minutes behind | Ethereum has finalised it | `payment.settled` above the business's threshold (default $1,000); accounting |
 
 ⚠ The two delays were measured once; they are measured again over a week before launch (T5).
 
@@ -358,7 +358,7 @@ Pouch never asks for a token approval. When stock is sold, the pool calls the ac
 
 All three are shown together as **Cash (USD)** at $1.00. Their issuers can block addresses and pause; a blocked transfer reverts. Pouch watches their Chainlink feeds and stops converting into one that is more than 1% from $1.00 (product §10.6).
 
-Which dollar a stock sells for depends on its pool. A shop therefore gets USDC or USDG, and requests state which dollars they accept (§12.4).
+Which dollar a stock sells for depends on its pool. A business therefore gets USDC or USDG, and requests state which dollars they accept (§12.4).
 
 ### 5.7 The token list
 
@@ -908,7 +908,7 @@ Token errors (paused, blocked, not enough balance) come through unchanged; the w
 
 ### 10.1 One kind of account
 
-Every Pouch user has a `QuantumAccount`. Pouch doesn't connect other wallets: an ordinary wallet's key could still move the money, which would defeat the purpose. People bring what they hold in another wallet by **sending** it to their Pouch address.
+Every Pouch user has a `QuantumAccount`, and nothing else can hold or spend their money in Pouch: an ordinary wallet's key could still move the money, which would defeat the purpose. What people hold in another wallet is **moved** to their Pouch address, by connecting that wallet once (§10.12) or by sending it.
 
 | Key | Scheme | Where it lives | What it can do |
 |---|---|---|---|
@@ -936,9 +936,11 @@ An address MUST NOT be shown as somewhere to send money before the factory is li
 
 Most of the wallet needs no session: balances and payments come straight from X Layer. Settings that sync, requests, names and push do.
 
+**Built on the server** (`apps/api/src/signIn.ts`); the wallet will ask only when something needs it.
+
 - The server issues a single-use nonce (5 minutes). The account signs `SignIn(address account, bytes32 nonce, uint64 issuedAt)` with the everyday key.
 - The server checks that the public key's hash and the recovery hash give the account's address (or, once the account exists, that the hash equals `signerHash()`), then checks the signature with a read-only call to X Layer's ML-DSA verifier.
-- It issues an HTTP-only, `SameSite=Strict` session cookie (7-day rolling, revocable). A session **can never move funds**.
+- It issues an HTTP-only, `SameSite=Strict` session cookie (7-day rolling, revocable). The database keeps only the token's hash. A session **can never move funds**.
 
 ### 10.5 One confirmation
 
@@ -983,6 +985,22 @@ SLH-DSA signing is slow in a browser (about 8 seconds on a laptop), so the scree
 - PRF needs a recent platform. ⚠ Support on current iPhones, Android phones and desktop browsers is tested on devices before launch (T4); where it is missing, the app offers a password.
 - Embedded browsers inside other apps have limited passkey support: open Pouch in the real browser.
 
+### 10.12 Bringing stocks from another wallet
+
+The person connects an ordinary wallet once, ticks stocks, and confirms in that wallet. Nothing in the account contract changes.
+
+1. **What Pouch asks the wallet for:** its address, X Layer as the network, and plain token transfers. Pouch MUST NOT ask it for an approval, a permit or a signed message, and MUST NOT spend from it in any other way.
+2. **Where the stocks go:** only to the person's own Pouch address, worked out on the device from the account's keys (§10.2). It MUST NOT come from a link or a server. Its start and end are shown before the wallet opens. Nothing is offered before the factory is live on mainnet.
+3. **What is listed:** the reviewed xStocks in both forms (`addresses.ts`), with balances read from X Layer by token address (R9) as integers (R1). Anything else in the wallet is ignored.
+4. **The network fee** is paid by that wallet in OKB. Pouch reads its OKB balance and estimates the fee first, and says what is missing before asking for a confirmation. Pouch takes no fee (L3).
+5. **Confirmations:** one for all the stocks if the wallet says it can group calls on chain 196 (EIP-5792), otherwise one transfer for each stock. Each transfer stands alone, so stopping halfway loses nothing. ⚠ Which wallets group calls on X Layer is tested before launch.
+6. **Arrived** means a successful receipt with the token's own `Transfer` event to the Pouch address. Until then the screen says it is waiting.
+7. **Afterwards** Pouch forgets the wallet: its address isn't stored and isn't sent to Pouch's server. The transfer itself is public on X Layer, and the screen says so beforehand.
+
+**On a computer** wallets are found through the browser's own announcement standard (EIP-6963), so any extension works. No wallet company's script or server is added, and the Content-Security-Policy (§16.2) doesn't change.
+
+**On a phone** OKX Wallet opens a Pouch page in its own browser, which can't reach the person's passkey or account. So rule 2 can't be met by working the address out there, and someone could send a victim a page that points at their own address. The page MUST make the person confirm that it belongs to the Pouch they have open (the design uses a short code) and that step gets its own security review before release. Until it does, phones use the address and QR code.
+
 ---
 
 ## 11. Transaction lifecycle
@@ -1020,7 +1038,8 @@ sequenceDiagram
 
 - The relayer calls the exact function with the exact arguments against the latest block. The account's own checks run, including the signature, so an invalid payment costs nothing.
 - The reason for a refusal is decoded from the contract's error and turned into a code and a sentence (product §6.3).
-- Before asking for a signature, the wallet also checks pauses, the sanctions list, balances and the sequencer, to explain problems early.
+- Before asking for a signature, the wallet also checks pauses, the sanctions list, balances and the sequencer, to explain problems early. The relayer runs the same code (`packages/shared/src/checks.ts`) before it sends, and refuses when the list can't be read.
+- **Launch limit:** one payment or trade is worth at most $250 (product §10.3), checked by both. A stock nobody can price can still be sent as it is, and isn't measured.
 
 ### 11.4 Submission and confirmation
 
@@ -1032,8 +1051,8 @@ sequenceDiagram
 ### 11.5 Retries and exactly-once
 
 - `paymentId` = 32 random bytes for ad-hoc payments; for a single-use request, `keccak256(abi.encode("pouch.request", requestId))`; for a reusable request, `keccak256(abi.encode("pouch.request", requestId, payer, nonce))`.
-- It is fixed before the user confirms. If the app loses track (crash, timeout, closed tab), on return it checks `paid(paymentId)` on the account before offering anything. A retry **reuses the same `paymentId`**, so a duplicate can only be refused.
-- The nonce makes two pending payments impossible: the second fails with `WrongNonce` and is signed again after the first.
+- It is fixed before the user confirms. Just before sending, the app stores the `paymentId`, nonce and deadline on the device (`apps/web/src/lib/pending.ts`), and removes them only when the account itself says what happened. On return it checks `paid(paymentId)` and says so in words.
+- **A new try can't pay twice.** Pressing confirm again sends the same instruction, with the same `paymentId`. A newly prepared one has a new `paymentId` but the same nonce, so the account takes only one of the two. Before anything can be signed, the app reads every unsettled payment at one block. It stops if one was paid, if one is still open under another nonce, or if they can't be read.
 
 ### 11.6 After-hours flow differences
 
@@ -1057,7 +1076,7 @@ All services are TypeScript running in **one Cloudflare Worker** (routes for the
 
 **Relayer (built):** §10.6. Its settings are `FEE_TO`, `RPC_URL` and `APP_ORIGIN`; its key is a Worker secret. Its wallet's OKB balance is watched (§18.4).
 
-⚠ **Two payments sent at the same moment can pick the same relayer nonce**, and one would fail. Before launch the relayer needs one place that hands out nonces (a Durable Object or a queue), and a retry for a transaction that was never included (T6).
+**One sender (built, T6).** X Layer takes a wallet's transactions in the order of their numbers. A single Durable Object (`apps/api/src/sender.ts`) sends every one, one at a time, so two payments that arrive together can't get the same number. It stores each signed transaction before sending it, and sends the same bytes again (every 5 seconds, then every minute) until X Layer has included it, so a lost one can't hold up the rest or be paid twice. If X Layer refuses, the number is free again; if no answer comes, the wallet is told `UNCONFIRMED`.
 
 **Price engine:** today it passes on the issuer's share price (`GET /v1/relay/price/{ticker}`). The full version, run inside a price or quote request:
 
@@ -1102,13 +1121,13 @@ const domain = { name: "Pouch", version: "1", chainId: 196, verifyingContract: r
 
 const types = {
   PaymentRequest: [
-    { name: "requestId",   type: "bytes32" },
+    { name: "salt",        type: "bytes32" },  // random
     { name: "recipient",   type: "address" },
     { name: "amountType",  type: "uint8"   },  // 0 fixed USD, 1 fixed raw stock, 2 open
     { name: "usdMicros",   type: "uint256" },  // when amountType = 0
     { name: "rawAmount",   type: "uint256" },  // when amountType = 1
     { name: "receiveTokens", type: "address[]" }, // the dollars accepted, or one stock; empty = "any"
-    { name: "reference",   type: "bytes32" },
+    { name: "reference",   type: "bytes32" },  // keccak256 of the note, or zero
     { name: "expiry",      type: "uint64"  },  // unix seconds
     { name: "reusable",    type: "bool"    },
     { name: "acceptStockWhenClosed", type: "bool" },  // while CLOSED, also accept the payer's stock as is (product §8.3)
@@ -1117,7 +1136,10 @@ const types = {
 ```
 
 - **Verification** (payer's wallet and server): the public key's hash must belong to the recipient's account, by its onchain `signerHash()` or, before the account exists, by recomputing its address; then the ML-DSA verifier is called.
-- **Link:** `https://usepouch.xyz/pay/{requestId}`; the server returns the signed payload; the wallet verifies it before showing anything.
+- **The request's ID is its fingerprint:** `requestId` is the EIP-712 hash that the recipient signs. The payer's wallet recomputes it from what the server returned and compares it with the link. A random ID would not be enough: a dishonest server could answer it with a thief's own request, properly signed by the thief. (Decision 12.0.)
+- **Link:** `https://usepouch.xyz/pay/{requestId}`; the server returns the signed payload; the wallet verifies it on the device before showing anything.
+- **Where it is kept (built, `apps/api/src/requests.ts`):** one Durable Object per request, deleted a week after it expires. `POST /v1/requests` creates it after X Layer's own verifier accepts the signature; `GET /v1/requests/{id}` returns it with its payments; `POST …/cancel` needs a secret kept on the device that made it; `POST …/paid` takes a transaction hash and believes only a `Paid` event from a genuine Pouch account that matches the request.
+- **First version:** dollars only (any of the three), a set or open amount, at most the launch limit, and open for 31 days at most.
 - **Cancel** is offchain (the server stops serving it), so a signed request stays technically valid until `expiry`; personal requests default to 7 days, checkout requests to 15 minutes.
 - **Single use:** each account pays a derived `paymentId` once (§11.5). Two different payers could both pay a single-use request in the same moment; the page checks its status just before signing, and a second payment is shown to the recipient so they can return it.
 
@@ -1126,7 +1148,7 @@ const types = {
 | Check | How | When |
 |---|---|---|
 | Country / age | Self-attestation at onboarding + IP geolocation (country only, not stored beyond the decision) | Onboarding; every quote (IP) |
-| Excluded countries | Geo-IP + attestation: US, UK, Canada, Australia and sanctioned countries | Every quote (`REGION_NOT_SUPPORTED`) |
+| Excluded countries | Geo-IP + attestation: US and its territories, UK, Canada, Australia and sanctioned countries (`packages/shared/src/region.ts`). They can't buy, sell or convert; plain payments and recovery stay open, so no money is locked in | Every sale and conversion (`REGION_NOT_SUPPORTED`) |
 | Sanctions | The issuer's onchain list (`isSanctioned(address)`), **plus** a screening provider (T9), cached 24 h | Payer and recipient on every quote; saved addresses |
 | Token list integrity | Daily job: compare the issuer's list with ours; for every token re-run the checks in §5.7. A difference opens a review, never an automatic change | Daily |
 | Recipient check | Zero, the account itself, factory, pool, token → block. Has code → must match a known wallet (a Pouch account, a Safe); unknown contracts need explicit confirmation | Every quote; saving an address |
@@ -1165,14 +1187,16 @@ See §15.
 
 - Web Push with VAPID (RFC 8292; JWT `exp` ≤ 24 h) and RFC 8291 payload encryption, using a WebCrypto implementation that runs in Workers (the Node `web-push` package does not).
 - **iOS 16.4+ only delivers push to an installed Home Screen web app** (`display: standalone`), and the permission prompt must follow a user tap. Android Chrome works without installing.
-- Payloads carry no balances, names or amounts beyond what the user would see on a lock screen setting they chose ("You received money · open Pouch" by default).
-- Triggered by the one-minute cron (payment settled, money received, request paid, multiplier change) and by security events: **a recovery was started**, keys changed. Sends go through Cloudflare Queues so a failure is retried.
+- The message carries only the kind of event and its ID. The words come from the service worker, and never include an amount, a name or an address, because a lock screen is public.
+- Turning notices on needs a session of that same account (§14.2). The server keeps the browser's push address and two switches (money in; money out or traded) in `push_subscription`, at most 10 devices an account, and posts only to the known push services. Signing out ends the device's subscription. **Security notices have no switch.**
+- Sent by the one-minute job from new `activity` rows, security first: **a recovery was started** or stopped, keys changed, then money in and out. `activity.pushed_at` marks what was sent; what failed is tried again by the next runs until its block is final (about 20 minutes), so no queue is needed. At most 30 messages a run, because the free plan allows 50 outbound requests.
+- Without the VAPID pair the app says notices aren't available yet. The in-app list is the account's own history from X Layer, showing money received and security events, so it works without the server and without permission for push. Not built: notices about dividends and splits, and the sender's note.
 
 ### 12.11 Scheduled jobs (Cron Triggers, max 5 on the free plan)
 
 | Schedule | Job | Budget per run |
 |---|---|---|
-| Every minute | Index the last ~60 blocks (§15.2); record new feed rounds; promote rows to safe/finalized; enqueue webhooks and pushes | A few outbound requests, well under 10 ms CPU |
+| Every minute | Copy new activity and settle requests (§15.2), then send notices (§12.10; built). Later: record new feed rounds, and send webhooks | A few outbound requests, well under 10 ms CPU |
 | Every 5 minutes | Pool depth; the relayer's OKB balance | ≤ 10 outbound requests |
 | Daily 00:10 UTC | The issuer's list, multipliers and halts; FX; reconciliation (§15.4); cleanup of expired nonces and idempotency keys | Split across runs if needed |
 
@@ -1190,8 +1214,18 @@ Base URL `https://api.usepouch.xyz/v1`. JSON, UTF-8. Amounts are decimal strings
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
+| POST | `/sign-in/nonce`, `/sign-in` | The account's own signature | Open a session (§10.4) |
+| POST | `/sign-out`, `/sign-out/everywhere` | Session | End this session, or all of them |
+| GET | `/activity?before=` | Session (own account) | The account's history, 50 at a time, and which blocks it covers |
+| GET | `/payments/{id}` | Public | Every payment with this `paymentId`. Anyone can use a request's ID, so compare the terms |
 | GET | `/relay` | Public | Whether payments are on, and the fee address |
 | GET | `/relay/price/{ticker}` | Public | The issuer's price for one share |
+| POST | `/business` | Session, and the account's signature | Save the business profile (§13.2) |
+| GET | `/business` | Session | The profile, the end of the API key, the webhook address |
+| POST | `/business/key`, `/business/webhook`, `/business/webhook/test` | Session | Make a new API key; set the webhook address; send a test |
+| POST, GET | `/checkouts` | API key or session | Make a checkout; list the last 50 |
+| GET | `/checkouts/{id}` | Public | A checkout, its signed profile and its payment |
+| POST | `/checkouts/{id}/paid` | X Layer's record of the payment | Say which transaction paid it |
 | POST | `/relay/pay` | The payment's own signature | Deliver a signed payment |
 | POST | `/relay/sell` | The sale's own signature | Deliver a signed sale |
 
@@ -1207,28 +1241,38 @@ Base URL `https://api.usepouch.xyz/v1`. JSON, UTF-8. Amounts are decimal strings
 | GET | `/stocks/{token}/history` | Public | `series=reference\|trading`, `range=1D\|1W\|1M\|1Y\|ALL` |
 | GET | `/stocks/{token}/change` | Public | Today's change and the close it compares with |
 | GET | `/stocks/sparklines?tokens=…` | Public | 1-day reference points for many stocks in one response |
-| GET | `/transfers/{address}?since=` | Session (own address) or API key | Recorded transfers of dollars and listed stocks |
 | GET | `/fx?currency=NGN` | Public | Rate, source, time |
 | POST | `/quotes` | Session or API key | Plan a payment (§12.2) |
 | POST | `/requests` | Session or API key | Store a recipient-signed request |
 | GET | `/requests/{id}` | Public | Signed request + status |
-| GET | `/payments/{id}` | Public | Status by `paymentId` |
 
 Portfolio history is **not a server endpoint** (L9): the wallet, and the SDK's `getPortfolioHistory`, build it on the client (§12.9).
 
-- **API keys** for developer apps: `Authorization: Bearer pk_live_…`, scoped (`requests:write`, `quotes:write`, `webhooks`), rotatable, stored as an HMAC-SHA-256 with a server secret.
-- **Idempotency:** `POST` endpoints accept `Idempotency-Key`; repeats within 24 h return the first response. Relayed payments need none: the account accepts each once.
-- **Rate limits:** 10 deliveries a minute per IP (built); public reads 60 a minute per IP; authenticated 600 a minute per key. `429` with a clear message.
+- **API keys** (built): `Authorization: Bearer pouch_live_…`, one for each business. A key makes and reads checkouts and does nothing else; a new one ends the old one. Shown once. Kept as a SHA-256: it is 256 random bits, so the hash can't be guessed back and a server secret would add nothing.
+- **Idempotency:** `POST` endpoints accept `Idempotency-Key`; repeats within 24 h return the first response. Relayed payments need none: the account accepts each once. Checkouts need none either: the same terms and salt are the same checkout.
+- **Rate limits:** 10 deliveries a minute per IP (built); public reads 60 a minute per IP; 300 checkouts a minute for each business (built). `429` with a clear message.
 - **CORS:** the wallet's own origin; public GETs and SDK origins registered with an API key.
 - **Errors:** `{ "error": { "code": "PRICE_MOVED", "message": "..." } }` with the codes in product §6.3.
 - **Versioning:** `/v1` is stable; breaking changes go to `/v2`.
 
-### 13.2 TypeScript SDK (`@pouch/sdk`)
+### 13.2 Businesses, checkouts and the SDK (`packages/shared/src/business.ts`, `packages/sdk`)
+
+**Decided and built.**
+
+- **Profile.** `Business {account, name, website, issuedAt}`, EIP-712, domain "Pouch" with the account as `verifyingContract`, signed once by the account's post-quantum key. No account accepts it as an instruction, so it can't move money. The server checks the signature with X Layer's verifier and the key against the account; the customer's device checks both again. After the account's key is replaced, the old profile counts for nothing and has to be signed again.
+- **Checkout.** Its ID is `keccak256(abi.encode("pouch.checkout", businessId, usdMicros, order, returnUrl, expiry, salt))`, and its link is `/checkout/{id}`. Changing anything changes the link.
+- **Paying one** is paying a single-use request with that ID (`checkoutRequest`, §12.4): the same `paymentId`, the same matching, the same checks before signing.
+- **Return address:** https, and only on the website in the signed profile or a subdomain of it, so a checkout can't send a customer anywhere else. It is a link the customer taps, never an automatic redirect.
+- **Proof of payment:** the account's own `Paid` event, in the right token, for the right amount, to the right account (R22). Reported by the payer's app at once, or found by the indexer within about a minute.
+- **SDK today:** `createCheckout`, `getCheckout`, `verifyWebhook`, and `<PayWithStocks href />` in `@pouch/sdk/react`. It works out each checkout's ID itself and refuses an answer that doesn't match the business's account, amount and order. It has no dependencies, never holds a key that moves money, and is served by the site as `/sdk/pouch-sdk.tgz`, which `npm install` accepts.
+
+**Planned**, once the server prices payments (§12.2):
+
 
 - Methods: `getStocks`, `getHoldings`, `getSpendable`, `getMarketState`, `getReceivePreference`, `getPriceHistory`, `getPortfolioHistory`, `resolveName`, `quote`, `pay`, `send`, `swap`, `createRequest`, `getRequest`, `getPayment`, plus `verifyRequest` and `describeInstruction` (the same code the wallet uses, so integrators can render honest previews).
 - `pay(quote, { account })` asks the user's Pouch account to sign, and delivers through the relayer or any other sender.
 - The SDK never holds keys and never signs by itself. It depends only on viem and X Layer's post-quantum library.
-- React components: `<PayWithStocks request />`, `<StockAmount raw token />` (multiplier-aware), `<MarketChip token />`.
+- React components: `<StockAmount raw token />` (multiplier-aware), `<MarketChip token />`.
 
 ### 13.3 Direct contract access
 
@@ -1238,13 +1282,17 @@ Anyone can deliver a signed instruction by calling the account or the factory di
 
 | Event | Fired when |
 |---|---|
-| `payment.settled` | `Paid` indexed at the confirmation depth the app chose (default: 1 block below its threshold; finalized above it; product §4.2.6) |
+| `payment.settled` (**built**) | X Layer has the payment for one of the business's checkouts |
+| `test` (**built**) | The owner presses Send a test |
 | `payment.failed` | A delivered payment was undone, or expired undelivered |
 | `request.expired` | A request passed its expiry unpaid |
 
-- Body: `{ id, type, createdAt, data: { paymentId, requestId, txHash, blockNumber, payer, recipient, deliveredToken, deliveredRaw, feeToken, feeRaw, reference, finality } }`. `finality` is `unsafe`, `safe` or `finalized` (§15.3): finality is reported by block tags, not by a confirmation count. `payment.failed` adds `reason`; `request.expired` carries `{ requestId, recipient, reference }`.
+- Body: `{ id, type, createdAt, data: { checkoutId, order, usdMicros, paymentId, txHash, payer, recipient, deliveredToken, deliveredRaw } }`.
+- **Not built:** waiting for Ethereum finality above a threshold. Payments are at most $250 (§12.1), below the $1,000 default, so none would wait. It must be built before that limit rises, with a `finality` field from block tags (§15.3). `payment.failed` will add `reason`; `request.expired` carries `{ requestId, recipient, reference }`.
 - Signature header: `Pouch-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + rawBody)>`. Receivers reject if `|now − t| > 300 s` and compare in constant time.
-- Delivery: at least once; retries with exponential backoff for 24 h; receivers dedupe by `id`. Every webhook carries `txHash` so the shop can verify onchain independently.
+- The signing secret is `HMAC-SHA-256(WEBHOOK_SECRET, account:salt)`: the database holds only the salt, so a copy of it can't forge a message. Saving an address makes a new secret, shown once.
+- Addresses are public https hosts: no ports, passwords, IP addresses or bare names. Redirects aren't followed.
+- Delivery: at least once; first at once, then retries with exponential backoff for 24 h, 10 a minute; receivers dedupe by `id`. Every webhook carries `txHash` so the business can verify onchain independently.
 
 ---
 
@@ -1264,9 +1312,11 @@ Anyone can deliver a signed instruction by calling the account or the factory di
 - **Amounts are TEXT** holding decimal strings of raw units (R1), with the unit in the column name (`raw_amount`, `usdc_raw`, `price_e8`, `multiplier_wad`). SQLite `INTEGER` (64-bit) and `REAL` (float) MUST NOT hold an amount, price or multiplier. Sums and comparisons happen in TypeScript with `bigint`, never in SQL.
 - Addresses: lowercase `TEXT` with a `CHECK (length = 42)`; displayed checksummed.
 - `bytes32` values (`payment_id`, `reference`, `request_id`): lowercase hex `TEXT` (66 characters).
-- Every onchain-derived row keeps `chain_id`, `block_number`, `block_hash`, `tx_hash`, `log_index`, `block_timestamp_ms` and a `finality` column (`unsafe | safe | finalized`) so reorgs can be undone (§15.3).
+- Every row copied from the chain keeps `block_number`, `block_hash`, `block_time_ms`, `tx_hash` and `log_index`. Its finality (`unsafe`, `safe` or `finalized`) isn't stored: it follows from its block and the safe and final blocks in `cursor`, so nothing has to be updated as blocks settle.
 - Timestamps: INTEGER milliseconds since the epoch (safe in 64 bits).
-- The entities and their fields are those in product §4.7; this document adds the onchain columns above plus `cursor` (job, last block).
+- The entities are those in product §4.7. A table is added in the migration of the feature that uses it. **Built** (`apps/api/migrations`): `account`, `activity`, `cursor`, `payment_request`, `sign_in_nonce`, `session`, `push_subscription`, `business_profile`, `business`, `checkout`, `webhook_event`.
+- **`activity` is one table**, a row for each thing that happened to an account. The indexer and the wallet turn events into history with the same code (`packages/shared/src/activity.ts`), so they can't tell the same payment differently.
+- Payments never depend on the database. Without it they still go through, and the wallet still reads history from X Layer.
 
 ### 14.3 Personal data
 
@@ -1294,15 +1344,16 @@ Anyone can deliver a signed instruction by calling the account or the factory di
 
 There is no WebSocket subscription and no full-chain indexer.
 
-1. **Receipt report (instant).** After delivery, the wallet posts `{ paymentId, txHash }`. The API fetches the receipt, decodes `Paid` itself (it never trusts the client's numbers) and records the payment as `unsafe`. Requests turn "paid" and webhooks are queued at once.
-2. **One-minute cron.** `eth_getLogs` from the stored cursor to the head. Blocks come every second and the public RPC allows 100 blocks a call, so a normal run is one call per topic group, and a missed run is caught up in steps of 100 blocks.
+1. **Receipt report (instant, not built yet).** After delivery, the wallet posts `{ paymentId, txHash }`. The API fetches the receipt, decodes `Paid` itself (it never trusts the client's numbers) and records the payment as `unsafe`. Requests turn "paid" and webhooks are queued at once.
+2. **One-minute cron (built, `apps/api/src/indexer.ts`).** `eth_getLogs` from the last safe block to two blocks behind the head, in steps of 100 blocks and at most 500 a run. Each step is two searches: the accounts' own events, and listed tokens arriving. It starts at `INDEX_FROM`, the factory's block, so every account is known from its creation. An account's history before that, or before it signed in, isn't in the database; the API says which blocks it covers, and the wallet reads older ones from X Layer.
+   - It also marks requests paid when the payer's app closed before saying so.
 3. **Money arriving from outside Pouch.** The same cron reads `Transfer` logs of the listed tokens with Pouch addresses as the topic filter, in groups. This works for the first few thousand accounts; past that, a provider with address webhooks for X Layer is needed (T8). Between runs, the wallet reads balances from the chain itself, so new money shows on screen without waiting for the indexer.
 
 Unknown tokens are never fetched or notified (product §10.5).
 
 ### 15.3 Reorgs and finality
 
-- Pouch keeps rows `unsafe` until the safe head passes them, then `safe`, then `finalized`. On a block-hash mismatch, all rows from that block onward are deleted and re-indexed in one transaction, and dependent state (request status, notifications not yet sent) is recomputed.
+- Everything after the safe block is read again on every run, in one transaction: rows the new reading doesn't contain are deleted, and rows whose block changed are corrected. This also repairs what a node behind the public address left out because it was a few blocks late. If the hash of the last safe block itself has changed, reading starts again from the final block.
 - **User-facing status:** "Paid"/"Received" at inclusion. Webhooks: `payment.settled` at inclusion for payments below the app's threshold; at **finalized** (~30 min) above it (default $1,000).
 
 ### 15.4 Reconciliation
@@ -1323,13 +1374,14 @@ Unknown tokens are never fetched or notified (product §10.5).
 | One post-quantum scheme turns out weak | The recovery key uses a different kind of mathematics; the owner can replace either key |
 | Bug in the account contract | Small surface; unit, fuzz and live tests; reviews; low limits; independent audit before volume. It can't be patched in place, so features and review come before launch (§9.6) |
 | A verifier missing or changed | Only an exact answer of 1 counts; live tests on every X Layer upgrade |
-| Compromised Pouch backend or relayer | It can't sign or change an instruction; the wallet compares prices itself; the fee address it reports is part of what is signed. ⚠ A compromised API could name its own fee address, and the wallet doesn't show it, so the wallet will check it against a built-in one before launch (plan 4.8.6) |
+| Compromised Pouch backend or relayer | It can't sign or change an instruction; the wallet compares prices itself; the fee address it reports is part of what is signed. A compromised API could name its own fee address, so the wallet signs nothing unless it matches the one built in (`FEE_TO_ADDRESS`) |
 | Compromised website | The strongest remaining risk: malicious code could ask for a signature on something it doesn't show. Strict Content-Security-Policy, Trusted Types, no third-party scripts, protected deploys (§16.2, §16.3) |
 | Malicious SDK app | The user signs in Pouch, which builds its own preview; requests are signed by recipients |
 | Dishonest pool, price manipulation, sandwich | A signed limit on both sides of every step, taken from the reference price; only pools on the reviewed list; one instruction at a time; gap check; average check after hours; size limits |
 | Wrong or stale reference price | Two sources and the pool must agree; freshness, sequencer and continuity checks |
 | Look-alike tokens, address poisoning | Address-only list; hidden unknown tokens; look-alike address warnings (product §10.5) |
 | Phishing | Passkeys work only on Pouch's domain; the key signs only known messages (§10.9) |
+| A fake or altered "bring your stocks" page that sends them to someone else | The address is worked out on the device and shown; only plain transfers are ever asked for, and the other wallet shows each one; the phone hand-off is confirmed from the person's own Pouch (§10.12) |
 | Stolen device | The key is sealed; every payment needs the passkey or password |
 | Stolen recovery code | 3-day delay, notification, cancel and replace both keys |
 | Lost device and lost code | Not recoverable by anyone; said plainly at onboarding |
@@ -1466,7 +1518,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 
 | Signal | Alert when |
 |---|---|
-| Relayer wallet | OKB below about 1,000 payments' worth; any transaction not included within a minute |
+| Relayer wallet | OKB below 0.001, about 100 payments' worth; any transaction not included within a minute. **Built:** `GET /v1/health` answers 503 when OKB is low, X Layer is behind or the contract is missing. It never says how much OKB is left. An hourly GitHub workflow asks it |
 | Relay results | A spike in refusals, by reason; any `BadSignature` from our own app |
 | Accounts | `RecoveryStarted` (notify that user) |
 | Feeds | A Tier 1 feed older than expected during a session; continuity check trip; a dollar more than 1% off |
@@ -1522,8 +1574,8 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 | T2 | **Answered 30 December 2026.** Can anyone wrap and unwrap any amount, and when can it be paused? | Yes: `deposit` and `redeem` worked from a brand-new account for all eight stocks in a live test, with no fee and at most two of the smallest units lost to rounding. The issuer can pause either form at any time (`isPaused()`), which stops wrapping as it stops every transfer | n/a |
 | T3 | How deep is each pool at 1% price impact? *The 30-minute average part is answered: all eight pools support it (§7.5)* | Compute depth per pool from its liquidity | Limits per stock |
 | T4 | Which phones and browsers support passkey PRF, including in an installed iOS web app? | Device tests | Onboarding |
-| T5 | How long do "safe" and "finalized" really take on X Layer? | Measure for a week | Shop thresholds |
-| T6 | How should the relayer hand out nonces when payments arrive together? | Build with a Durable Object; load test | Launch |
+| T5 | How long do "safe" and "finalized" really take on X Layer? | Measure for a week | Business thresholds |
+| T6 | How should the relayer hand out nonces when payments arrive together? | **Answered:** one Durable Object sends them all (§12.1); 8 at once succeeded on a local copy of X Layer | n/a |
 | T7 | Can an OKX Wallet post-quantum account pay a Pouch request, or hold a Pouch account's key? | OKX Wallet documentation; a mainnet test | OKX Wallet integration |
 | T8 | Which RPC provider covers X Layer with a free plan, longer log ranges and address webhooks? | Compare providers; owner picks | §3.4, §15.2 |
 | T9 | Which sanctions-screening provider covers X Layer addresses at no or low cost? | Vendor comparison | §12.5 |

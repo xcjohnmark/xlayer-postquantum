@@ -42,7 +42,7 @@ export function holdingLine(token: string, shares: ReactNode): ReactNode {
   );
 }
 
-/** Home (brand.md §10.2): the cap holds the market chip, Scan, notifications, Spendable and the four tiles. */
+/** Home (brand.md §10.2): the cap holds the market chip, Scan, Spendable and the four tiles. */
 export function HomeView({
   data,
   market,
@@ -61,11 +61,11 @@ export function HomeView({
         <div className="top">
           <MarketChip {...(market ? { market } : {})} />
           <span className="me">
-            <Link className="btn btn-icon" href="/scan" aria-label="Scan a code">
-              <Icon icon={iconScan} />
-            </Link>
             <Link className="btn btn-icon" href="/notifications" aria-label="Notifications">
               <Icon icon={iconNotifications} />
+            </Link>
+            <Link className="btn btn-icon" href="/scan" aria-label="Scan a code">
+              <Icon icon={iconScan} />
             </Link>
           </span>
         </div>

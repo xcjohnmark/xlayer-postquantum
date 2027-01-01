@@ -8,17 +8,28 @@ import {
   type Address,
   accountAddress,
   accountCode,
+  type Blocked,
+  blockedNow,
   CASH,
+  CancelRequestSchema,
   type Conversion,
+  CreateRequestSchema,
   canReceive,
   checkAddress,
   FACTORY_ADDRESS,
   feeDue,
   IMPLEMENTATION_ADDRESS,
+  isTrade,
+  MAX_REQUEST_SECONDS,
+  MULTICALL3,
+  NOT_OFFERED,
+  overLimit,
   parseUnits,
   pouchFee,
   quantumAccountAbi,
   quantumAccountFactoryAbi,
+  RESTRICTED_COUNTRIES,
+  type Reader,
   type Reference,
   RelayConversionSchema,
   RelayFinishSchema,
@@ -26,12 +37,21 @@ import {
   RelayRecoveryKeySchema,
   RelayRecoverySchema,
   RelaySaleSchema,
+  RequestPaidSchema,
+  requestBelongs,
+  requestId,
+  SignedRequestSchema,
   STOCKS,
+  type StockConfig,
   stepAllowed,
   stepsFair,
+  stockByToken,
   stocksIn,
+  toWire,
+  verifierCall,
+  verifierSaysYes,
   WAD,
-  XLAYER_CHAIN_ID,
+  worthUsdc,
 } from "@app/shared";
 import * as v from "valibot";
 import {
@@ -39,8 +59,6 @@ import {
   BaseError,
   ContractFunctionRevertedError,
   createPublicClient,
-  createWalletClient,
-  defineChain,
   encodeFunctionData,
   type Hex,
   http,
@@ -49,31 +67,35 @@ import {
   parseAbi,
 } from "viem";
 import { type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
+import {
+  checkoutPaid,
+  createCheckout,
+  getBusiness,
+  listCheckouts,
+  newKey,
+  readCheckout,
+  saveBusiness,
+  settleCheckouts,
+  setWebhook,
+} from "./business";
+import { batchedReader, xlayer } from "./chain";
 import type { Env } from "./env";
+import { history, payments } from "./history";
+import { body, Refused } from "./http";
+import { cleanUp, indexOnce, readCursor, settleRequests } from "./indexer";
+import { pushKey, pushOff, pushOn, sendNotices } from "./notices";
+import { provePaid } from "./paid";
+import { askBox, type Change, type Shown } from "./requests";
+import type { Outgoing, SendResult } from "./sender";
+import { signedIn, signIn, signInNonce, signOut } from "./signIn";
+import { deliver as sendWebhooks, testWebhook } from "./webhooks";
 
-const MAX_BODY = 20_000;
+export { RequestBox } from "./requests";
+export { Sender } from "./sender";
+
 const MAX_GAS = 1_500_000n;
 const ACCOUNT_ERRORS = quantumAccountAbi.filter((x) => x.type === "error");
-const MULTICALL3 = "0xca11bde05977b3631167028862be2a173976ca11";
 const TOKENS = new Set<string>([...Object.values(CASH), ...STOCKS.flatMap((s) => [s.token, s.xStock])]);
-
-class Refused extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-    readonly status = 400,
-  ) {
-    super(message);
-  }
-}
-
-const xlayer = (rpc: string) =>
-  defineChain({
-    id: XLAYER_CHAIN_ID,
-    name: "X Layer",
-    nativeCurrency: { name: "OKB", symbol: "OKB", decimals: 18 },
-    rpcUrls: { default: { http: [rpc] } },
-  });
 
 function feeTo(env: Env): Address {
   const c = checkAddress(env.FEE_TO);
@@ -103,20 +125,6 @@ function reverted(e: unknown): Refused {
   return new Refused("NETWORK", "X Layer couldn't be reached. No money has moved.", 502);
 }
 
-async function body<S extends v.GenericSchema>(schema: S, request: Request): Promise<v.InferOutput<S>> {
-  const text = await request.text();
-  if (text.length > MAX_BODY) throw new Refused("TOO_LARGE", "That request is too large.", 413);
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    throw new Refused("BAD_REQUEST", "That request couldn't be read.");
-  }
-  const parsed = v.safeParse(schema, json);
-  if (!parsed.success) throw new Refused("BAD_REQUEST", "That request couldn't be read.");
-  return parsed.output;
-}
-
 function checkFee(env: Env, o: { amount: bigint; fee: bigint; feeTo: Address }): void {
   if (o.feeTo !== feeTo(env) || o.fee < pouchFee(o.amount)) {
     throw new Refused("FEE_TOO_LOW", "The fee on this payment has changed. Please confirm it again.");
@@ -127,6 +135,19 @@ function checkFee(env: Env, o: { amount: bigint; fee: bigint; feeTo: Address }):
 function checkRecipient(to: Address): void {
   if (!canReceive(to)) {
     throw new Refused("RECIPIENT_NOT_ALLOWED", "Money sent to that address would be lost, so Pouch won't send it.");
+  }
+}
+
+/** The limit while Pouch is new. The wallet checks it first; this holds for anyone who calls the relayer directly. */
+function checkLimit(usdc: bigint | null): void {
+  const over = usdc === null ? null : overLimit(usdc);
+  if (over) throw new Refused(over.code, over.message);
+}
+
+/** L4: Cloudflare names the caller's country. It is compared and forgotten; the address itself is never read. */
+function checkRegion(request: Request): void {
+  if (RESTRICTED_COUNTRIES.has(request.headers.get("cf-ipcountry") ?? "")) {
+    throw new Refused("REGION_NOT_SUPPORTED", NOT_OFFERED, 451);
   }
 }
 
@@ -142,14 +163,20 @@ async function pay(request: Request, env: Env): Promise<Sent> {
   if (!TOKENS.has(payment.token)) throw new Refused("TOKEN_NOT_ALLOWED", "Pouch can't send that token.");
   checkRecipient(payment.to);
   checkFee(env, payment);
+  const { token, to } = payment;
+  const stock = STOCKS.find((s) => s.token === token || s.xStock === token);
+  // A stock can be sent even when nobody can price it (§8.2); then there is nothing to measure against the limit.
+  checkLimit(worthUsdc(token, payment.amount, stock && (await reference(env, stock).catch(() => undefined))));
   const signed = [payment, publicKey, signature] as const;
   return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
     first: viaFactory("createAndPay", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "pay", args: signed },
+    check: { tokens: [token], to, trades: false },
   });
 }
 
 async function sell(request: Request, env: Env): Promise<Sent> {
+  checkRegion(request);
   const { account, signerHash, recoveryHash, sale, publicKey, signature } = await body(RelaySaleSchema, request);
   const stock = STOCKS.find((s) => s.token === sale.stock);
   if (!stock || stock.pool !== sale.pool || CASH[stock.poolCash] !== sale.cash) {
@@ -157,10 +184,12 @@ async function sell(request: Request, env: Env): Promise<Sent> {
   }
   checkRecipient(sale.to);
   checkFee(env, sale);
+  checkLimit(sale.amount);
   const signed = [sale, publicKey, signature] as const;
   return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
     first: viaFactory("createAndSell", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "sellAndPay", args: signed },
+    check: { tokens: [sale.stock], to: sale.to, trades: true },
   });
 }
 
@@ -168,26 +197,29 @@ const vaultAbi = parseAbi(["function convertToAssets(uint256 shares) view return
 
 /** The issuer's price and X Layer's own rate for every stock in the instruction. */
 async function references(env: Env, c: Conversion): Promise<Map<Address, Reference>> {
+  return new Map(
+    await Promise.all(stocksIn(c).map(async (s): Promise<[Address, Reference]> => [s.token, await reference(env, s)])),
+  );
+}
+async function reference(env: Env, s: StockConfig): Promise<Reference> {
   const reader = createPublicClient({
     chain: xlayer(env.RPC_URL),
     transport: http(env.RPC_URL, { timeout: 15_000 }),
   });
-  const read = stocksIn(c).map(async (s): Promise<[Address, Reference]> => {
-    const [share, multiplierWad] = await Promise.all([
-      shareE8(s.ticker),
-      reader
-        .readContract({ address: s.token, abi: vaultAbi, functionName: "convertToAssets", args: [WAD] })
-        .catch((e: unknown) => {
-          throw reverted(e);
-        }),
-    ]);
-    return [s.token, { shareE8: share, multiplierWad }];
-  });
-  return new Map(await Promise.all(read));
+  const [share, multiplierWad] = await Promise.all([
+    shareE8(s.ticker),
+    reader
+      .readContract({ address: s.token, abi: vaultAbi, functionName: "convertToAssets", args: [WAD] })
+      .catch((e: unknown) => {
+        throw reverted(e);
+      }),
+  ]);
+  return { shareE8: share, multiplierWad };
 }
 
 /** Swaps, payments from several sources, and spending plain xStocks. Every step is checked, the middle ones too. */
 async function convert(request: Request, env: Env): Promise<Sent> {
+  checkRegion(request);
   const {
     account: recovered,
     signerHash,
@@ -205,13 +237,16 @@ async function convert(request: Request, env: Env): Promise<Sent> {
   if (due === null || c.fee < due || c.feeTo !== feeTo(env)) {
     throw new Refused("FEE_TOO_LOW", "The fee on this payment has changed. Please confirm it again.");
   }
-  if (!stepsFair(c, await references(env, c))) {
+  const refs = await references(env, c);
+  checkLimit(worthUsdc(c.token, c.amount, refs.get(stockByToken(c.token)?.token ?? c.token)));
+  if (!stepsFair(c, refs)) {
     throw new Refused("PRICE_MOVED", "The price moved while you were confirming. Nothing was sold. Please try again.");
   }
   const signed = [c, publicKey, signature] as const;
   return deliver(env, account, {
     first: viaFactory("createAndConvert", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "convertAndPay", args: signed },
+    check: { tokens: c.steps.flatMap((s) => [s.tokenIn, s.tokenOut]), to: c.to, trades: c.steps.some(isTrade) },
   });
 }
 
@@ -278,8 +313,25 @@ function createThen(account: Address, keys: Keys, next: Call): Target | undefine
   return { address: MULTICALL3, abi: multicall3Abi as Abi, functionName: "aggregate3", args: [calls] };
 }
 
+/** Every transaction goes through the one sender. If it can't answer, the payment may still have been sent. */
+async function send(env: Env, tx: Outgoing): Promise<SendResult> {
+  const sender = env.SENDER.get(env.SENDER.idFromName("relayer") as never);
+  const request = new Request("https://sender/", { method: "POST", body: JSON.stringify(tx) });
+  return sender.fetch(request).then(
+    async (r) => (r.ok ? ((await r.json()) as SendResult) : { failed: "unsure" as const }),
+    () => ({ failed: "unsure" as const }),
+  );
+}
+
+interface Delivery {
+  first?: Target | undefined;
+  later: Call;
+  /** What moves, for the checks that are explained in words. Recovery moves nothing. */
+  check?: { tokens: readonly Address[]; to: Address; trades: boolean };
+}
+
 /** Submits `first` while the account doesn't exist yet, and `later` to the account itself afterwards. */
-async function deliver(env: Env, account: Address, calls: { first?: Target | undefined; later: Call }): Promise<Sent> {
+async function deliver(env: Env, account: Address, calls: Delivery): Promise<Sent> {
   const chain = xlayer(env.RPC_URL);
   const transport = http(env.RPC_URL, { timeout: 15_000 });
   const reader = createPublicClient({ chain, transport });
@@ -297,6 +349,10 @@ async function deliver(env: Env, account: Address, calls: { first?: Target | und
     const request = { ...target, account: relayer };
     // The simulation runs the real signature check, so nothing invalid costs us gas. It comes before the estimate
     // because only a call keeps the contract's reason when it refuses.
+    const stopped = calls.check ? blockedNow(reader as Reader, { from: account, ...calls.check }) : null;
+    // A stock's pause also fails the simulation, without saying why, so the plain reason goes first.
+    const known: Blocked | null | undefined = await Promise.resolve(stopped).catch(() => undefined);
+    if (known) throw new Refused(known.code, known.message);
     await reader.simulateContract(request).catch((e: unknown) => {
       // Two calls in one keep only "call failed". Here that can only be the key change: creating the account can't fail.
       const bundled = target.address === MULTICALL3 && e instanceof BaseError;
@@ -305,20 +361,36 @@ async function deliver(env: Env, account: Address, calls: { first?: Target | und
       }
       throw e;
     });
+    // Unknown isn't the same as allowed: without the sanctions list's answer, nothing is sent.
+    if (known === undefined) throw new Refused("NETWORK", "X Layer couldn't be reached. No money has moved.", 502);
     const gas = await reader.estimateContractGas(request);
     if (gas > MAX_GAS) throw new Refused("TOO_COSTLY", "This payment costs too much to deliver.");
-    const wallet = createWalletClient({ chain, transport, account: relayer });
     // A node can take a transaction and lose its answer, so from here on "nothing moved" could be false (R20).
-    const txHash = await wallet.writeContract({ ...request, gas: (gas * 12n) / 10n }).catch(() => {
-      throw new Refused("UNCONFIRMED", "We couldn't confirm that this was sent. Check Activity before you retry.", 502);
-    });
-    return { txHash };
+    const { address: to, abi, functionName, args } = target;
+    const data = encodeFunctionData({ abi, functionName, args } as Parameters<typeof encodeFunctionData>[0]);
+    const sent = await send(env, { to, data, gas: ((gas * 12n) / 10n).toString() });
+    if ("txHash" in sent) return sent;
+    if (sent.failed === "refused") {
+      throw new Refused("NETWORK", "X Layer isn't taking payments right now. No money has moved.", 502);
+    }
+    throw new Refused("UNCONFIRMED", "We couldn't confirm that this was sent. Check Activity before you retry.", 502);
   } catch (e) {
     throw e instanceof Refused ? e : reverted(e);
   }
 }
 
-const POST: Record<string, (request: Request, env: Env) => Promise<Sent>> = {
+const POST: Record<string, (request: Request, env: Env) => Promise<unknown>> = {
+  "/v1/sign-in/nonce": (_, env) => signInNonce(env),
+  "/v1/sign-in": signIn,
+  "/v1/sign-out": (request, env) => signOut(request, env, false),
+  "/v1/sign-out/everywhere": (request, env) => signOut(request, env, true),
+  "/v1/push": pushOn,
+  "/v1/push/off": pushOff,
+  "/v1/requests": createRequest,
+  "/v1/business": saveBusiness,
+  "/v1/business/key": newKey,
+  "/v1/business/webhook": setWebhook,
+  "/v1/business/webhook/test": testWebhook,
   "/v1/relay/pay": pay,
   "/v1/relay/sell": sell,
   "/v1/relay/convert": convert,
@@ -350,10 +422,131 @@ async function price(ticker: string): Promise<{ shareE8: string }> {
   return { shareE8: (await shareE8(ticker)).toString() };
 }
 
+/** About 100 payments' worth of network fees. Below it, someone has to top up the relayer. */
+const LOW_OKB = 1_000_000_000_000_000n;
+/** X Layer makes a block every second. */
+const STUCK_SEC = 60n;
+/** The indexer runs every minute, and catches up by itself after a short break. */
+const INDEX_STUCK_MS = 15 * 60_000;
+
+/** "off" until the contract's block is set. History being late never stops a payment. */
+async function indexState(env: Env): Promise<"off" | "running" | "behind"> {
+  if (!env.INDEX_FROM) return "off";
+  const c = await readCursor(env.DB).catch(() => null);
+  return c && Date.now() - c.updated_at < INDEX_STUCK_MS && c.safe_block - c.last_block < 1_000 ? "running" : "behind";
+}
+
+/** For a watcher that asks every hour (.github/workflows/health.yml). It says "low", never how much. */
+async function health(env: Env) {
+  const reader = createPublicClient({
+    chain: xlayer(env.RPC_URL),
+    transport: http(env.RPC_URL, { timeout: 10_000 }),
+  });
+  const { address } = privateKeyToAccount(env.RELAYER_PRIVATE_KEY as Hex);
+  const [balance, block, factory, index] = await Promise.all([
+    reader.getBalance({ address }),
+    reader.getBlock(),
+    reader.getCode({ address: FACTORY_ADDRESS }),
+    indexState(env),
+  ]);
+  const age = BigInt(Math.floor(Date.now() / 1_000)) - block.timestamp; // r1-ok: a time, not money
+  const state = {
+    relayer: balance >= LOW_OKB ? "enough" : "low",
+    xlayer: age <= STUCK_SEC ? "running" : "behind",
+    contract: factory ? "live" : "missing",
+    index,
+    feeTo: feeTo(env),
+  };
+  const ok =
+    state.relayer === "enough" && state.xlayer === "running" && state.contract === "live" && index !== "behind";
+  return { ok, ...state };
+}
+
+/*//////////////////////////////////////////////////////////////
+                            REQUESTS
+//////////////////////////////////////////////////////////////*/
+
+const NOT_FOUND = () => new Refused("NOT_FOUND", "This request doesn't exist, or it expired a while ago.", 404);
+
+async function box(env: Env, id: Hex, change?: Change): Promise<Shown> {
+  const shown = await askBox(env, id, change);
+  if (!shown) throw NOT_FOUND();
+  return shown;
+}
+
+/** Keeps a signed request. The payer's own app checks it again, so nobody has to trust this server about it. */
+async function createRequest(request: Request, env: Env) {
+  const { cancelHash, ...signed } = await body(CreateRequestSchema, request);
+  const { recipient, expiry } = signed.request;
+  const now = BigInt(Math.floor(Date.now() / 1_000)); // r1-ok: a time, not money
+  if (expiry <= now || expiry > now + MAX_REQUEST_SECONDS) {
+    throw new Refused("BAD_REQUEST", "A request can stay open for a month at most.");
+  }
+  const reader = createPublicClient({ chain: xlayer(env.RPC_URL), transport: http(env.RPC_URL, { timeout: 10_000 }) });
+  const id = requestId(signed.request);
+  const [code, answer] = await Promise.all([
+    reader.getCode({ address: recipient }),
+    // X Layer's own verifier, so this costs the server almost no work.
+    reader.call(verifierCall(signed.publicKey, id, signed.signature)),
+  ]).catch(() => {
+    throw new Refused("NETWORK", "X Layer couldn't be reached. Nothing was created.", 502);
+  });
+  const signerHash =
+    code === accountCode(IMPLEMENTATION_ADDRESS)
+      ? await reader.readContract({ address: recipient, abi: quantumAccountAbi, functionName: "signerHash" })
+      : null;
+  if (!requestBelongs(id, signed, signerHash) || !verifierSaysYes(answer.data)) {
+    throw new Refused("REQUEST_SIGNATURE_INVALID", "This request isn't signed by the account it pays.");
+  }
+  // Amounts are kept as decimal strings (R1).
+  const kept = {
+    signed: JSON.parse(toWire(signed)),
+    cancelHash,
+    expiry: Number(expiry), // r1-ok: a time
+    cancelled: false,
+    payments: [],
+  };
+  await box(env, id, { do: "create", kept });
+  try {
+    // Only so the indexer can settle it by itself. The request works without this.
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO payment_request (request_id, recipient, reusable, expires_at) VALUES (?1, ?2, ?3, ?4)",
+    )
+      .bind(id, recipient, signed.request.reusable ? 1 : 0, kept.expiry * 1_000)
+      .run();
+  } catch {
+    // The payer's app still reports the payment.
+  }
+  return { requestId: id };
+}
+
+async function cancelRequest(id: Hex, request: Request, env: Env) {
+  const { cancelKey } = await body(CancelRequestSchema, request);
+  return box(env, id, { do: "cancel", cancelHash: keccak256(cancelKey) });
+}
+
+/** Marks a request paid, from X Layer's own record of the payment and nothing the caller says. */
+async function requestPaid(id: Hex, request: Request, env: Env) {
+  const { txHash } = await body(RequestPaidSchema, request);
+  const { signed } = await box(env, id);
+  const { request: r } = v.parse(SignedRequestSchema, signed);
+  const { token: _, ...payment } = await provePaid(env, txHash, id, r);
+  return box(env, id, { do: "paid", payment });
+}
+
+const ONE_PAYMENT = /^\/v1\/payments\/(0x[0-9a-f]{64})$/;
+const ONE_REQUEST = /^\/v1\/requests\/(0x[0-9a-f]{64})(?:\/(cancel|paid))?$/;
+
+const ONE_CHECKOUT = /^\/v1\/checkouts\/(0x[0-9a-f]{64})(\/paid)?$/;
+
+/** Must match wrangler.toml. */
+const DAILY = "10 0 * * *";
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const headers = {
       "access-control-allow-origin": env.APP_ORIGIN,
+      "access-control-allow-credentials": "true",
       "access-control-allow-headers": "content-type",
       "access-control-allow-methods": "GET, POST",
       "cache-control": "no-store",
@@ -361,19 +554,46 @@ export default {
     };
     const reply = (body: unknown, status = 200) => Response.json(body, { status, headers });
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     try {
       if (request.method === "GET" && pathname === "/v1/relay") return reply({ ok: true, feeTo: feeTo(env) });
+      if (request.method === "GET" && pathname === "/v1/health") {
+        const state = await health(env).catch(() => ({ ok: false, xlayer: "unreachable" }));
+        return reply(state, state.ok ? 200 : 503);
+      }
       if (request.method === "GET" && pathname.startsWith("/v1/relay/price/")) {
         return reply(await price(pathname.slice("/v1/relay/price/".length)));
       }
-      const route = request.method === "POST" && Object.hasOwn(POST, pathname) ? POST[pathname] : undefined;
+      if (request.method === "GET" && pathname === "/v1/activity") {
+        return reply(await history(env.DB, await signedIn(request, env.DB), searchParams.get("before")));
+      }
+      if (request.method === "GET" && pathname === "/v1/push") return reply(pushKey(env));
+      const payment = ONE_PAYMENT.exec(pathname)?.[1];
+      if (request.method === "GET" && payment) return reply(await payments(env.DB, payment as Hex));
+      if (request.method === "GET" && pathname === "/v1/business") return reply(await getBusiness(request, env));
+      if (request.method === "GET" && pathname === "/v1/checkouts") return reply(await listCheckouts(request, env));
+      // A business's own server calls this, so it has its own limit (business.ts).
+      if (request.method === "POST" && pathname === "/v1/checkouts") return reply(await createCheckout(request, env));
+      const checkout = ONE_CHECKOUT.exec(pathname);
+      if (checkout && request.method === "GET" && !checkout[2])
+        return reply(await readCheckout(checkout[1] as Hex, env));
+      const one = ONE_REQUEST.exec(pathname);
+      if (one && request.method === "GET" && !one[2]) return reply(await box(env, one[1] as Hex));
+      const known = one?.[2] ? (one[2] === "cancel" ? cancelRequest : requestPaid) : undefined;
+      const named = checkout?.[2]
+        ? (r: Request, e: Env) => checkoutPaid(checkout[1] as Hex, r, e)
+        : known && ((r: Request, e: Env) => known(one?.[1] as Hex, r, e));
+      const route =
+        request.method === "POST" && (named ?? (Object.hasOwn(POST, pathname) ? POST[pathname] : undefined));
       if (route) {
         const key = request.headers.get("cf-connecting-ip") ?? "local";
         if (env.LIMITER && !(await env.LIMITER.limit({ key })).success) {
-          throw new Refused("LIMIT_REACHED", "Too many payments at once. Try again in a minute.", 429);
+          throw new Refused("LIMIT_REACHED", "Too many tries at once. Try again in a minute.", 429);
         }
-        return reply(await route(request, env));
+        const { cookie, ...answer } = (await route(request, env)) as { cookie?: string };
+        const res = reply(answer);
+        if (cookie) res.headers.set("set-cookie", cookie);
+        return res;
       }
       throw new Refused("NOT_FOUND", "Nothing here.", 404);
     } catch (e) {
@@ -382,6 +602,20 @@ export default {
         { error: { code: "INTERNAL", message: "Something went wrong. Check Activity before retrying." } },
         500,
       );
+    }
+  },
+
+  /** Every minute the indexer, and once a day the clean-up. A run that fails is made up for by the next one. */
+  async scheduled({ cron }: { cron: string }, env: Env): Promise<void> {
+    if (cron === DAILY) return void (await cleanUp(env.DB));
+    try {
+      if (!env.INDEX_FROM) return;
+      const run = await indexOnce(env.DB, batchedReader(env.RPC_URL), BigInt(env.INDEX_FROM));
+      if (!run) return;
+      // None may stop another.
+      await Promise.allSettled([settleRequests(env, run.rows), settleCheckouts(env, run.rows), sendNotices(env, run)]);
+    } finally {
+      await sendWebhooks(env);
     }
   },
 };

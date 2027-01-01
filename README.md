@@ -13,16 +13,31 @@ You hold stock. The person you pay gets exact dollars. Pouch sells just enough s
 - **Sell:** turns stock into your own cash.
 - **Swap:** turns one stock into another in one signed step, with one fee.
 - **Activity:** money in and out, read from X Layer itself, with a receipt for each payment.
+- **Buy:** turns cash into stock.
+- **Request:** a link or QR code, signed by the account it pays. The payer's app checks the signature on their device, so nobody can change who gets paid. Someone without Pouch can pay from any wallet.
 - **Recovery:** a saved code replaces a lost key after 3 days. The owner is warned, and can stop it.
-- **Price protection:** you sign the most stock a sale may take. The app refuses to sell when the pool is more than 2% from the issuer's price.
+- **Price protection:** you sign the most stock a sale may take. The app refuses to sell when the pool is more than 2% from the issuer's price, or Chainlink's.
+- **Honest limits:** $250 a payment while Pouch is new, and no stock trading in countries where xStocks aren't offered.
 
-Not built yet: Buy, payment links and most of Settings.
+Not built yet: notifications, names, contacts, and developer tools. These need the database in the plan.
 
 ## How post-quantum signing is used
 
 Each account is a smart contract that only moves money for a valid **ML-DSA-65** signature, checked by X Layer's own verifier precompile. A separate **SLH-DSA-SHA2-128s** recovery key can replace the signing key. No elliptic-curve key can move an account's money.
 
+Payment requests are signed with the same key. The relayer asks X Layer's verifier before it stores one, and the payer's app checks it again with OKX's `xlayer-pqc` library.
+
 A relayer submits signed payments and pays the network fee. It uses an ordinary key for that, but it can't change a payment: the signature covers every field.
+
+## Check it yourself
+
+| Claim | How to check |
+|---|---|
+| X Layer's own verifier accepts these signatures and refuses altered ones | `npm run test:live`: real signatures, real verifier, real tokens and pools on mainnet's state. It sends nothing and costs nothing |
+| Only the account's key moves money | `npm run test:contracts`, and [contracts/REVIEW.md](contracts/REVIEW.md), which lists each rule beside the test that proves it |
+| Nobody can change a payment request | `packages/shared/test/request.test.ts` |
+| The deployed contract is this code | `node scripts/checks/deployed.mjs`, once it is deployed |
+| The usage numbers are real | [usepouch.xyz/numbers](https://usepouch.xyz/numbers) links every transaction. `scripts/checks/numbers.mjs` rebuilds the page from the chain |
 
 ## Layout
 
@@ -64,7 +79,7 @@ Hosting is Cloudflare's free plan. `usepouch.xyz` must be a zone in the account:
 
 Every push to `main` then deploys. `wrangler.toml` connects `usepouch.xyz`; if the deploy fails with code 100117, delete the old DNS record for that name first.
 
-**2. Contracts** (X Layer mainnet), from a wallet holding a little OKB (about 0.00015 OKB of gas). The script must print the same factory address as `packages/shared/src/abi/quantumAccount.ts`, or the app will look for it in the wrong place.
+**2. Contracts** (X Layer mainnet), from a wallet holding a little OKB (about 0.00015 OKB of gas). [contracts/DEPLOY.md](contracts/DEPLOY.md) is the checklist. The script must print the same factory address as `packages/shared/src/abi/quantumAccount.ts`, or the app will look for it in the wrong place.
 
 ```sh
 cd contracts

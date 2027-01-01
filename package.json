@@ -12,7 +12,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "tsc -b packages/shared && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",
+    "typecheck": "tsc -b packages/shared && tsc --noEmit -p packages/sdk && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",
     "test": "vitest run",
     "test:contracts": "cd contracts && forge test",
     "test:live": "vitest run -c tests/live/vitest.config.ts",
@@ -20,8 +20,11 @@
     "format": "biome format --write .",
     "check": "npm run lint && npm run typecheck && npm run test",
     "abi:export": "node scripts/export-abi.mjs && biome check --write packages/shared/src/abi",
-    "build:web": "npm run build -w @app/web && node scripts/lint/bundle-secrets.mjs apps/web/out",
+    "build:web": "npm run build -w @pouch/sdk && npm run build -w @app/web && node scripts/lint/bundle-secrets.mjs apps/web/out",
     "deploy:api": "npm run deploy -w @app/api"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

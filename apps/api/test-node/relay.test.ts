@@ -4,6 +4,7 @@ import {
   CASH,
   FACTORY_ADDRESS,
   IMPLEMENTATION_ADDRESS,
+  MULTICALL3,
   quantumAccountAbi,
   type RelayConversion,
   type RelayPayment,
@@ -14,16 +15,29 @@ import {
 } from "@app/shared";
 import { encodeErrorResult } from "viem";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import worker from "../src/index";
+import type { Env } from "../src/env";
+import worker, { RequestBox, Sender } from "../src/index";
+import { memory } from "./memory";
+import { answerChecks } from "./multicall";
 
 const TOO_MUCH_STOCK = encodeErrorResult({ abi: quantumAccountAbi, errorName: "TooMuchStock", args: [2n, 1n] });
 const CODE = accountCode(IMPLEMENTATION_ADDRESS);
 const FEE_TO = "0x0000000000000000000000000000000000fee501";
-const env = {
+const env: Env = {
   APP_ORIGIN: "https://app.example",
   RPC_URL: "https://rpc.example",
   FEE_TO,
+  INDEX_FROM: "",
+  // Out of order on purpose: nothing about money may need it.
+  DB: {
+    prepare: () => {
+      throw new Error("no database");
+    },
+    batch: () => Promise.reject(new Error("no database")),
+  },
   RELAYER_PRIVATE_KEY: `0x${"11".repeat(32)}`,
+  REQUESTS: { idFromName: () => "", get: () => new RequestBox(memory()) },
+  SENDER: { idFromName: () => "", get: () => new Sender(memory(), env) },
 };
 const body = (over: Partial<RelayPayment["payment"]> = {}): RelayPayment => ({
   signerHash: `0x${"01".repeat(32)}`,
@@ -51,13 +65,19 @@ const post = async (payload: string, e: typeof env & { LIMITER?: object } = env,
   };
 };
 
+interface Asked {
+  id: number;
+  method: string;
+  params: [{ to: string; data: `0x${string}` }];
+}
 /** A node that answers each method, and records what was asked. */
-function node(answers: Record<string, unknown>) {
+function node(answers: Record<string, unknown> & { checks?: { paused?: boolean; listed?: boolean } }) {
   const asked: string[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
-    const { id, method } = JSON.parse(init.body) as { id: number; method: string };
+    const { id, method, params } = JSON.parse(init.body) as Asked;
     asked.push(method);
-    const a = answers[method];
+    const checks = method === "eth_call" && params[0].to.toLowerCase() === MULTICALL3 && answers.checks;
+    const a = checks ? answerChecks(params[0].data, checks) : answers[method];
     return Response.json(
       a instanceof Error
         ? { jsonrpc: "2.0", id, error: { code: 3, message: "execution reverted", data: a.message } }
@@ -200,6 +220,7 @@ describe("relayer", () => {
     const ready = {
       eth_getCode: CODE,
       eth_call: "0x",
+      checks: {},
       eth_estimateGas: "0x186a0",
       eth_chainId: "0xc4",
       eth_getTransactionCount: "0x0",
@@ -221,6 +242,63 @@ describe("relayer", () => {
     expect(said.error?.code).toBe("UNCONFIRMED");
     expect(said.error?.message).not.toContain("No money has moved");
     expect(said.error?.message).toContain("Activity");
+  });
+
+  it("says why in words when a stock is paused or someone is on the issuer's list, and sends nothing", async () => {
+    const stock = { token: STOCKS[0]?.xStock as `0x${string}` };
+    const said = async (checks: object, over = {}) => {
+      const asked = node({ eth_getCode: CODE, eth_call: "0x", eth_estimateGas: "0x186a0", checks });
+      const { body: b } = await post(toWire(body(over)));
+      expect(asked).not.toContain("eth_sendRawTransaction");
+      return b.error?.code;
+    };
+    expect(await said({ paused: true }, stock)).toBe("MARKET_PAUSED");
+    expect(await said({ listed: true })).toBe("ACCOUNT_BLOCKED");
+    // Dollars could move, but the list couldn't be read.
+    const asked = node({ eth_getCode: CODE, eth_call: "0x", eth_estimateGas: "0x186a0" });
+    expect((await post(toWire(body()))).body.error?.code).toBe("NETWORK");
+    expect(asked).not.toContain("eth_sendRawTransaction");
+  });
+
+  it("doesn't trade for people where xStocks aren't offered, but still lets them move money", async () => {
+    const asked = node({});
+    const from = async (country: string, route: string, payload: string) => {
+      const headers = { "cf-ipcountry": country };
+      const request = new Request(`https://api.example/v1/relay/${route}`, { method: "POST", body: payload, headers });
+      const res = await worker.fetch(request, env);
+      return ((await res.json()) as { error?: { code: string } }).error?.code;
+    };
+    for (const country of ["US", "PR", "GB", "CA", "AU", "KP"]) {
+      expect(await from(country, "sell", toWire(saleBody()))).toBe("REGION_NOT_SUPPORTED");
+      expect(await from(country, "convert", "{}")).toBe("REGION_NOT_SUPPORTED");
+    }
+    expect(asked).toEqual([]);
+    expect(await from("US", "pay", "{}")).toBe("BAD_REQUEST");
+    expect(await from("NG", "sell", "{}")).toBe("BAD_REQUEST");
+  });
+
+  it("says when it needs attention, without saying how much it holds", async () => {
+    const now = Math.floor(Date.now() / 1_000);
+    const block = (age: number) => ({ number: "0x64", timestamp: `0x${(now - age).toString(16)}`, transactions: [] });
+    const ask = async (balance: string, age = 0, code = CODE) => {
+      node({ eth_getBalance: balance, eth_getBlockByNumber: block(age), eth_getCode: code });
+      const res = await worker.fetch(new Request("https://api.example/v1/health"), env);
+      return { status: res.status, ...((await res.json()) as object) };
+    };
+    const on = { relayer: "enough", xlayer: "running", contract: "live" };
+    const fine = { status: 200, ok: true, ...on, index: "off", feeTo: FEE_TO };
+    expect(await ask("0x38d7ea4c68000")).toEqual(fine);
+    expect(await ask("0x38d7ea4c67fff")).toMatchObject({ status: 503, ok: false, relayer: "low" });
+    expect(await ask("0x38d7ea4c68000", 120)).toMatchObject({ status: 503, xlayer: "behind" });
+    expect(await ask("0x38d7ea4c68000", 0, "0x" as typeof CODE)).toMatchObject({ status: 503, contract: "missing" });
+  });
+
+  it("refuses more than $250 at once, whoever asks", async () => {
+    const asked = node({});
+    const over = { amount: 250_000_001n, fee: 1_250_001n };
+    expect((await post(toWire(body(over)))).body.error?.code).toBe("LIMIT_REACHED");
+    expect((await post(toWire(saleBody(over)), env, "sell")).body.error?.code).toBe("LIMIT_REACHED");
+    expect(asked).toEqual([]);
   });
 
   it("recovers only real Pouch accounts, and creates one only from its own keys", async () => {

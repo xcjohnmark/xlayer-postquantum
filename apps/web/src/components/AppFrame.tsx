@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { isBare } from "../routes";
+import { EarlierPayments } from "./EarlierPayments";
 import { Nav } from "./Nav";
 
 /** The app shell (brand.md §6.2): navigation plus main on app screens; bare screens get neither (§4.5). */
@@ -14,7 +15,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <Nav />
-      <main className="main">{children}</main>
+      <main className="main">
+        <EarlierPayments />
+        {children}
+      </main>
     </div>
   );
 }

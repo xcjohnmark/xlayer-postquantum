@@ -9,7 +9,7 @@ import { Icon } from "./Icon";
 
 /**
  * The cap for every screen but Home: Back (to the screen's parent, so deep links work), the breadcrumb on desktop, and
- * the title. `headline` holds the screen's big line (a stock's price, a shop's amount).
+ * the title. `headline` holds the screen's big line (a stock's price, a business's amount).
  */
 export function ScreenCap({ path, end, headline }: { path: ScreenPath; end?: ReactNode; headline?: ReactNode }) {
   const s = screen(path);

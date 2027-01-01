@@ -1,0 +1,19 @@
+name: Health
+
+# Asks the live relayer how it is, every hour. A failed run makes GitHub email the repository's owner.
+# It does nothing until the repository variable API_LIVE is 1 (docs/setup-plan.md, Phase 5).
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  relayer:
+    if: vars.API_LIVE == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Low OKB, X Layer behind or a missing contract fails this step
+        run: curl --silent --show-error --fail-with-body --retry 3 --retry-delay 20 --retry-all-errors --max-time 20 https://api.usepouch.xyz/v1/health

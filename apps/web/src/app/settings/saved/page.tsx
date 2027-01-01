@@ -1,7 +1,7 @@
-import { Placeholder } from "../../../components/Placeholder";
+import { SavedScreen } from "../../../components/SavedScreen";
 
 export const metadata = { title: "Saved addresses" };
 
 export default function Page() {
-  return <Placeholder path="/settings/saved" />;
+  return <SavedScreen />;
 }

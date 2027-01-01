@@ -12,9 +12,44 @@ APP_ORIGIN = "https://usepouch.xyz"
 RPC_URL = "https://rpc.xlayer.tech"
 # Your own X Layer address for the 0.5% fee. While it is empty the relayer refuses every payment.
 FEE_TO = ""
+# The block the factory was deployed in. While it is empty, nothing is copied from X Layer.
+INDEX_FROM = ""
+# Notices on people's devices. scripts/keys/vapid-keys.mjs makes the pair; the private half is a secret.
+VAPID_PUBLIC_KEY = ""
 
-# At most 10 payments a minute from one address.
+# Accounts, history and sessions. The first deploy creates it and writes its id here; `npm run deploy` then adds the
+# tables. Payments work without it.
+[[d1_databases]]
+binding = "DB"
+database_name = "pouch"
+migrations_dir = "migrations"
+
+# Every minute: copy new activity from X Layer. Once a day: delete what has expired.
+[triggers]
+crons = ["* * * * *", "10 0 * * *"]
+
+# At most 10 payments, or changes to requests, a minute from one address.
 [[ratelimits]]
 name = "LIMITER"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
+
+# At most 300 checkouts a minute from one business.
+[[ratelimits]]
+name = "SELLERS"
+namespace_id = "1002"
+simple = { limit = 300, period = 60 }
+
+# One object sends every transaction, so two payments that arrive together can't collide (src/sender.ts).
+[[durable_objects.bindings]]
+name = "SENDER"
+class_name = "Sender"
+
+# One object for each payment request, deleted a week after the request expires (src/requests.ts).
+[[durable_objects.bindings]]
+name = "REQUESTS"
+class_name = "RequestBox"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sender", "RequestBox"]

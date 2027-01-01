@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { iconPasskey } from "../icons/generated";
 import { readKeys } from "../lib/chain";
+import { loadTerms, takeNext } from "../lib/device";
 import {
   createWithPasskey,
   createWithPassword,
@@ -17,6 +18,7 @@ import {
   VaultError,
 } from "../lib/vault";
 import { Button } from "./Button";
+import { CountryStep } from "./CountryScreen";
 import { Field } from "./Field";
 import { RecoveryCode } from "./RecoveryCode";
 
@@ -28,6 +30,7 @@ export const MIN_PASSWORD = 12;
  */
 export function WelcomeScreen() {
   const router = useRouter();
+  const [agreed, setAgreed] = useState<boolean>();
   const [recovery, setRecovery] = useState<Recovery>();
   const [made, setMade] = useState<StoredAccount>();
   const [usePassword, setUsePassword] = useState(false);
@@ -42,6 +45,7 @@ export function WelcomeScreen() {
       router.replace("/home");
       return;
     }
+    setAgreed(!!loadTerms());
     // Made after the first paint, before any press: a passkey prompt must follow its press at once.
     const t = setTimeout(() => setRecovery(newRecovery()), 50);
     return () => clearTimeout(t);
@@ -60,7 +64,10 @@ export function WelcomeScreen() {
   };
   const finish = (account: StoredAccount) => {
     saveAccount(account);
-    router.replace("/home");
+    const next = takeNext();
+    // A request's page is served through a rewrite, so it needs a full load.
+    if (next === "/home") router.replace(next);
+    else window.location.replace(next);
   };
 
   const open = async () => {
@@ -74,6 +81,9 @@ export function WelcomeScreen() {
     } else finish(account);
   };
 
+  if (agreed === undefined) return <div aria-busy="true" />;
+  if (!agreed) return <CountryStep onDone={() => setAgreed(true)} />;
+
   if (made && recovery) {
     return (
       <div className="flow stack-panels">
@@ -82,6 +92,14 @@ export function WelcomeScreen() {
           If you lose your passkey or password, this code can replace your key after a 3-day wait. Pouch doesn't have a
           copy and can't show it again.
         </p>
+        {made.method === "password" ? (
+          <div className="banner banner-warning">
+            <span>
+              Your key is only in this browser. Clearing its data, or losing this device, removes the key. This code is
+              then the only way back.
+            </span>
+          </div>
+        ) : null}
         <RecoveryCode recovery={recovery} account={made} kept={kept} onKept={setKept} />
         {error ? <ErrorNote text={error} /> : null}
         <Button
@@ -104,7 +122,8 @@ export function WelcomeScreen() {
       <h1 className="title">Money only your quantum-safe key can move</h1>
       <p className="muted">
         Your account lives on X Layer. Every payment needs a post-quantum signature that X Layer checks itself, so a
-        quantum computer that breaks today's wallets still can't spend from it.
+        quantum computer that breaks today's wallets still can't spend from it.{" "}
+        <Link href="/settings/about">What this covers</Link>
       </p>
       {usePassword ? (
         <form

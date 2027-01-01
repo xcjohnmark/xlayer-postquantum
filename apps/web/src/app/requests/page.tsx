@@ -1,7 +1,7 @@
-import { Placeholder } from "../../components/Placeholder";
+import { RequestsScreen } from "../../components/RequestsScreen";
 
 export const metadata = { title: "My requests" };
 
 export default function Page() {
-  return <Placeholder path="/requests" />;
+  return <RequestsScreen />;
 }

@@ -1,10 +1,11 @@
-import { type Address, CASH, quantumAccountAbi, STOCKS, WAD } from "@app/shared";
+import { type ActivityItem, type Address, CASH, quantumAccountAbi, readLogs, STOCKS, WAD } from "@app/shared";
 import fc from "fast-check";
 import { encodeAbiParameters, encodeEventTopics, erc20Abi, type Hex } from "viem";
 import { afterEach, expect, it, describe as suite, vi } from "vitest";
-import { byDay, describe, receiptRows } from "../src/components/ActivityScreen";
-import { type ActivityItem, findChanges, readLogs } from "../src/lib/activity";
+import { byDay, describe, receiptRows, sharedReceipt } from "../src/components/ActivityScreen";
+import { findChanges } from "../src/lib/activity";
 import { patientFetch } from "../src/lib/chain";
+import { matches } from "../src/lib/find";
 
 suite("finding when something happened", () => {
   it("property: every event falls in a returned window of 100 blocks or less, newest first", async () => {
@@ -202,5 +203,38 @@ suite("a busy node", () => {
     vi.stubGlobal("fetch", async () => limited());
     expect((await patientFetch("https://node", {}, wait)).status).toBe(429);
     expect(waits).toHaveLength(7);
+  });
+});
+
+suite("finding and sharing one entry", () => {
+  const item: ActivityItem = {
+    id: "a",
+    kind: "received",
+    txHash: `0x${"ab".repeat(32)}`,
+    block: 1n,
+    index: 0,
+    time: 1_800_000_000,
+    token: CASH.usdg,
+    amount: 1_234_500_000n,
+    other: `0x${"c4".repeat(20)}`,
+  };
+  const words = (i: ActivityItem, name?: string) => Object.values(describe(i, name)).join(" ");
+
+  it("finds by name, amount, address or transaction, within the chosen kind", () => {
+    const find = (search: string, filter: Parameters<typeof matches>[2] = "all") =>
+      matches(item, words(item, "Kofi"), filter, search);
+    for (const q of ["", "kofi", "1234.5", "1,234", "0xc4c4", `0x${"C4".repeat(20)}`, "0xabab"])
+      expect(find(q)).toBe(true);
+    for (const q of ["ama", "0xc5", "0xb"]) expect(find(q)).toBe(false);
+    expect([find("", "in"), find("", "out"), find("", "trades")]).toEqual([true, false, false]);
+  });
+
+  it("TC13.3 a shared receipt has the amount and the transaction, and no name saved on this device", () => {
+    const shared = sharedReceipt(item);
+    expect(shared).toMatchObject({ amount: "$1,234.50", txHash: item.txHash });
+    expect(shared.lines.map((l) => l.label)).toEqual(["Date", "From", "You got"]);
+    expect(shared.lines.every((l) => l.value)).toBe(true);
+    expect(describe(item, "Kofi").title).toBe("Received from Kofi");
+    expect(JSON.stringify(shared)).not.toContain("Kofi");
   });
 });

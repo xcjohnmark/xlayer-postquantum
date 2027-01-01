@@ -31,11 +31,13 @@ export const SCREENS = [
   { path: "/onboarding/name", title: "Choose a Pouch name", section: "onboarding", parent: "/home", session: true },
   { path: "/pay", title: "Pay", section: "pay", parent: "/home", session: true },
   { path: "/pay-link", title: "Pay request", section: "public", parent: "/home", session: false },
+  { path: "/checkout-link", title: "Checkout", section: "public", parent: "/home", session: false },
   { path: "/scan", title: "Scan", section: "pay", parent: "/home", session: true },
   { path: "/send", title: "Send", section: "pay", parent: "/home", session: true },
   { path: "/receive", title: "Receive", section: "home", parent: "/home", session: true },
   { path: "/request", title: "Request money", section: "home", parent: "/home", session: true },
   { path: "/requests", title: "My requests", section: "home", parent: "/home", session: true },
+  { path: "/business", title: "Business", section: "settings", parent: "/settings", session: true },
   { path: "/add-money", title: "Add money", section: "home", parent: "/home", session: true },
   { path: "/buy", title: "Buy", section: "holdings", parent: "/home", session: true },
   { path: "/sell", title: "Sell", section: "holdings", parent: "/home", session: true },
@@ -76,6 +78,8 @@ export const SCREENS = [
   { path: "/settings/help", title: "Help and support", section: "settings", parent: "/settings", session: false },
   { path: "/settings/about", title: "About", section: "settings", parent: "/settings", session: false },
   { path: "/settings/delete", title: "Delete my data", section: "settings", parent: "/settings", session: true },
+  { path: "/developers", title: "Developers", section: "public", session: false },
+  { path: "/numbers", title: "Numbers", section: "public", session: false },
   { path: "/offline", title: "Offline", section: "public", session: false },
 ] as const satisfies readonly Screen[];
 
@@ -91,6 +95,7 @@ export function screen(path: ScreenPath): Screen {
  */
 export const REWRITES = [
   { from: "/pay/:id", to: "/pay-link" },
+  { from: "/checkout/:id", to: "/checkout-link" },
   { from: "/stocks/:token", to: "/stock" },
 ] as const;
 
