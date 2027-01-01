@@ -96,9 +96,10 @@ const MAX_GAS = 1_500_000n;
 const ACCOUNT_ERRORS = quantumAccountAbi.filter((x) => x.type === "error");
 const TOKENS = new Set<string>([...Object.values(CASH), ...STOCKS.flatMap((s) => [s.token, s.xStock])]);
 
+const switchedOff = () => new Refused("NOT_READY", "Payments aren't switched on yet.", 503);
 function feeTo(env: Env): Address {
   const c = checkAddress(env.FEE_TO);
-  if (!c.ok || !canReceive(c.address)) throw new Refused("NOT_READY", "Payments aren't switched on yet.", 503);
+  if (!c.ok || !canReceive(c.address) || !env.RELAYER_PRIVATE_KEY) throw switchedOff();
   return c.address;
 }
 
@@ -336,6 +337,8 @@ interface Delivery {
 
 /** Submits `first` while the account doesn't exist yet, and `later` to the account itself afterwards. */
 async function deliver(env: Env, account: Address, calls: Delivery): Promise<Sent> {
+  // Without its key the sender can't answer, and that would read as "this may have been sent".
+  if (!env.RELAYER_PRIVATE_KEY) throw switchedOff();
   const chain = xlayer(env.RPC_URL);
   const transport = http(env.RPC_URL, { timeout: 15_000 });
   const reader = createPublicClient({ chain, transport });

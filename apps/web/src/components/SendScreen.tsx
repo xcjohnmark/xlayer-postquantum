@@ -25,7 +25,7 @@ import type { Asset } from "../lib/chain";
 import { reach } from "../lib/convert";
 import { displayTicker } from "../lib/display";
 import { useAccount, useAssets, useLive } from "../lib/queries";
-import { prepareFromSeveral, preparePayment, prepareSale } from "../lib/relay";
+import { prepareFromSeveral, preparePayment, prepareSale, waitsToTrade } from "../lib/relay";
 import { forRequest, reportPaid, stillOpen } from "../lib/requests";
 import { MAX_NAME, savedPeople, savePerson } from "../lib/saved";
 import { useMarket } from "../lib/useMarket";
@@ -288,7 +288,9 @@ function SendForm({
   const available = selling || everything ? formatUsd(max) : shown(asset, max);
   const afterHours = selling && market?.state !== "open";
   const target = path === "/sell" ? account.address : recipient.ok && !toError ? recipient.address : undefined;
-  const ready = !!target && raw > 0n && raw <= max && (!afterHours || consent);
+  const stock = selling && !everything && asset.stock ? stockByToken(asset.stock) : undefined;
+  const waits = stock && waitsToTrade(stock);
+  const ready = !!target && raw > 0n && raw <= max && !waits && (!afterHours || consent);
 
   const openReview = () =>
     flow.prepare(async () => {
@@ -363,7 +365,8 @@ function SendForm({
             : `${available} available after the fee`}
         </p>
       )}
-      {afterHours ? (
+      {waits ? <ErrorNote text={waits} /> : null}
+      {afterHours && !waits ? (
         <AfterHoursConsent
           checked={consent}
           onChange={setConsent}

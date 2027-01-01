@@ -329,8 +329,9 @@ describe("relayer", () => {
     expect(asked).not.toContain("eth_sendRawTransaction");
   });
 
-  it("isn't open until a fee address is set, and limits callers", async () => {
+  it("isn't open until it has a fee address and a key, and limits callers", async () => {
     node({});
+    expect((await post(toWire(body()), { ...env, RELAYER_PRIVATE_KEY: "" })).status).toBe(503);
     expect((await post(toWire(body()), { ...env, FEE_TO: "" })).status).toBe(503);
     const LIMITER = { limit: async () => ({ success: false }) };
     expect((await post(toWire(body()), { ...env, LIMITER })).status).toBe(429);
@@ -395,7 +396,7 @@ describe("relayer", () => {
         },
       }),
     };
-    const { status } = await post(toWire(body()), { ...env, RELAYER_PRIVATE_KEY: "", SENDER });
+    const { status } = await post(toWire(body()), { ...env, RELAYER_PRIVATE_KEY: "only the sender reads it", SENDER });
     expect(status).toBe(200);
     expect(tried).toHaveLength(1);
     expect(tried[0]).not.toHaveProperty("from");

@@ -126,19 +126,25 @@ export async function checkOrder(from: Address, o: Order): Promise<void> {
   refuse(found);
 }
 
-/** Stocks without a Chainlink feed (Tier 2, product.md §4.4) trade only while the US market is open. */
-export const tradableNow = (s: Pick<StockConfig, "feed">, nowMs = Date.now()) => {
+/**
+ * Why this stock can't be traded now, or null. Stocks without a Chainlink feed (Tier 2, product.md §4.4) trade only
+ * while the US market is open. The others also trade around it on weekdays, but not over a weekend or a US holiday until
+ * those prices have been watched (technical.md §11.6, T1).
+ */
+export function waitsToTrade(s: Pick<StockConfig, "feed" | "ticker">, nowMs = Date.now()): string | null {
   const session = sessionAt(nowMs);
-  return !!s.feed || (session.open && session.kind === "regular");
-};
+  const name = displayTicker(s.ticker);
+  if (s.feed) return session.open ? null : `${name} can't be traded on weekends or US market holidays yet.`;
+  const regular = session.open && session.kind === "regular";
+  return regular ? null : `${name} can only be traded while the US market is open.`;
+}
 function checkTradable(tokens: readonly Address[]): void {
   if (RESTRICTED_COUNTRIES.has(loadTerms()?.country ?? "")) {
     throw new PouchApiError("REGION_NOT_SUPPORTED", NOT_OFFERED, 0);
   }
-  const waits = tokens.map(stockByToken).find((s) => s && !tradableNow(s));
-  if (waits) {
-    const text = `${displayTicker(waits.ticker)} can only be traded while the US market is open.`;
-    throw new PouchApiError("UNPRICED", text, 0);
+  for (const s of tokens.map(stockByToken)) {
+    const waits = s && waitsToTrade(s);
+    if (waits) throw new PouchApiError("UNPRICED", waits, 0);
   }
 }
 
@@ -218,7 +224,7 @@ export async function prepareFromSeveral(
   // One that can't be traded now is left out: the others may be enough.
   const sources = inOrder(holdings).filter((a) => {
     const s = a.stock && stockByToken(a.stock);
-    return !s || tradableNow(s);
+    return !s || !waitsToTrade(s);
   });
   const [quotes, rest] = await Promise.all([readQuotes(stocksOf(sources)), once(from)]);
   const fee = pouchFee(amount);

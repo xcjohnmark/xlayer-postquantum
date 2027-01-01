@@ -14,11 +14,13 @@ import {
 } from "@app/shared";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { buyableNow, searchStocks } from "../src/components/BuyScreen";
+import { searchStocks } from "../src/components/BuyScreen";
 import { reviewRows } from "../src/components/OrderReview";
 import { maxFromAll } from "../src/components/SendScreen";
 import type { Asset } from "../src/lib/chain";
 import { inOrder, planPayment, planSwap, type Quote, reach } from "../src/lib/convert";
+import { displayTicker } from "../src/lib/display";
+import { waitsToTrade } from "../src/lib/relay";
 
 const E20 = 10n ** 20n;
 const me: Address = "0x00000000000000000000000000000000000000aa";
@@ -271,11 +273,21 @@ describe("buying", () => {
     expect(() => buy(5_000_000n, { ...fair, poolE8: 200_00000000n })).toThrow("too far");
   });
 
-  it("finds stocks by name or ticker, and sells those without a feed only while the market is open", () => {
+  it("finds stocks by name or ticker", () => {
     expect(searchStocks(" app ").map((s) => s.ticker)).toEqual(["AAPLx"]);
     expect(searchStocks("tsla")).toHaveLength(1);
     expect(searchStocks("")).toHaveLength(STOCKS.length);
-    expect(STOCKS.filter((s) => !buyableNow(s, false)).map((s) => s.ticker)).toEqual(["METAx", "MSFTx"]);
-    expect(STOCKS.every((s) => buyableNow(s, true))).toBe(true);
+  });
+
+  it("trades nothing on a weekend or a holiday, and stocks without a feed only while the market is open (T1)", () => {
+    const waiting = (at: string) =>
+      STOCKS.filter((s) => waitsToTrade(s, Date.parse(at))).map((s) => displayTicker(s.ticker));
+    const all = STOCKS.map((s) => displayTicker(s.ticker));
+    expect(waiting("2027-01-04T15:00:00Z")).toEqual([]); // Monday 10:00 ET
+    expect(waiting("2027-01-05T03:00:00Z")).toEqual(["META", "MSFT"]); // Monday 22:00 ET
+    expect(waiting("2027-01-04T00:59:00Z")).toEqual(all); // Sunday 19:59 ET
+    expect(waiting("2027-01-04T01:00:00Z")).toEqual(["META", "MSFT"]); // Sunday 20:00 ET
+    expect(waiting("2027-01-02T01:00:00Z")).toEqual(all); // Friday 20:00 ET
+    expect(waiting("2027-01-01T15:00:00Z")).toEqual(all); // New Year's Day
   });
 });

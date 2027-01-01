@@ -7,7 +7,7 @@ import { iconSwap } from "../icons/generated";
 import type { Asset } from "../lib/chain";
 import { displayTicker } from "../lib/display";
 import { useAccount, useAssets, useLive } from "../lib/queries";
-import { prepareSwap, tradableNow } from "../lib/relay";
+import { prepareSwap, waitsToTrade } from "../lib/relay";
 import { useMarket } from "../lib/useMarket";
 import type { StoredAccount } from "../lib/vault";
 import { AfterHoursConsent } from "./AfterHoursConsent";
@@ -71,7 +71,9 @@ function SwapForm({ account, assets }: { account: StoredAccount; assets: readonl
   const [consent, setConsent] = useState(false);
   const raw = all ? from.raw : rawFromShares(amountValue(amount).value, from.multiplierWad);
   const afterHours = market?.state !== "open";
-  const waits = [from.stock, to].map((t) => STOCKS.find((s) => s.token === t)).find((s) => s && !tradableNow(s));
+  const waits = STOCKS.filter((s) => s.token === from.stock || s.token === to)
+    .map((s) => waitsToTrade(s))
+    .find(Boolean);
   const total = `${formatShares(from.raw, from.multiplierWad, 6)} ${displayTicker(from.ticker)}`;
   const clear = () => {
     setAll(false);
@@ -139,9 +141,7 @@ function SwapForm({ account, assets }: { account: StoredAccount; assets: readonl
       <Button block onClick={() => setAll(true)} disabled={all}>
         Swap all of it
       </Button>
-      {waits ? (
-        <ErrorNote text={`${displayTicker(waits.ticker)} can only be traded while the US market is open.`} />
-      ) : null}
+      {waits ? <ErrorNote text={waits} /> : null}
       {afterHours && !waits ? (
         <AfterHoursConsent
           checked={consent}
