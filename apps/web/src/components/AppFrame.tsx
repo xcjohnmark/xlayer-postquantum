@@ -1,23 +1,36 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
-import { isBare } from "../routes";
-import { EarlierPayments } from "./EarlierPayments";
+import { type ReactNode, useState } from "react";
+import { isBare, isTab, wayBetween } from "../routes";
 import { Nav } from "./Nav";
 
-/** The app shell (brand.md §6.2): navigation plus main on app screens; bare screens get neither (§4.5). */
+// Loaded with the app's own screens only, so a page without them, like `/bring`, never holds the signing code.
+const EarlierPayments = dynamic(() => import("./EarlierPayments").then((m) => m.EarlierPayments), { ssr: false });
+
+/**
+ * The app shell (brand.md §6.2): navigation plus main on app screens; bare screens get neither. A new screen arrives
+ * from the right when it is deeper, from the left on the way back, and in place between tabs (§6.5).
+ */
 export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const [at, setAt] = useState<{ path: string | null; way?: string }>({ path: pathname });
+  if (at.path !== pathname) setAt({ path: pathname, way: wayBetween(at.path, pathname) });
   // The public site and the gallery lay out their own page.
   if (pathname === "/" || pathname?.startsWith("/gallery")) return <>{children}</>;
-  if (isBare(pathname)) return <main className="bare">{children}</main>;
+  const page = (
+    <div key={pathname} className="page" data-way={at.way}>
+      {children}
+    </div>
+  );
+  if (isBare(pathname)) return <main className="bare">{page}</main>;
   return (
-    <div className="shell">
+    <div className={isTab(pathname) ? "shell" : "shell shell-task"}>
       <Nav />
       <main className="main">
         <EarlierPayments />
-        {children}
+        {page}
       </main>
     </div>
   );

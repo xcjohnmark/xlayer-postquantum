@@ -1,24 +1,16 @@
 "use client";
 
-import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import type { ActivityItem } from "@app/shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
 import { loadOlder, readActivity } from "./activity";
-import { isLive, readAssets, readKeys } from "./chain";
+import { readKeys } from "./chain";
+import type { RangeKey } from "./chartWords";
+import { readDay, readHistory } from "./history";
+import { savedPeople } from "./saved";
 import { loadAccount, type StoredAccount } from "./vault";
-
-/**
- * Query caching (plan 8.3.4). In memory only: nothing with a balance is persisted or cached by the service worker
- * (plan 8.5.1).
- */
-export function makeQueryClient(): QueryClient {
-  return new QueryClient({
-    defaultOptions: {
-      queries: { staleTime: 10_000, retry: 1, refetchOnWindowFocus: true },
-      mutations: { retry: false },
-    },
-  });
-}
+import type { Moment } from "./worth";
 
 /** This browser's account: undefined while loading, null when there is none. */
 export function useAccount(): StoredAccount | null | undefined {
@@ -26,21 +18,6 @@ export function useAccount(): StoredAccount | null | undefined {
   useEffect(() => setAccount(loadAccount()), []);
   return account;
 }
-
-export const useAssets = (address: Address | undefined) =>
-  useQuery({
-    queryKey: ["assets", address ?? "none"],
-    queryFn: () => readAssets(address as Address),
-    enabled: !!address,
-    refetchInterval: 15_000,
-  });
-
-export const useLive = () =>
-  useQuery({
-    queryKey: ["live"],
-    queryFn: isLive,
-    staleTime: (q) => (q.state.data ? Number.POSITIVE_INFINITY : 15_000),
-  });
 
 /** The account's keys on X Layer, so a recovery nobody asked for is noticed. */
 export const useKeys = (address: Address | undefined) =>
@@ -65,4 +42,40 @@ export function useActivity(address: Address | undefined) {
     onSuccess: (data) => queries.setQueryData(queryKey, data),
   });
   return { feed, older };
+}
+
+export { useAssets, useLive } from "./chainQueries";
+
+export interface History {
+  moments: Moment[];
+  /** Only the first quarter of it is in: enough to draw a line, and to say what moved if the account held still. */
+  rough?: true;
+}
+
+/** Past prices and balances for a chart. Refreshed each minute, which asks only for the newest moments. */
+export function useHistory(address: Address | undefined, range: RangeKey, start?: bigint, enabled = true) {
+  const queries = useQueryClient();
+  const queryKey = ["history", address ?? "none", range, `${start ?? ""}`];
+  return useQuery<History>({
+    queryKey,
+    enabled,
+    staleTime: 55_000,
+    refetchInterval: 60_000,
+    queryFn: async () => ({
+      moments: await readHistory(address, range, start, (moments) => {
+        if (!queries.getQueryData(queryKey)) queries.setQueryData<History>(queryKey, { moments, rough: true });
+      }),
+    }),
+  });
+}
+
+/** What each stock costs now and cost a day ago. */
+export const useDay = () =>
+  useQuery({ queryKey: ["day"], queryFn: readDay, staleTime: 55_000, refetchInterval: 60_000 });
+
+/** What this device calls the other person in a payment. */
+export function useNameOf() {
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => setNames(new Map(savedPeople().map((p) => [p.address.toLowerCase(), p.name]))), []);
+  return useCallback((i: ActivityItem) => (i.other ? names.get(i.other.toLowerCase()) : undefined), [names]);
 }

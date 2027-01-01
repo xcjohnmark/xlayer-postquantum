@@ -11,11 +11,12 @@ import { cancelRequest, forgetRequest, type Mine, myRequests, readRequest, reque
 import type { StoredAccount } from "../lib/vault";
 import { Button } from "./Button";
 import { CopyButton } from "./CopyButton";
-import { NoAccount } from "./ReceiveScreen";
+import { ErrorNote } from "./ErrorNote";
+import { NoAccount } from "./Gate";
+import { Mine as Hideable } from "./Mine";
+import { Page } from "./Page";
 import { Address } from "./Recipient";
 import { day } from "./RequestScreen";
-import { ScreenCap } from "./ScreenCap";
-import { ErrorNote } from "./WelcomeScreen";
 
 const nowSec = () => BigInt(Math.floor(Date.now() / 1_000)); // r1-ok: a time, not money
 const WORDS: Record<RequestStatus, string> = {
@@ -34,17 +35,10 @@ export const standing = (s: StoredRequest, now = nowSec()): string => {
 export function RequestsScreen() {
   const account = useAccount();
   return (
-    <>
-      <ScreenCap path="/requests" />
-      <div className="content">
-        <div className="content-in">
-          <div className="flow stack-panels">
-            {account === null ? <NoAccount /> : null}
-            {account ? <List account={account} /> : null}
-          </div>
-        </div>
-      </div>
-    </>
+    <Page path="/requests">
+      {account === null ? <NoAccount /> : null}
+      {account ? <List account={account} /> : null}
+    </Page>
   );
 }
 
@@ -57,14 +51,14 @@ function List({ account }: { account: StoredAccount }) {
         <One key={m.id} mine={m} onGone={() => again((n) => n + 1)} />
       ))}
       {mine.length ? null : (
-        <section className="card card-pad empty">
+        <section className="empty">
           <p>You haven't asked anyone for money yet.</p>
         </section>
       )}
       <Link className={`btn btn-block${mine.length ? "" : " btn-primary btn-lg"}`} href="/request">
         New request
       </Link>
-      <p className="muted">
+      <p className="muted small">
         This list is kept on this device only. Every payment you receive also shows in Activity, on any device.
       </p>
     </>
@@ -102,7 +96,7 @@ function One({ mine, onGone }: { mine: Mine; onGone: () => void }) {
               ? "No longer available"
               : q.error
                 ? "Its status can't be loaded"
-                : "Loading…"}
+                : "Checking"}
           {open ? ` until ${day(mine.expiry)}` : ""}
         </p>
       </div>
@@ -110,7 +104,7 @@ function One({ mine, onGone }: { mine: Mine; onGone: () => void }) {
         <div key={p.txHash} className="stack-panels">
           <Address address={p.payer} />
           <a href={`https://www.oklink.com/xlayer/tx/${p.txHash}`} target="_blank" rel="noopener noreferrer">
-            {formatUsd(p.amount)} on OKLink
+            <Hideable>{formatUsd(p.amount)}</Hideable> on OKLink
           </a>
         </div>
       ))}

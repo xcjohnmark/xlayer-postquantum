@@ -11,22 +11,15 @@ import {
   IMPLEMENTATION_ADDRESS,
   keyHash,
   type PqKey,
-  recoveryFromSeed,
   signerFromSeed,
 } from "@app/shared";
 import { bytesToHex, concatHex, type Hex, hexToBytes } from "viem";
+import { type AccountRecord, isCurrent, STORE } from "./accountHere";
+import { recoveryHashOf } from "./recoveryKey";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
-interface Base {
-  v: 1;
-  address: Address;
-  signerHash: Hex;
-  recoveryHash: Hex;
-  /** Set when the key was replaced by recovery, so the address no longer follows from the keys: which factory made it. */
-  recovered?: Address;
-}
-export type StoredAccount = Base &
+export type StoredAccount = AccountRecord &
   ({ method: "passkey"; credentialId: Hex } | { method: "password"; salt: Hex; iv: Hex; sealed: Hex });
 
 export class VaultError extends Error {
@@ -38,7 +31,6 @@ export class VaultError extends Error {
   }
 }
 
-const STORE = "pouch.account";
 const enc = new TextEncoder();
 const random = (n: number): Bytes => crypto.getRandomValues(new Uint8Array(n));
 const own = (b: Uint8Array): Bytes => new Uint8Array(b);
@@ -54,9 +46,9 @@ export interface Recovery {
 }
 
 /** Takes a moment, so call it before the person needs it. */
-export function newRecovery(): Recovery {
+export async function newRecovery(): Promise<Recovery> {
   const seed = random(48);
-  return { code: formatRecoveryCode(seed), hash: keyHash(recoveryFromSeed(seed).publicKey) };
+  return { code: formatRecoveryCode(seed), hash: await recoveryHashOf(seed) };
 }
 
 export const formatRecoveryCode = (seed: Uint8Array): string =>
@@ -207,7 +199,7 @@ async function createPasskey(handle: Hex): Promise<{ credentialId: Hex; seed: Ui
                              ACCOUNT
 //////////////////////////////////////////////////////////////*/
 
-function base(seed: Uint8Array, recoveryHash: Hex): Base {
+function base(seed: Uint8Array, recoveryHash: Hex): AccountRecord {
   const signerHash = keyHash(signerFromSeed(seed).publicKey);
   const address = accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS, signerHash, recoveryHash);
   return { v: 1, address: address.toLowerCase() as Address, signerHash, recoveryHash };
@@ -285,11 +277,7 @@ export function saveAccount(account: StoredAccount, slot: Slot = "account"): voi
 export function loadAccount(slot: Slot = "account"): StoredAccount | null {
   try {
     const a = JSON.parse(localStorage.getItem(slotKey(slot)) ?? "null") as StoredAccount | null;
-    if (a?.v !== 1) return null;
-    // An address made for an earlier version of the contracts must never be shown as somewhere to send money.
-    if (a.recovered) return a.recovered === FACTORY_ADDRESS ? a : null;
-    const now = accountAddress(FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS, a.signerHash, a.recoveryHash).toLowerCase();
-    return now === a.address ? a : null;
+    return isCurrent(a) ? (a as StoredAccount) : null;
   } catch {
     return null;
   }

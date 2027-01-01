@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pouch app prototype</title>
+<meta name="claude:search" content="Clickable prototype of the Pouch wallet app, version 2, with its motion. Create an account, bring stocks in, pay a café, send to a friend, swap, scan and see what you keep. Black and white design that adapts from phone to desktop. Sample money only.">
+<link rel="stylesheet" href="ui.css">
+<style>
+html,body{height:100%;margin:0}
+#app{height:100%;container:app/inline-size;overflow:hidden;position:relative}
+.flat *{transition:none!important}
+.shell{height:100%;display:flex;flex-direction:column}
+.side0,.wide{display:none}
+.stage{flex:1;min-height:0;position:relative;overflow-y:auto}
+.stage .view{min-height:100%;height:auto;display:grid}
+.stage .scr{min-height:100%;height:auto}
+@container app (max-width:899.9px){.stage .view:has(.hm){height:100%}.stage .hm{height:100%;min-height:0}}
+@container app (min-width:900px){
+  .shell{flex-direction:row}
+  .shell.in .side0{display:flex;flex-direction:column;width:232px;padding:28px 16px 20px;flex:none}
+  .side0>.mark{margin:0 12px 28px}
+  .side0 .sn{display:grid;gap:4px}
+  .side0 button{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-radius:999px;font-weight:500;color:var(--sec);width:100%;transition:background-color var(--t-press),color var(--t-press)}
+  .side0 button.on{background:var(--card);color:var(--text)}
+  .side0 .me{margin-top:auto;color:var(--text);gap:10px;min-height:56px;padding:0 6px}
+  .stage{display:grid;place-items:center;padding:24px}
+  .stage .view{width:100%;max-width:440px;min-height:0}
+  .stage .scr{min-height:min(720px,calc(100vh - 48px));padding:20px}
+  .shell.in .stage .nav,.stage .scr>.topbar:has(.disc-act){display:none}
+  .shell.in .stage:has(.wide){display:block;padding:28px 40px 40px 24px}
+  .stage:has(.wide) .view{max-width:1080px;margin-inline:auto;display:block}
+  .stage:has(.wide) .scr{display:none}
+  .wide{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:24px;align-items:start}
+  .wide .left{display:grid;gap:24px}
+  .wide .b{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:12px 4px 4px}
+  .wide .b .num{font-size:72px;margin:10px 0 14px}
+  .wide .b .btn{width:auto;min-width:112px}
+  .wide .t{display:grid;grid-template-columns:minmax(0,2fr) 1fr 1fr 1fr;align-items:center;padding:12px 20px;font-variant-numeric:tabular-nums;width:100%;border-radius:24px;transition:background-color var(--t-press)}
+  .wide .t>:not(:first-child){text-align:end}
+  .wide .t span.w{display:flex;gap:12px;align-items:center}
+  .wide .th0{color:var(--sec);font-size:14px;padding-bottom:4px;padding-top:18px}
+  .wide button.t:hover{background:var(--control)}
+  .wide .log2{padding:0 4px;overflow:clip}
+  .wide .p{padding:22px;display:grid;gap:14px;position:sticky;top:28px;min-height:460px;align-content:start}
+  .spot{position:absolute;left:50%;top:98px;width:56px;height:56px;margin-left:-28px;visibility:hidden}
+  .stage .view:is([data-at=stocks],[data-at=activity],[data-at=news],[data-at=stock]){max-width:640px}
+  .wide .hc{padding:24px 0 0;overflow:hidden;--page:var(--card)}.wide .hc .b{padding:0 24px;align-items:flex-start}.wide .hc .b .num{margin:8px 0 12px}.cr{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 24px 16px}.cr .seg{width:220px}.stage .hm{padding-bottom:20px}.stage .run{overflow:visible}
+  .wide .p .field{background:var(--control)}.wide .p .field select{min-height:60px}.wide .p .disc{background:var(--card);width:36px;height:36px;font-size:13px}.wide .p .landed{background:var(--signal);width:56px;height:56px}
+  .over{position:absolute;align-items:center;justify-content:center;inset:0}
+  .over .sheet{width:420px;border-radius:32px;padding-bottom:20px;translate:0 24px;opacity:0;transition:translate calc(200ms*var(--k)) ease-in,opacity calc(160ms*var(--k))}
+  .over.open .sheet{opacity:1;transition:translate var(--t-sheet) var(--ease),opacity calc(200ms*var(--k))}
+  .over .grab{display:none}.recede>.scr{scale:1}
+  .toast{left:auto;right:0;width:360px}
+}
+</style></head>
+<body><div id="app" data-t="light"><div class="shell"><aside class="side0"></aside><main class="stage"><div class="view"></div></main></div></div>
+<script src="icons.js"></script><script src="motion.js"></script><script src="samples.js"></script><script src="chart.js"></script><script src="ui.js"></script><script src="app.js"></script>
+<script>{
+const $=(s,r=document)=>r.querySelector(s),root=$('#app'),q=location.hash.slice(1).split('-'),{usd,n4,sums,show,ic,S,WHO}=P;
+const theme=q.includes('dark')?'dark':q.includes('light')?'light':matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+root.dataset.t=theme;
+const setup=['welcome','signin','recover','country','passkey','code','where','connect','handoff','bring','needokb','wrongnet','pick','send','moving','arrived','link','till','scan'];
+const wide=()=>$('.wide')&&getComputedStyle($('.wide')).display!=='none';
+const panel=s=>{const w=WHO[s.who],c=sums(s);return `<h2 class="h" style="font-size:22px">Pay</h2><i class="spot"></i><label class="field"><span class="disc" data-f="who">${w.i}</span><select aria-label="Who to pay" data-whosel>${Object.entries(WHO).map(([k,x])=>`<option value="${k}"${k===s.who?' selected':''}>${x.n}</option>`).join('')}</select>${ic('expand',18)}</label><div class="bal" style="padding:16px 0"><p class="num num-xl amt" data-amt tabindex="0" aria-label="Amount, type to change">${'$'+(s.amt||'0')}</p><button class="pill" data-sheet="source">From <span data-src>${s.src}</span> ${ic('expand',14)}</button><p class="sec tab sm" data-hint></p></div><div class="kv" style="padding:2px 4px"><span>Fee</span><span data-fee>${usd(c.fee)}</span></div><div class="keep"><span>You keep</span><b class="num" style="font-size:22px;letter-spacing:-.03em"><span class="own" data-keepnum>${n4(c.keep)}</span> ${s.src}</b></div>${P.paybtn(`Pay ${usd(c.a)}`)}`};
+const table=s=>P.OWN.map(t=>[t,S[t]]).map(([t,x])=>`<button class="t" data-stock="${t}"><span class="w">${P.disc(t,s.stk===t?'stk':'')}<span><b style="font-weight:600;display:block">${t}</b><small class="sec sm">Tracks ${x.co}</small></span></span><span>${usd(x.price)}</span><span class="own" data-roll="n-${t}">${s.h[t][0]%1?n4(s.h[t][0]):s.h[t][0]}</span><b class="own" style="font-weight:600" data-roll="v-${t}">${usd(s.h[t][1])}</b></button>`).join('');
+let A,A0;
+A=P.app(root,{phone:false,start:q.find(x=>P.screens[x])||'welcome',onTheme:()=>{},exit:{
+  get over(){return wide()?root:undefined},
+  typing:at=>at==='home'&&wide()&&!!$('.wide [data-pay]'),
+  wide:(to,s)=>to!=='home'?'':`<div class="wide"><div class="left"><div class="card hc"><div class="b"><div>${P.spend}<p class="num own" data-roll="bal">${show(s)}</p><button class="pill" data-cur aria-label="Switch currency"><span class="own" data-roll="alt">${show(s,s.cur==='USD'?'NGN':'USD')}</span>${ic('swap',15)}</button></div><button class="btn btn-2" data-sheet="add">Add</button></div><div class="cr"><p class="tab" data-hmove>${P.homeMove(s)}</p>${P.ranges(P.HR,s.hr,'hrange')}</div>${P.homeChart(s,190)}</div><div class="card" style="padding-bottom:8px"><div class="t th0"><span>Your stocks</span><span>Price</span><span>Shares</span><span>Worth</span></div>${table(s)}</div><div class="card" style="padding-bottom:8px"><div class="t th0"><span>Activity</span></div><div class="log2">${s.log.slice(0,4).map(P.act).join('')}</div></div></div><div class="card p">${panel(s)}</div></div>`,
+  change(to,s,news){
+    const inside=!setup.includes(to);$('.view').dataset.at=to;$('.shell').classList.toggle('in',inside);
+    $('.side0').innerHTML=P.lockup(26)+`<div class="sn">${P.TABS.map(([g,l,i])=>`<button data-go="${g}" class="${g===to?'on':''}">${P.nav(i,g===to)}${l}</button>`).join('')}<button data-go="swap" class="${to==='swap'?'on':''}">${ic('swap',24)}Swap</button></div><button class="me" data-go="settings"><span class="disc disc-act">A</span>amara</button>`;
+    if(news&&$('.log2')){$('.log2').innerHTML=s.log.slice(0,4).map(P.act).join('')}
+    else if(to==='home'&&$('.p')&&!$('.p .landed'))$('.p').innerHTML=panel(s);
+    if(to==='home'&&$('.wide')&&!$('.wide .ch svg .ln').getAttribute('d'))A0?.homeChart($('.wide'));
+  },
+  pay(b,pay){const p=b.closest('.p'),s=A.s;pay(b,p,p.querySelector('.spot'),()=>{const w=WHO[s.who],c=sums({...s,...s.last});s.last.seen=s.last.logged=true;
+    p.innerHTML=`<h2 class="h" style="font-size:22px">Paid</h2><div class="bal" style="padding:36px 0"><span class="disc landed">${ic('check',30)}</span><p style="font-weight:600">${w.n}</p><p class="num num-xl">${usd(c.a)}</p></div><div class="keep"><span>You keep</span><b class="num" style="font-size:22px;letter-spacing:-.03em">${n4(c.keep)} ${s.src}</b></div><button class="btn btn-2" data-go="home">Done</button>`;s.amt='24';
+    for(const[k,v]of[['bal',show(s)],['alt',show(s,s.cur==='USD'?'NGN':'USD')],['v-'+s.src,usd(s.h[s.src][1])],['n-'+s.src,n4(s.h[s.src][0])]])document.querySelectorAll(`.wide [data-roll="${k}"]`).forEach(e=>M.roll(e,v,{beats:6}));
+    const l=$('.log2');l.innerHTML=s.log.slice(0,4).map(P.act).join('');if(!M.calm.matches){const h=l.firstElementChild.offsetHeight;[...l.children].forEach((r,i)=>r.animate(i?[{transform:`translateY(${-h}px)`},{transform:'translateY(5px)',offset:.7},{transform:'none'}]:[{transform:`translateY(${-h}px)`,opacity:0},{transform:'none',opacity:1}],{duration:M.ms(4),easing:M.EASE}))}
+  })}
+}});
+A0=A;if($('.wide'))A.homeChart($('.wide'));
+root.addEventListener('change',e=>{if(e.target.matches('[data-whosel]')){A.s.who=e.target.value;const d=$('.p .disc');d.textContent=WHO[A.s.who].i;M.land(d,3)}});
+}</script></body></html>

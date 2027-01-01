@@ -8,31 +8,46 @@ import { Cap } from "./Cap";
 import { Icon } from "./Icon";
 
 /**
- * The cap for every screen but Home: Back (to the screen's parent, so deep links work), the breadcrumb on desktop, and
- * the title. `headline` holds the screen's big line (a stock's price, a business's amount).
+ * The top of every screen but Home. A tab (Stocks, Activity) shows its name large. Anything deeper has a bar: Back, to
+ * the screen's parent so that deep links work, the name in the middle, and at most one or two round buttons.
  */
-export function ScreenCap({ path, end, headline }: { path: ScreenPath; end?: ReactNode; headline?: ReactNode }) {
+export function ScreenCap({
+  path,
+  end,
+  title,
+  onBack,
+  wide,
+}: {
+  path: ScreenPath;
+  end?: ReactNode;
+  title?: ReactNode;
+  onBack?: (() => void) | undefined;
+  wide?: boolean | undefined;
+}) {
   const s = screen(path);
   const parent = s.parent ? screen(s.parent as ScreenPath) : undefined;
   return (
-    <Cap>
-      <div className="top">
-        {parent ? (
-          <Link className="btn btn-icon" href={parent.path} aria-label={`Back to ${parent.title}`}>
-            <Icon icon={iconBack} />
-          </Link>
-        ) : (
-          <span />
-        )}
-        {end ? <span className="me">{end}</span> : null}
-      </div>
+    <Cap {...(wide ? { wide } : {})}>
       {parent ? (
-        <nav className="crumb" aria-label="Breadcrumb">
-          <Link href={parent.path}>{parent.title}</Link>
-        </nav>
-      ) : null}
-      <h1 className="title cap-title">{s.title}</h1>
-      {headline}
+        <div className="top bar">
+          {onBack ? (
+            <button type="button" className="btn btn-icon" onClick={onBack} aria-label="Back">
+              <Icon icon={iconBack} />
+            </button>
+          ) : (
+            <Link className="btn btn-icon" href={parent.path} aria-label={`Back to ${parent.title}`}>
+              <Icon icon={iconBack} />
+            </Link>
+          )}
+          <h1 className="bar-title">{title ?? s.title}</h1>
+          <span className="me">{end}</span>
+        </div>
+      ) : (
+        <div className="top">
+          <h1 className="title">{title ?? s.title}</h1>
+          <span className="me">{end}</span>
+        </div>
+      )}
     </Cap>
   );
 }

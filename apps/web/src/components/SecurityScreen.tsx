@@ -1,22 +1,23 @@
 "use client";
 
-import { keyHash, PouchApiError, recoveryFromSeed } from "@app/shared";
+import { PouchApiError } from "@app/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState } from "react";
 import type { KeyState } from "../lib/chain";
 import { useAccount, useKeys, useLive } from "../lib/queries";
+import { recoveryHashOf } from "../lib/recoveryKey";
 import { prepareRecoveryKey, replaceRecoveryKey } from "../lib/relay";
 import { newRecovery, parseRecoveryKit, type Recovery, type StoredAccount, unlock, VaultError } from "../lib/vault";
-import { when } from "./ActivityScreen";
+import { when } from "./ActivityList";
 import { Button } from "./Button";
+import { ErrorNote } from "./ErrorNote";
 import { Field } from "./Field";
+import { NoAccount, NotLive } from "./Gate";
+import { Page } from "./Page";
 import { KeyValues, PasskeySheet } from "./PasskeySheet";
-import { NoAccount, NotLive } from "./ReceiveScreen";
 import { Address } from "./Recipient";
 import { RecoveryCode } from "./RecoveryCode";
-import { ScreenCap } from "./ScreenCap";
-import { ErrorNote } from "./WelcomeScreen";
 
 /** What the account itself says is wrong, if anything. Shown on Home and on Security. */
 export function keyAlert(account: StoredAccount, keys: KeyState | null | undefined): "replaced" | "recovering" | null {
@@ -47,18 +48,11 @@ export function SecurityScreen() {
   const account = useAccount();
   const live = useLive();
   return (
-    <>
-      <ScreenCap path="/settings/security" />
-      <div className="content">
-        <div className="content-in">
-          <div className="flow stack-panels">
-            {account === null ? <NoAccount /> : null}
-            {account && !live.data ? <NotLive checking={live.isPending} failed={!!live.error} /> : null}
-            {account && live.data ? <Security account={account} /> : null}
-          </div>
-        </div>
-      </div>
-    </>
+    <Page path="/settings/security">
+      {account === null ? <NoAccount /> : null}
+      {account && !live.data ? <NotLive checking={live.isPending} failed={!!live.error} /> : null}
+      {account && live.data ? <Security account={account} /> : null}
+    </Page>
   );
 }
 
@@ -66,6 +60,7 @@ function Security({ account }: { account: StoredAccount }) {
   const queries = useQueryClient();
   const keys = useKeys(account.address);
   const [fresh, setFresh] = useState<Recovery>();
+  const [making, setMaking] = useState(false);
   const [kept, setKept] = useState(false);
   const [at, setAt] = useState<{ nonce: bigint; deadline: bigint }>();
   const [password, setPassword] = useState("");
@@ -136,7 +131,8 @@ function Security({ account }: { account: StoredAccount }) {
             { label: "Fee", value: "Paid by Pouch" },
           ]}
           busy={busy}
-          confirmLabel={account.method === "passkey" ? "Confirm with passkey" : "Sign and replace"}
+          confirmLabel="Replace it"
+          passkey={account.method === "passkey"}
           onConfirm={confirm}
           onClose={() => {
             if (!busy) setAt(undefined);
@@ -183,7 +179,7 @@ function Security({ account }: { account: StoredAccount }) {
         </div>
       ) : null}
       {keys.error ? <ErrorNote text="We can't check your keys on X Layer right now." /> : null}
-      <section className="card">
+      <section className="card card-pad">
         <KeyValues
           rows={[
             { label: "Payments need", value: "Your quantum-safe key (ML-DSA-65)" },
@@ -197,10 +193,15 @@ function Security({ account }: { account: StoredAccount }) {
           variant={alert === "recovering" ? "danger" : "secondary"}
           size="lg"
           block
+          busy={making}
           disabled={!keys.isSuccess}
           onClick={() => {
             setDone(false);
-            setFresh(newRecovery());
+            setMaking(true);
+            void newRecovery().then((r) => {
+              setFresh(r);
+              setMaking(false);
+            });
           }}
         >
           {alert === "recovering" ? "Stop it and get a new code" : "Replace recovery code"}
@@ -215,10 +216,10 @@ function Security({ account }: { account: StoredAccount }) {
 }
 
 /** Whether what was saved holds this account's recovery code, or undefined while it isn't a whole code yet. */
-export function codeWorks(saved: string, recoveryHash: string): boolean | undefined {
+export async function codeWorks(saved: string, recoveryHash: string): Promise<boolean | undefined> {
   const { seed } = parseRecoveryKit(saved);
   if (!seed) return undefined;
-  const works = keyHash(recoveryFromSeed(seed).publicKey) === recoveryHash;
+  const works = (await recoveryHashOf(seed)) === recoveryHash;
   seed.fill(0);
   return works;
 }
@@ -229,6 +230,7 @@ function PracticeCheck({ recoveryHash }: { recoveryHash: string }) {
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState("");
   const [works, setWorks] = useState<boolean>();
+  const [checking, setChecking] = useState(false);
   if (!open) {
     return (
       <Button block onClick={() => setOpen(true)}>
@@ -266,9 +268,14 @@ function PracticeCheck({ recoveryHash }: { recoveryHash: string }) {
       ) : null}
       <Button
         block
-        disabled={!whole}
+        busy={checking}
+        disabled={!whole && !checking}
         onClick={() => {
-          setWorks(codeWorks(saved, recoveryHash));
+          setChecking(true);
+          void codeWorks(saved, recoveryHash).then((ok) => {
+            setWorks(ok);
+            setChecking(false);
+          });
           setSaved("");
         }}
       >

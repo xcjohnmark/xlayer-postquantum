@@ -10,7 +10,7 @@
       "!**/dist",
       "!**/out",
       "!apps/web/public/icons",
-      "!apps/web/public/site",
+      "!apps/web/public/logos",
       "!**/.next",
       "!**/.wrangler",
       "!**/next-env.d.ts",

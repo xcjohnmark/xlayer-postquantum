@@ -77,11 +77,11 @@ describe("before an account is made", () => {
   });
 });
 
-it("the practice check accepts the right code, refuses another and waits for a whole one", () => {
-  const [mine, other] = [newRecovery(), newRecovery()];
+it("the practice check accepts the right code, refuses another and waits for a whole one", async () => {
+  const [mine, other] = await Promise.all([newRecovery(), newRecovery()]);
   const file = recoveryFile({ address: `0x${"01".repeat(20)}`, signerHash: `0x${"02".repeat(32)}` }, mine.code);
-  expect(codeWorks(file, mine.hash)).toBe(true);
-  expect(codeWorks(mine.code.toLowerCase(), mine.hash)).toBe(true);
-  expect(codeWorks(other.code, mine.hash)).toBe(false);
-  expect(codeWorks(mine.code.slice(5), mine.hash)).toBeUndefined();
+  expect(await codeWorks(file, mine.hash)).toBe(true);
+  expect(await codeWorks(mine.code.toLowerCase(), mine.hash)).toBe(true);
+  expect(await codeWorks(other.code, mine.hash)).toBe(false);
+  expect(await codeWorks(mine.code.slice(5), mine.hash)).toBeUndefined();
 });

@@ -7,11 +7,12 @@
 import * as v from "valibot";
 import { type Hex, hashTypedData, keccak256, stringToBytes, toBytes, zeroHash } from "viem";
 import { FACTORY_ADDRESS, IMPLEMENTATION_ADDRESS } from "./abi/quantumAccount";
+import { accountAddress } from "./accountAddress";
 import { type Address, CASH, XLAYER_CHAIN_ID } from "./addresses";
 import { canReceive } from "./addressSafety";
 import { MAX_ORDER_USDC } from "./checks";
 import { reusablePaymentId, singleUsePaymentId } from "./ids";
-import { accountAddress, keyHash, type PqKey, signDigest, verifyDigest } from "./quantum";
+import { keyHash, type PqKey, signDigest, verifyDigest } from "./quantum";
 import { Addr, bytes, Raw } from "./relay";
 
 export const AMOUNT = { fixedUsd: 0, fixedStock: 1, open: 2 } as const;

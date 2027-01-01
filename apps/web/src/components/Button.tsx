@@ -5,10 +5,10 @@ import { Icon } from "./Icon";
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** primary: the one main action on a screen. secondary (default), ghost, danger. */
   variant?: "primary" | "secondary" | "ghost" | "danger" | undefined;
-  /** The main action is 48px with 16px text; a secondary `lg` stays at the 44px minimum (brand.md §6.2). */
+  /** The one main action: 56px. Everything else is 44px (brand.md §6.4). */
   size?: "lg" | undefined;
   block?: boolean | undefined;
-  /** Shows a spinner, keeps the button's size and ignores presses (the press already happened). */
+  /** Three squares take turns; it keeps the button's size and ignores presses (the press already happened). */
   busy?: boolean | undefined;
   icon?: IconData | undefined;
   children?: ReactNode;
@@ -47,7 +47,19 @@ export function Button({
       {...rest}
     >
       {icon ? <Icon icon={icon} /> : null}
-      {children}
+      {typeof children === "string" ? <span>{children}</span> : children}
+      {busy ? <Dots /> : null}
     </button>
+  );
+}
+
+/** Waiting, everywhere: three squares taking turns (brand.md §6.5). */
+export function Dots() {
+  return (
+    <span className="dots" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
   );
 }

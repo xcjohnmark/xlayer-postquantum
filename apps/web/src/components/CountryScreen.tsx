@@ -3,11 +3,12 @@
 /** Country, age and what a stock token is (product.md §5.3, §10.4). Asked once, before an account is made. */
 
 import { NOT_OFFERED, RESTRICTED_COUNTRIES } from "@app/shared";
-import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { countries, loadTerms, saveTerms, type Terms } from "../lib/device";
 import { Button } from "./Button";
-import { ScreenCap } from "./ScreenCap";
+import { Page } from "./Page";
+import { SetupStep } from "./SetupStep";
+import { Sheet } from "./Sheet";
 
 /** The facts behind the tick. Shown again in Settings. */
 export function StockFacts() {
@@ -26,7 +27,7 @@ function CountrySelect({ value, onChange }: { value: string; onChange: (code: st
   const id = useId();
   return (
     <div className="field">
-      <label htmlFor={id}>Where do you live?</label>
+      <label htmlFor={id}>Country</label>
       <div className="input">
         <select id={id} autoComplete="country" value={value} onChange={(e) => onChange(e.target.value)}>
           <option value="">Choose a country</option>
@@ -51,49 +52,67 @@ function NotHere() {
   );
 }
 
-export function CountryStep({ onDone }: { onDone: () => void }) {
+export function CountryStep({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
   const [country, setCountry] = useState("");
-  const [adult, setAdult] = useState(false);
-  const [read, setRead] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [reading, setReading] = useState(false);
+  const id = useId();
   const blocked = notOffered(country);
   return (
-    <div className="flow stack-panels">
-      <h1 className="title">Before you start</h1>
+    <SetupStep
+      step={1}
+      back={onBack}
+      title="Where do you live?"
+      detail="Your answer stays in this browser."
+      foot={
+        <Button
+          variant="primary"
+          size="lg"
+          block
+          disabled={!country || blocked || !agreed}
+          onClick={() => {
+            saveTerms(country);
+            onDone();
+          }}
+        >
+          Continue
+        </Button>
+      }
+    >
       <CountrySelect value={country} onChange={setCountry} />
       {blocked ? (
         <NotHere />
       ) : (
-        <>
-          <section className="card card-pad">
-            <StockFacts />
-          </section>
-          <label className="check-line">
-            <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />
-            <span>I'm 18 or older, and not a US person</span>
-          </label>
-          <label className="check-line">
-            <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />
-            <span>I've read this and understand it</span>
-          </label>
-        </>
+        <div className="check-line">
+          <input id={id} type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+          <span>
+            <label htmlFor={id}>I'm 18 or older, I'm not a US person, and I've read</label>{" "}
+            <button type="button" className="text-link" onClick={() => setReading(true)}>
+              what a stock token is
+            </button>
+          </span>
+        </div>
       )}
-      <Button
-        variant="primary"
-        size="lg"
-        block
-        disabled={!country || blocked || !adult || !read}
-        onClick={() => {
-          saveTerms(country);
-          onDone();
-        }}
-      >
-        Continue
-      </Button>
-      <p className="muted">Your answer stays in this browser.</p>
-      <Link className="btn btn-ghost btn-block" href="/onboarding/recovery">
-        I lost my passkey or password
-      </Link>
-    </div>
+      <Sheet open={reading} onClose={() => setReading(false)} label="What a stock token is">
+        <div className="sheet-head">
+          <h2 className="h2">What a stock token is</h2>
+        </div>
+        <StockFacts />
+        <div className="sheet-actions">
+          <Button
+            variant="primary"
+            size="lg"
+            block
+            onClick={() => {
+              setAgreed(true);
+              setReading(false);
+            }}
+          >
+            I understand
+          </Button>
+        </div>
+      </Sheet>
+    </SetupStep>
   );
 }
 
@@ -101,29 +120,22 @@ export function CountrySettings() {
   const [terms, setTerms] = useState<Terms | null>();
   useEffect(() => setTerms(loadTerms()), []);
   return (
-    <>
-      <ScreenCap path="/settings/country" />
-      <div className="content">
-        <div className="content-in">
-          <div className="flow stack-panels">
-            {terms === undefined ? null : (
-              <CountrySelect
-                value={terms?.country ?? ""}
-                onChange={(code) => {
-                  if (!code) return;
-                  saveTerms(code);
-                  setTerms(loadTerms());
-                }}
-              />
-            )}
-            {terms && notOffered(terms.country) ? <NotHere /> : null}
-            <h2 className="h2">What you hold</h2>
-            <section className="card card-pad">
-              <StockFacts />
-            </section>
-          </div>
-        </div>
-      </div>
-    </>
+    <Page path="/settings/country">
+      {terms === undefined ? null : (
+        <CountrySelect
+          value={terms?.country ?? ""}
+          onChange={(code) => {
+            if (!code) return;
+            saveTerms(code);
+            setTerms(loadTerms());
+          }}
+        />
+      )}
+      {terms && notOffered(terms.country) ? <NotHere /> : null}
+      <h2 className="group-title">What a stock token is</h2>
+      <section className="card card-pad">
+        <StockFacts />
+      </section>
+    </Page>
   );
 }

@@ -2,7 +2,7 @@ import { type ActivityItem, type Address, CASH, quantumAccountAbi, readLogs, STO
 import fc from "fast-check";
 import { encodeAbiParameters, encodeEventTopics, erc20Abi, type Hex } from "viem";
 import { afterEach, expect, it, describe as suite, vi } from "vitest";
-import { byDay, describe, receiptRows, sharedReceipt } from "../src/components/ActivityScreen";
+import { byDay, describe, receiptRows, sharedReceipt } from "../src/components/ActivityList";
 import { findChanges } from "../src/lib/activity";
 import { patientFetch } from "../src/lib/chain";
 import { matches } from "../src/lib/find";

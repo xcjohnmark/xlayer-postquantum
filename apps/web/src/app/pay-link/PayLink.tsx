@@ -8,11 +8,13 @@ import { getAddress, type Hex } from "viem";
 import { TokenList } from "../../components/AddMoneyScreen";
 import { Button } from "../../components/Button";
 import { CopyButton } from "../../components/CopyButton";
-import { NotLive } from "../../components/ReceiveScreen";
-import { Address } from "../../components/Recipient";
+import { ErrorNote } from "../../components/ErrorNote";
+import { NotLive } from "../../components/Gate";
+import { Lockup } from "../../components/Logo";
+import { Address, Avatar } from "../../components/Recipient";
 import { day } from "../../components/RequestScreen";
 import { PayRequest } from "../../components/SendScreen";
-import { ErrorNote } from "../../components/WelcomeScreen";
+import { Wait } from "../../components/Status";
 import { comeBackTo } from "../../lib/device";
 import { isRequestId, pathParam } from "../../lib/pathParam";
 import { useAccount, useLive } from "../../lib/queries";
@@ -35,7 +37,7 @@ export function PayLink() {
   if (id === undefined || (id && q.isPending)) {
     return (
       <div className="flow" aria-busy="true">
-        <p className="muted">Checking this request…</p>
+        <Wait text="Checking this request" />
       </div>
     );
   }
@@ -68,21 +70,20 @@ const CLOSED = {
 export function RequestSummary({ stored }: { stored: StoredRequest }) {
   const { request, note } = stored.signed;
   return (
-    <>
-      <h1 className="title">
-        {request.amountType === AMOUNT.open ? "Pay any amount" : `Pay ${formatUsd(request.usdMicros)}`}
+    <header className="ask">
+      <Lockup height={26} />
+      <Avatar size="lg" />
+      <p className="lead">
+        <Address address={request.recipient} /> asks for
+      </p>
+      <h1 className={request.amountType === AMOUNT.open ? "money money-lg" : "money money-xl"}>
+        {request.amountType === AMOUNT.open ? "Any amount" : formatUsd(request.usdMicros)}
       </h1>
-      <section className="card card-pad stack-panels">
-        {note ? <p>For {note}</p> : null}
-        <div>
-          <p className="muted">Paid to</p>
-          <Address address={request.recipient} />
-        </div>
-        <p className="muted">
-          Signed by this account's quantum-safe key, and checked on your device. Open until {day(request.expiry)}.
-        </p>
-      </section>
-    </>
+      {note ? <p>For {note}</p> : null}
+      <p className="muted small">
+        Signed by this account's quantum-safe key, and checked on your device. Open until {day(request.expiry)}.
+      </p>
+    </header>
   );
 }
 
@@ -124,11 +125,11 @@ function Verified({ id, stored }: { id: Hex; stored: StoredRequest }) {
           {elsewhere ? (
             <OtherWallet stored={stored} />
           ) : (
-            <Button block onClick={() => setElsewhere(true)}>
+            <Button size="lg" block onClick={() => setElsewhere(true)}>
               Pay from another wallet
             </Button>
           )}
-          <p className="muted">
+          <p className="muted center">
             With Pouch you can pay from stocks or dollars. Making an account takes about a minute.
           </p>
         </>

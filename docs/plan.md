@@ -49,7 +49,7 @@
 19. [Stage 15: Developer platform](#stage-15-developer-platform)
 20. [Stage 16: Hardening and stress testing](#stage-16-hardening-and-stress-testing)
 21. [Stage 17: Mainnet rehearsal and launch](#stage-17-mainnet-rehearsal-and-launch)
-22. [Website track](#website-track-usepouchxyz-try-it-link-previews)
+22. [Website track](#website-track-usepouchxyz-screens-to-try-link-previews)
 23. [Hackathon track](#hackathon-track)
 24. [Appendix A: Spec traceability](#appendix-a-spec-traceability)
 25. [Appendix B: Decisions this plan raises](#appendix-b-decisions-this-plan-raises)
@@ -239,7 +239,7 @@ Checked on 30 December 2026, part by part, by comparing the files and running ev
 | **Rules library** (`packages/shared`) | **Carried over and adapted** | Units, formatting, address safety, payment IDs, trading calendar, market state, planner, errors, webhook signing, typed API client. **New:** post-quantum keys and typed data, relay messages, the account's ABI, and eight stocks with their pools and feeds | Signed requests, preferences and names; 30-minute average maths; reading the Chainlink feeds; two rules that still differ from the spec (3.5.2, 3.5.3) |
 | **API** (`apps/api`) | **Relayer is new; the rest is to port** | A Cloudflare Worker that checks, simulates and delivers signed payments, sales, swaps and payments from several stocks, pays the network fee and passes on the issuer's price; delivers recoveries | Database, sign-in, price engine, quotes, compliance, requests, names, indexer, webhooks, push |
 | **Wallet app** (`apps/web`) | **Carried over and connected** | Design system, app shell, offline screen, security headers, landing page. Live at `usepouch.xyz`. Working screens: Welcome, Home, Receive, Send, Pay (from one stock or everything you hold), Buy, Sell, Swap, Stock, Activity with receipts, recovery, Security and a basic Settings list | "Change sources" (10.2.3), Request, Scan, Add money and most Settings |
-| **Brand** (`docs/brand`, `brand.md`) | **Carried over and adapted** | Logo, colour, type, icons, components, 87 screens, website design. Onboarding (recovery code) and the pay page (dollars from any wallet) redrawn for quantum-safe accounts | Rules for an official X Layer mark, if one is wanted |
+| **Brand** (`docs/brand`, `brand.md`) | **Version 2, approved** | Tokens, components, typefaces, icons, stock logos, every screen and interaction live in `docs/brand/v2`. Version 1 is kept in `docs/brand/v1` | Social card and post templates |
 | **Specs** | **Rewritten for X Layer** | `product.md`, `technical.md`, this plan, `setup-plan.md` | |
 | **Checks** | **Replaced** | Lint, amounts guard, typecheck, 231 unit tests, 67 contract tests, 64 live tests, web build with a secrets scan. CI runs them on every push | Integration and end-to-end tests |
 | **Business payments, SDK** | Built | Business screen, checkout page, API keys, webhooks, SDK, guide | Reading and quoting methods; a real payment on mainnet |
@@ -280,7 +280,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 0.3.2 Plain and wrapped addresses of eight stocks match the issuer's list; 18 decimals; each wrapper wraps the right stock.
 - [x] 0.3.3 Chainlink feeds: six of the eight stocks have one; each is within about 0.05% of its pool.
 - [x] 0.3.4 Pools: the factory returns each one; dollars in each; all eight answer a 30-minute average; the USDG/USDC pool exists and is deep.
-- [ ] 0.3.5 **Watch the feeds, the issuer's price and the pools over 1 January and the 2–3 January weekend** (T1). A small read-only script that samples every few minutes and writes a CSV. After-hours selling (11.4) and the calendar's weekend edges (3.5.1) wait for its result.
+- [ ] 0.3.5 **Watch the feeds, the issuer's price and the pools over 1 January and the 2–3 January weekend** (T1). A small read-only script that samples every few minutes and writes a CSV. After-hours selling (11.4) and the calendar's weekend edges (3.5.1) wait for its result. *Seen on 1 January, a holiday: the issuer gives no price for any stock (`"quote": null`) and says its next session starts on 4 January at 01:00 UTC; the Chainlink feeds last moved at the end of the 31 December session. Both match our calendar. The recorder stopped on 31 December, so the weekend isn't being sampled; the feeds and pools can still be read back from past blocks.*
 - [ ] 0.3.6 Turn 0.3.2–0.3.4 into one script, `scripts/checks/token_list.mjs`, run before a stock is added and daily after launch. *Mostly done by `tests/live/tokenList.test.ts`, daily in CI. Left: compare the addresses with the issuer's own list.*
 
 ### Test cases
@@ -718,7 +718,7 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 7.2.1 From a stored cursor to the newest block, in steps of at most **100 blocks** (the public RPC's limit; about 60 blocks a minute). **[Port]** *At most 5 steps a run, so an hour missed is caught up in under ten runs. Checked against X Layer's own record of the busiest pools in `tests/live/indexer.test.ts`.*
 - [ ] 7.2.2 Events: `Paid`, `Sold`, `Converted`, `FeePaid`, `AccountCreated`, `KeysSet`, `RecoveryStarted`, `RecoveryCancelled`; stock pauses and multiplier changes. **[Port]** *Built for the accounts' own events. Left: stock pauses and multiplier changes.*
-- [ ] 7.2.3 New Chainlink rounds → `price_point`. **[Port]**
+- [x] 7.2.3 ~~New Chainlink rounds → `price_point`.~~ *Not needed: charts are read from X Layer on the device (technical §12.9).*
 - [ ] 7.2.4 Finality from the "safe" and "finalized" tags; measure both for a week (T5). **[Port]** *Worked out from the safe and final blocks, which each run records. When measured, safe was 53 blocks behind and final 1,200. Left: measure for a week.*
 - [x] 7.2.5 Reorgs: delete from the changed block on and index again in one step. **[Port]** *Everything after the safe point is read again each run, so a replaced block corrects itself. If a safe block is replaced, it goes back to the final point.*
 
@@ -774,13 +774,13 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 8.1 Brand decisions
 
-- [ ] 8.1.1 [Owner] Approve what is still "Proposed" in brand.md (foundations and icons).
-- [x] 8.1.2 Logo, colour, type (Fraunces, Geist), icons, components and screens exist in `docs/brand` and are used by the app.
-- [ ] 8.1.3 The brand pages and screens name X Layer and xStocks only.
+- [x] 8.1.1 [Owner] The brand approved: version 2, on 31 December 2026, with a second typeface, real stock logos, a chart on Home and a one-time OKX Wallet connection (brand.md §13).
+- [x] 8.1.2 Logo, colour, type (Instrument Sans, Inter), icons, stock logos, components and screens exist in `docs/brand` and are used by the app.
+- [x] 8.1.3 The brand pages and screens name X Layer and xStocks only.
 
 ### Phase 8.2 Key screens
 
-- [x] 8.2.1 Designs for every main screen (`docs/brand/screens`).
+- [x] 8.2.1 Designs for every main screen, live, with every interaction (`docs/brand/v2`).
 - [ ] 8.2.2 Designs for the screens this version adds: the recovery code, starting and cancelling a recovery, a payment that waits for the relayer.
 - [ ] 8.2.3 [Owner] Review each screen at phone size.
 
@@ -804,6 +804,13 @@ Step by step in setup-plan Phases 0–2.
 - [x] 8.5.2 `_headers` written at build time.
 - [x] 8.5.3 One Content-Security-Policy per page with build-time hashes (decided).
 - [x] 8.5.4 Trusted Types; no `dangerouslySetInnerHTML`.
+
+### Phase 8.7 Version 2 of the design in the app
+
+- [x] 8.7.1 Tokens, components, typefaces and stock logos replaced; no gradient left anywhere.
+- [x] 8.7.2 Navigation: Home, Stocks, Activity; a sidebar from 900px.
+- [x] 8.7.3 Every screen checked in light and dark, at phone, tablet and desktop sizes, and with reduced motion.
+- [x] 8.7.4 Motion: digits that roll, a pay button that becomes the wait and then the receipt, a chart that bends between ranges.
 
 ### Phase 8.6 Deploy
 
@@ -874,6 +881,9 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 9.5.1 Receive: address, QR code, copy, and the "X Layer only" warning.
 - [x] 9.5.2 Add money: how to send xStocks and dollars from OKX Wallet, an exchange or another wallet, step by step. *`/add-money`.*
+- [x] 9.5.4 "Where are your stocks?" after the recovery code, with four answers (product §5.3).
+- [x] 9.5.5 `/bring`: connect OKX Wallet once and move the ticked stocks in (technical §10.12). *Built and tested against a stand-in wallet. The real wallet is 9.5.6.*
+- [ ] 9.5.6 [Owner] Try 9.5.5 on a real iPhone and a real Android phone with OKX Wallet (T13), and on a computer with its extension.
 - [ ] 9.5.3 "Money arrived" when a balance grows while the app is open.
 
 ### Phase 9.6 Holding screens
@@ -894,6 +904,11 @@ Step by step in setup-plan Phases 0–2.
 | TC9.7 | Recovery started by someone else | Banner on Home; Cancel works |
 | TC9.8 | 5 plain AAPLx and 3 wrapped | One row, 8.01 shares |
 | TC9.9 | An unknown token in the account | Not on Home, never priced |
+| TC9.11 | A `/bring` link past its time, with a bad checksum, or naming a token, a pool or zero | Refused before the wallet is asked for anything |
+| TC9.12 | The wrong four-digit code | Cleared; nothing is asked |
+| TC9.13 | Everything `/bring` can ask a wallet for | Account, network and `transfer` only; no approval, permit or signature |
+| TC9.14 | A move whose receipt pays someone else, or failed | Never shown as arrived |
+| TC9.15 | What the `/bring` bundle contains | No vault, no signing code |
 | TC9.10 | A visitor from the US | A clear "not available" screen |
 
 ### Exit gate
@@ -1082,6 +1097,7 @@ Step by step in setup-plan Phases 0–2.
 - [ ] 13.4.1 Cash first, spending order, never spend, after hours, limits.
 - [ ] 13.4.2 **Security:** which key protects the account, check or replace the recovery code, replace both keys, recovery status.
 - [ ] 13.4.3 Saved addresses, display currency, country and disclosures, help. *Built: saved addresses on this device, with a warning about look-alikes; country and disclosures; help. Left: display currency.*
+- [x] 13.4.5 Hide amounts: the eye on Home and a switch in Settings, kept on this device (brand.md §5.4).
 - [x] 13.4.4 Sign out of this device (with a warning when a password account has no recovery code) and Delete my data. *Records of unsettled payments survive signing out, so nobody pays twice.*
 
 ### Test cases
@@ -1102,43 +1118,48 @@ Step by step in setup-plan Phases 0–2.
 
 ## Stage 14: Market data and charts
 
-**Goal:** honest, simple charts and change figures, with the heavy work on the device.
-**Spec:** technical §7.1, §12.9, §12.11; product §4.2.9, §5.3, §5.8.
-**Needs:** Stage 9; 7.2.3 for stored prices.
+**Goal:** honest, simple charts and change figures, worked out on the device.
+**Spec:** technical §12.9; product §4.2.9, §5.3, §5.8; brand.md §8.
+**Needs:** Stage 9.
 
-### Phase 14.1 Prices
+### Phase 14.1 History
 
-- [ ] 14.1.1 Reference history from Chainlink rounds; `GET /v1/stocks/{token}/history`. **[Port]**
-- [ ] 14.1.2 Trading price from GeckoTerminal's candles for each pool, checked against the pool's live price.
+- [x] 14.1.1 [Decision] Where it comes from: X Layer's own past blocks, read by the wallet (technical §12.9). *Measured: a month in about 4 seconds.*
+- [x] 14.1.2 One reader for prices, shares per token and balances at 97 moments; a rough line first, then the rest; nothing read twice.
+- [x] 14.1.3 `poolBlock` for each stock in the reviewed list, checked live.
 
-### Phase 14.2 Change figures
+### Phase 14.2 Working it out
 
-- [ ] 14.2.1 Today's change against the previous close; "Fri: +1.2%" while closed. **[Port]**
+- [x] 14.2.1 A stock's move over a range; 24 hours on the Stocks list.
+- [x] 14.2.2 What the market did to everything you hold: dollars, percent, and the line, with your own payments left out and marked.
 
 ### Phase 14.3 Local currency
 
 - [ ] 14.3.1 Daily exchange rates; source and time under every converted amount.
 
-### Phase 14.4 Portfolio
+### Phase 14.4 Charts
 
-- [ ] 14.4.1 Value over time computed on the device, with money in and out marked. No profit and loss.
-
-### Phase 14.5 Charts
-
-- [ ] 14.5.1 One line; 1D, 1W, 1M, 1Y, All; closed periods shaded; a text summary for screen readers; sparklines in one request.
+- [x] 14.4.1 Home: 1D, 4D, 1W, 1M. A stock: those and All, with high and low and the hours the market was shut.
+- [x] 14.4.2 Follow the line with a finger, a mouse or the arrow keys; the whole screen answers for that moment; a screen reader hears it.
+- [x] 14.4.3 Loading, a failed read, and an account with nothing in it yet.
 
 ### Test cases
 
 | ID | Case | Expected |
 |---|---|---|
-| TC14.1 | A weekend on the 1W chart | Shaded and labelled closed |
-| TC14.2 | Receiving $500 | A marker, not a gain |
-| TC14.3 | Candles far from the live price | Not shown |
-| TC14.4 | Home with 8 holdings open for 5 minutes | About 5 requests, not 40 |
+| TC14.1 | A weekend on the 1W chart | The track marks it; holding it says "market closed" |
+| TC14.2 | Receiving $500 | A mark on the line, no gain |
+| TC14.3 | Paying $500 while prices don't move | $0.00 moved; the line stays flat |
+| TC14.4 | A swap at the market price | No gain, no mark for money in or out |
+| TC14.5 | The end of any chart | Equals the figure shown above it |
+| TC14.6 | A deposit just before a rise | Percent stays the market's, not inflated by an earlier small balance |
+| TC14.7 | One stray trade in a pool | No spike |
+| TC14.8 | A stock younger than the range | The line starts when its pool did |
+| TC14.9 | Home left open for 5 minutes | About one read a minute, not a whole range each time |
 
 ### Exit gate
 
-- [ ] TC14 green.
+- [x] TC14 green.
 
 ---
 
@@ -1245,29 +1266,28 @@ Step by step in setup-plan Phases 0–2.
 
 ---
 
-## Website track: usepouch.xyz, Try it, link previews
+## Website track: usepouch.xyz, screens to try, link previews
 
-**Spec:** the prototype is the spec: `docs/brand/web/` and its `notes.md`; brand §5.1; product §5.2–5.3.
+**Spec:** the design is the spec: `docs/brand/v2/site.html`; brand.md §10.4; product §5.2–5.3.
 
 ### W1 Landing page
 
 - [x] W1.0 One site: the landing page at `/`, the app from `/home`, pay links at `/pay/{id}` (decided).
-- [x] W1.1 The page in the app, on the same tokens and components; Fraunces self-hosted; no third-party scripts.
-- [x] W1.2 The sky and the market chip from the same `sessionAt` function the app uses.
-- [x] W1.3 Header, hero phone, sky cards, how it works, trust, FAQ, footer.
-- [ ] W1.4 Final checks: keyboard, reduced motion, 320px, Lighthouse, the phone frame's CC BY credit in the footer.
-- [ ] W1.5 [Owner] Approve the footer's legal line, the FAQ answers and what the page says about being quantum-safe.
-- [ ] W1.6 Hero stock cards from real prices (needs 5.4.1 and 14.5.1). A card shows only while its price is live; never sample prices.
+- [x] W1.1 On the app's own tokens and components; typefaces self-hosted; no third-party scripts.
+- [x] W1.2 Version 2: alternating black and white sections, after plasma.org's layout, with the real screens as pictures. Buttons lead into the app (`/welcome`, `/home`), whose accounts open once the contract is deployed.
+- [x] W1.3 Its motion: the pouch in squares, the hours grid, the slices, the setup steps. All of it stops for reduced motion.
+- [ ] W1.4 Final checks: keyboard, reduced motion, 320px, Lighthouse. *Done: keyboard, reduced motion, 320px; typefaces load first, and sections far down are laid out when they come near. Left: Lighthouse.*
+- [ ] W1.5 [Owner] Approve the footer's legal line, the questions' answers and what the page says about being quantum-safe.
 
-### W2 Try it simulator (needs Stage 10)
+### W2 Screens you can try (needs Stage 10)
 
-- [x] W2.1 The real screens on sample money, labelled "Simulator · sample money, nothing real moves"; no requests, no storage. *Pay, Send and Swap, with the app's own quotes, order and confirm sheet. Two things are ahead of the app: the price countdown (10.1.8) and the exact after-hours gap (11.4.2).*
+- [x] W2.1 The phones on the page run the app's own screens on sample money, with no requests and no storage. They play by themselves; a click hands the phone over. The footer says the amounts are examples. This replaces the separate Try it simulator.
 
 ### W3 Link previews (needs Stage 12)
 
 - [ ] W3.0 [Decision] What a pay link's preview shows. Recommendation: the name and the amount, never the note, an address or a balance.
 - [ ] W3.1 Preview tags on `/` and `/pay/{id}`.
-- [ ] W3.3 Four static images, one per market state.
+- [ ] W3.3 Static images in the version 2 design.
 - [ ] W3.4 No public receipt pages for now.
 
 ---
@@ -1287,11 +1307,11 @@ How Pouch answers each one:
 
 - [ ] H.1.1 Follow the path in §2.2 in order. If time runs short, cut from the end of the list, never the tests.
 - [ ] H.2.1 Re-read the event page for rule changes, and for what it says about OKX Wallet's post-quantum features and the event's soulbound token (SBT).
-- [ ] H.2.2 What fits honestly: Receive and Add money instructions for OKX Wallet users; the SBT if a Pouch account can hold it (T7).
+- [ ] H.2.2 What fits honestly: bringing stocks in from OKX Wallet in one step (9.5.5); the SBT if a Pouch account can hold it (T7).
 - [ ] H.3.1 [Owner] Invite real people with small amounts and low limits. No payments to yourself dressed up as users.
 - [x] H.3.2 A short public page of real numbers, read from the chain: accounts, payments, dollars. *`/numbers`, filled by `scripts/checks/numbers.mjs`. It says nobody has paid yet until the script is run after the first payments.*
 - [ ] H.4.1 A 2–3 minute demo video of the live app. *The script is in `docs/submission.md`. It needs the live contract.*
-- [ ] H.4.2 README: what it does, how it uses post-quantum technology, addresses, how to check it, and **what was made during the event and what was reused**. The brand, the interface components and some unit maths predate it; the contracts, keys, relayer, xStocks support and payment screens were made during it. *A first version is there; the addresses and transaction links wait for Stage 2.*
+- [ ] H.4.2 README: what it does, how it uses post-quantum technology, addresses, how to check it, and **what was made during the event and what was reused**. The name, the logo, the first interface components and some unit maths predate it; the contracts, keys, relayer, xStocks support, payment screens, charts and the whole current design were made during it. *A first version is there; the addresses and transaction links wait for Stage 2.*
 - [ ] H.4.3 [Owner] Send the form before the deadline, with time to spare. *The text is drafted in `docs/submission.md`; its blanks wait for the deployment.*
 
 ---
@@ -1355,7 +1375,7 @@ How Pouch answers each one:
 | W3.0 | What a pay link's preview shows | Name and amount only | product §5.3 |
 | n/a | The fee wallet as a Pouch account, so it is quantum-safe too | Yes, once the contracts are live | technical §9.7 |
 
-**Already decided:** launch decisions L1–L10 (technical §1.4); one instruction with typed steps for wrapping, swaps and several sources (technical §9.6); no aggregator (technical §8.7); plain SQL (technical §3.3); build-time CSP hashes (technical §16.2); HMAC for API keys (technical §13.1); "any" means unconverted (product §4.2.6); Web Push on WebCrypto (technical §12.10).
+**Already decided:** launch decisions L1–L10 (technical §1.4); one instruction with typed steps for wrapping, swaps and several sources (technical §9.6); no aggregator (technical §8.7); plain SQL (technical §3.3); build-time CSP hashes (technical §16.2); HMAC for API keys (technical §13.1); "any" means unconverted (product §4.2.6); charts read from X Layer on the device (technical §12.9); OKX Wallet connected once, for moving stocks in only (technical §10.12); Web Push on WebCrypto (technical §12.10).
 
 ---
 
@@ -1381,3 +1401,8 @@ How Pouch answers each one:
 | 2026-12-30 | 11.1 | Buy: exact dollars into any listed stock, from any of the three dollars. Two purchases made in the app on a local copy of X Layer |
 | 2026-12-30 | 2.2 | Finished tasks ticked against evidence, and the path to the first release reordered: live first, then safe for others, then requests |
 | 2026-12-31 | 7.5, 15 | Business payments built: signed profiles, checkouts whose link is their fingerprint, API keys, webhooks, the SDK and its guide. The demo shop is dropped, and "shop" became "business" everywhere |
+| 2026-12-31 | 8.1.1, 14.1.1 | The owner approved the version 2 design with changes. Brand guide rewritten; product and technical specs changed for the charts and for bringing stocks from OKX Wallet |
+| 2027-01-01 | 8.7, W1, W2, 9.5 | Version 2 of the design in every screen and on the website; "Where are your stocks?" and `/bring` |
+| 2027-01-01 | 14.1, 14.2, 14.4 | Charts on Home and on each stock, worked out on the device from X Layer's past blocks |
+| 2027-01-01 | 9.1, 8.5.4 | The recovery key is made in a worker, so setup never freezes. A page could stay blank when its scripts arrived in the wrong order; the Trusted Types policy now comes with the file that loads the others |
+| 2027-01-02 | 13.4.5, W1.4 | Amounts can be hidden. A bar chart is the sign for Stocks. The website draws its first screen sooner |

@@ -2,7 +2,7 @@
 // SVGs in the regular and fill weights; brand.md §7.1). One action, one icon. Run after the design session changes
 // the icons: `node apps/web/scripts/icons.mjs`. A test fails when the generated file and the SVGs disagree.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
@@ -22,6 +22,21 @@ export const APP_ICONS = [
   "png/icon-maskable-512.png",
 ];
 export const appIconName = (src) => src.replace(/^png\//, "");
+
+/** The stock logos (brand.md §7.3), copied into public/logos so that no other service learns what someone holds. */
+export const STOCKS_DIR = `${root}docs/brand/system/assets/stocks`;
+export const stockLogos = () =>
+  readdirSync(STOCKS_DIR)
+    .filter((f) => f.endsWith(".svg"))
+    .sort();
+
+/** An SVG shown as an image can't run anything, but one that tries doesn't belong here. */
+export function checkLogo(svg) {
+  if (/<(script|foreignObject|iframe|image)\b|\son\w+=|(?:href|src)="(?!#)|url\((?!["']?#)/i.test(svg)) {
+    throw new Error("a logo that loads or runs something");
+  }
+  return svg;
+}
 
 /** The paths of one Phosphor SVG: `d` strings, in order. */
 export function svgPaths(svg) {
@@ -75,4 +90,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const publicIcons = fileURLToPath(new URL("../public/icons", import.meta.url));
   mkdirSync(publicIcons, { recursive: true });
   for (const src of APP_ICONS) copyFileSync(`${LOGO_DIR}/${src}`, `${publicIcons}/${appIconName(src)}`);
+  const publicLogos = fileURLToPath(new URL("../public/logos", import.meta.url));
+  mkdirSync(publicLogos, { recursive: true });
+  for (const f of stockLogos())
+    writeFileSync(`${publicLogos}/${f}`, checkLogo(readFileSync(`${STOCKS_DIR}/${f}`, "utf8")));
 }

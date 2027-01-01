@@ -18,7 +18,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import type { Hex } from "viem";
-import { iconLaptop, iconQr } from "../icons/generated";
+import { iconLaptop } from "../icons/generated";
 import {
   checkoutLink,
   draftBusiness,
@@ -34,17 +34,20 @@ import {
 import { signIn } from "../lib/notices";
 import { useAccount, useLive } from "../lib/queries";
 import type { StoredAccount } from "../lib/vault";
-import { when } from "./ActivityScreen";
+import { when } from "./ActivityList";
 import { AmountEntry } from "./AmountEntry";
 import { Button } from "./Button";
 import { CopyButton } from "./CopyButton";
+import { ErrorNote } from "./ErrorNote";
 import { Field } from "./Field";
+import { NoAccount, NotLive } from "./Gate";
 import { KeySheet } from "./KeySheet";
+import { Landing } from "./Landing";
+import { Mine } from "./Mine";
+import { Page } from "./Page";
 import { QrCode } from "./QrCode";
-import { NoAccount, NotLive } from "./ReceiveScreen";
 import { Address } from "./Recipient";
-import { ScreenCap } from "./ScreenCap";
-import { ErrorNote } from "./WelcomeScreen";
+import { Wait } from "./Status";
 
 const nowSec = () => BigInt(Math.floor(Date.now() / 1_000)); // r1-ok: a time, not money
 
@@ -68,17 +71,10 @@ function useAttempt() {
 export function BusinessScreen() {
   const account = useAccount();
   return (
-    <>
-      <ScreenCap path="/business" />
-      <div className="content">
-        <div className="content-in">
-          <div className="flow stack-panels">
-            {account === null ? <NoAccount /> : null}
-            {account ? <Loaded account={account} /> : null}
-          </div>
-        </div>
-      </div>
-    </>
+    <Page path="/business">
+      {account === null ? <NoAccount /> : null}
+      {account ? <Loaded account={account} /> : null}
+    </Page>
   );
 }
 
@@ -90,7 +86,7 @@ function Loaded({ account }: { account: StoredAccount }) {
     queryFn: () => loadBusiness(account.address),
     retry: 1,
   });
-  if (q.isPending) return <p className="muted">Loading…</p>;
+  if (q.isPending) return <Wait text="Loading your business" />;
   if (q.error) {
     return (
       <>
@@ -194,7 +190,7 @@ function Profile({
         disabled={!name.trim()}
         onClick={() => attempt(async () => setDraft(await draftBusiness(account.address, name, website)))}
       >
-        Review
+        Continue
       </Button>
       {onCancel ? (
         <Button variant="ghost" block onClick={onCancel}>
@@ -260,7 +256,9 @@ function Desk({ state, business, onEdit }: { state: BusinessState; business: Bus
                       : "Not paid in time"}
                 </small>
               </span>
-              <span className="row-end">{formatUsd(c.usdMicros)}</span>
+              <span className="row-end">
+                <Mine>{formatUsd(c.usdMicros)}</Mine>
+              </span>
             </div>
           ))}
         </section>
@@ -297,6 +295,7 @@ function TakePayment() {
       <AmountEntry
         input={amount}
         onInput={setAmount}
+        over={usd > MAX_ORDER_USDC}
         hint={
           usd > MAX_ORDER_USDC ? `The most is ${formatUsd(MAX_ORDER_USDC)} for now` : "You receive this much in dollars"
         }
@@ -314,7 +313,6 @@ function TakePayment() {
         variant="primary"
         size="lg"
         block
-        icon={iconQr}
         busy={busy}
         disabled={usd === 0n || usd > MAX_ORDER_USDC}
         onClick={() => attempt(async () => setId(await takePayment(usd, order.trim() || `Payment, ${when(nowSec())}`)))}
@@ -334,14 +332,16 @@ function Waiting({ id, onDone }: { id: Hex; onDone: () => void }) {
   const status = q.data ? checkoutStatus(q.data, nowSec()) : "open";
   const amount = q.data ? formatUsd(q.data.checkout.usdMicros) : "";
   return (
-    <section className="card card-pad stack-panels" aria-label="Payment">
-      <h2 className="h2" role="status">
-        {status === "paid"
-          ? `Paid ${amount}`
-          : status === "expired"
-            ? "Ran out of time"
-            : `Waiting for ${amount || "payment"}`}
-      </h2>
+    <section className="card card-pad till" aria-label="Payment" data-paid={status === "paid" ? "" : undefined}>
+      {status === "paid" ? <Landing landed /> : null}
+      <h2 className="money money-xl">{amount}</h2>
+      {status === "open" ? (
+        <Wait text="Waiting for payment" />
+      ) : (
+        <p className="lead" role="status">
+          {status === "paid" ? "Paid" : "Ran out of time"}
+        </p>
+      )}
       {status === "open" ? (
         <>
           <QrCode value={checkoutLink(id)} label="QR code for the customer to pay" />

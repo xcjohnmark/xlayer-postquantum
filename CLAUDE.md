@@ -20,7 +20,8 @@ years, which is why the key has to outlast today's cryptography. Read before cha
 | Relayer locally | `npm run dev -w @app/api` |
 | Wallet with the component gallery at `/gallery` | `NEXT_PUBLIC_GALLERY=1 npm run build -w @app/web` |
 | Regenerate the app's icons after a design change | `node apps/web/scripts/icons.mjs` |
-| Regenerate the screen designs | `node docs/brand/screens/build.mjs` |
+| Measure the colours after changing a token | `node docs/brand/system/build/contrast.mjs` |
+| See the approved design | open `docs/brand/v2/index.html` |
 
 Toolchain: Node 22+, Foundry 1.10.1 (`~/.foundry/bin`), Solidity 0.8.39 with via-IR. After cloning:
 `git submodule update --init --recursive`, then `npm install`.
@@ -30,6 +31,9 @@ Toolchain: Node 22+, Foundry 1.10.1 (`~/.foundry/bin`), Solidity 0.8.39 with via
 `contracts/` the account and its factory (Foundry) · `packages/shared` addresses, ABI, signing, unit maths and domain
 rules used by everything · `packages/sdk` what a business's server installs · `apps/api` the relayer, a Cloudflare Worker · `apps/web` the wallet and the website ·
 `tests/live` checks against mainnet · `vendor/xlayer-sdk` OKX's post-quantum library.
+
+`docs/brand/system` the tokens, components, icons and stock logos the app imports as they are (change the design there
+first) · `docs/brand/v2` the approved design · `docs/brand/v1` the old one, for history only.
 
 ## Hard rules (technical.md §6), the short version
 

@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import { iconPasskey } from "../icons/generated";
 import { Button } from "./Button";
-import { Icon } from "./Icon";
+import { Keep } from "./Money";
+import type { Left } from "./OrderReview";
 import { Sheet } from "./Sheet";
 
 export interface KeyValue {
@@ -29,6 +30,10 @@ interface ConfirmProps {
   title: string;
   rows: readonly KeyValue[];
   confirmLabel?: string;
+  /** False when a password, not a passkey, opens the key. */
+  passkey?: boolean;
+  /** What is left afterwards: the last thing read before confirming. */
+  keep?: Left | undefined;
   /** Between the facts and the button: a password field, or an error. */
   children?: ReactNode;
   busy?: boolean;
@@ -41,6 +46,8 @@ export function PasskeyConfirm({
   title,
   rows,
   confirmLabel = "Confirm with passkey",
+  passkey = true,
+  keep,
   children,
   busy,
   onConfirm,
@@ -49,17 +56,22 @@ export function PasskeyConfirm({
   return (
     <>
       <div className="sheet-head">
-        <span className="pk-disc">
-          <Icon icon={iconPasskey} size="lg" />
-        </span>
-        <h2 className="h3">{title}</h2>
+        <h2 className="h2">{title}</h2>
       </div>
-      <section className="card">
+      <div className="stack-panels">
         <KeyValues rows={rows} />
-      </section>
-      {children}
+        <Keep left={keep} />
+        {children}
+      </div>
       <div className="sheet-actions">
-        <Button variant="primary" size="lg" block icon={iconPasskey} busy={busy} onClick={onConfirm}>
+        <Button
+          variant="primary"
+          size="lg"
+          block
+          {...(passkey ? { icon: iconPasskey } : {})}
+          busy={busy}
+          onClick={onConfirm}
+        >
           {confirmLabel}
         </Button>
         <Button variant="ghost" block onClick={onClose}>

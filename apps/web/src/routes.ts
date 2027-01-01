@@ -29,6 +29,7 @@ export const SCREENS = [
     session: false,
   },
   { path: "/onboarding/name", title: "Choose a Pouch name", section: "onboarding", parent: "/home", session: true },
+  { path: "/bring", title: "Bring your stocks", section: "onboarding", parent: "/home", session: false },
   { path: "/pay", title: "Pay", section: "pay", parent: "/home", session: true },
   { path: "/pay-link", title: "Pay request", section: "public", parent: "/home", session: false },
   { path: "/checkout-link", title: "Checkout", section: "public", parent: "/home", session: false },
@@ -42,15 +43,15 @@ export const SCREENS = [
   { path: "/buy", title: "Buy", section: "holdings", parent: "/home", session: true },
   { path: "/sell", title: "Sell", section: "holdings", parent: "/home", session: true },
   { path: "/swap", title: "Swap", section: "holdings", parent: "/home", session: true },
-  { path: "/holdings", title: "Holdings", section: "holdings", parent: "/home", session: true },
-  { path: "/holdings/cash", title: "Cash", section: "holdings", parent: "/holdings", session: true },
+  { path: "/holdings", title: "Stocks", section: "holdings", session: true },
+  { path: "/holdings/cash", title: "Cash", section: "home", parent: "/home", session: true },
   { path: "/holdings/other", title: "Other assets", section: "holdings", parent: "/holdings", session: true },
   { path: "/holdings/hidden", title: "Hidden tokens", section: "holdings", parent: "/holdings", session: true },
   { path: "/stock", title: "Stock", section: "holdings", parent: "/holdings", session: true },
   { path: "/activity", title: "Activity", section: "activity", session: true },
   { path: "/receipt", title: "Receipt", section: "activity", parent: "/activity", session: true },
   { path: "/notifications", title: "Notifications", section: "activity", parent: "/home", session: true },
-  { path: "/settings", title: "Settings", section: "settings", session: true },
+  { path: "/settings", title: "Settings", section: "settings", parent: "/home", session: true },
   {
     path: "/settings/profile",
     title: "Profile and Pouch name",
@@ -111,10 +112,29 @@ export function screenAt(pathname: string | null): Screen | undefined {
 export const sectionOf = (pathname: string | null): Section | undefined => screenAt(pathname)?.section;
 
 /**
- * Screens without the sky cap and the navigation (brand.md §4.5): Welcome and onboarding (already full sky), the camera,
- * the hosted pay page, and Offline.
+ * Screens without navigation: Welcome and the rest of setup, the camera, the hosted pay page, and Offline.
  */
 export function isBare(pathname: string | null): boolean {
   const s = screenAt(pathname);
   return !s || s.section === "onboarding" || s.section === "public" || s.path === "/scan";
+}
+
+/** The three places in the navigation. On a phone every other screen is one task, without the tabs. */
+const TABS = ["/home", "/holdings", "/activity"];
+export const isTab = (pathname: string | null) => TABS.includes(screenAt(pathname)?.path ?? "");
+
+function depth(pathname: string | null): number {
+  let n = 0;
+  let s = screenAt(pathname);
+  while (s?.parent && n < 5) {
+    n += 1;
+    s = screenAt(s.parent);
+  }
+  return n;
+}
+
+/** How a new screen arrives (brand.md §6.5): deeper comes in from the right, back from the left, tabs change in place. */
+export function wayBetween(from: string | null, to: string | null): "in" | "out" | "tab" {
+  if (isTab(from) && isTab(to)) return "tab";
+  return depth(to) < depth(from) ? "out" : "in";
 }

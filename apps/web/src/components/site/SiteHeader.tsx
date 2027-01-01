@@ -1,41 +1,57 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { PouchSymbol } from "../Logo";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Lockup } from "../Logo";
 import { SECTIONS } from "./sections";
 
-/** Clear on the sky, frosted after 24px. On phones it leaves on the way down and returns on the way up. */
+/** Takes the colours of the section under it. It steps aside on the way down and comes back on the way up. */
 export function SiteHeader() {
-  const [scrolled, setScrolled] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  const [theme, setTheme] = useState("dark");
+  const [solid, setSolid] = useState(false);
   const [away, setAway] = useState(false);
   useEffect(() => {
+    const parts = [...document.querySelectorAll<HTMLElement>(".site > main > section, .site > footer")];
     let last = scrollY;
-    const onScroll = () => {
-      const y = scrollY;
-      setScrolled(y > 24);
-      setAway(y > last && y > 120);
-      last = y;
+    const look = () => {
+      const under = parts.find((p) => {
+        const r = p.getBoundingClientRect();
+        return r.top <= 40 && r.bottom > 40;
+      });
+      setTheme(under?.dataset.theme ?? "dark");
+      if (ref.current) ref.current.dataset.ground = under?.dataset.ground ?? "page";
+      setSolid(scrollY > 40);
+      const by = scrollY - last;
+      if (Math.abs(by) < 6) return;
+      setAway(by > 0 && scrollY > 200);
+      last = scrollY;
     };
-    onScroll();
-    addEventListener("scroll", onScroll, { passive: true });
-    return () => removeEventListener("scroll", onScroll);
+    look();
+    addEventListener("scroll", look, { passive: true });
+    return () => removeEventListener("scroll", look);
   }, []);
   return (
-    <header className="site-hdr" data-scrolled={scrolled || undefined} data-away={away || undefined}>
-      <div className="wrap">
-        <a className="site-brand" href="#top" aria-label="Pouch, back to top">
-          <PouchSymbol />
-          Pouch
-        </a>
-        <nav className="site-nav" aria-label="Sections">
-          {SECTIONS.map((s) => (
-            <a key={s.href} href={s.href}>
-              {s.label}
-            </a>
-          ))}
-        </nav>
-        <span className="soon">Coming soon</span>
-      </div>
+    <header
+      ref={ref}
+      className="site-top"
+      data-theme={theme}
+      data-solid={solid ? "" : undefined}
+      data-away={away ? "" : undefined}
+    >
+      <a className="site-home" href="#top" aria-label="Pouch, back to the top">
+        <Lockup height={30} />
+      </a>
+      <nav aria-label="Sections">
+        {SECTIONS.map((s) => (
+          <a key={s.href} href={s.href}>
+            {s.label}
+          </a>
+        ))}
+      </nav>
+      <Link prefetch={false} className="btn btn-primary" href="/home">
+        Open app
+      </Link>
     </header>
   );
 }

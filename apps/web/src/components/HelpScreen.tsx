@@ -3,7 +3,7 @@
 import { formatUsd, MAX_ORDER_USDC } from "@app/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ScreenCap } from "./ScreenCap";
+import { Page } from "./Page";
 
 const ANSWERS: { q: string; a: ReactNode }[] = [
   {
@@ -56,31 +56,24 @@ const ANSWERS: { q: string; a: ReactNode }[] = [
 
 export function HelpScreen() {
   return (
-    <>
-      <ScreenCap path="/settings/help" />
-      <div className="content">
-        <div className="content-in">
-          <div className="flow stack-panels">
-            {ANSWERS.map(({ q, a }) => (
-              <details key={q} className="card card-pad">
-                <summary>{q}</summary>
-                <p>{a}</p>
-              </details>
-            ))}
-            <a
-              className="btn btn-block"
-              href="https://github.com/xcjohnmark/xlayer-postquantum/issues"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Report a problem on GitHub
-            </a>
-            <p className="muted">
-              Reports there are public. Leave out your address, and never include your recovery code.
-            </p>
-          </div>
-        </div>
+    <Page path="/settings/help">
+      <div className="card folds">
+        {ANSWERS.map(({ q, a }) => (
+          <details key={q} className="fold" name="help">
+            <summary>{q}</summary>
+            <p>{a}</p>
+          </details>
+        ))}
       </div>
-    </>
+      <a
+        className="btn btn-block"
+        href="https://github.com/xcjohnmark/xlayer-postquantum/issues"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Report a problem on GitHub
+      </a>
+      <p className="muted">Reports there are public. Leave out your address, and never include your recovery code.</p>
+    </Page>
   );
 }

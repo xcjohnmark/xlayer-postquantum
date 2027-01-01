@@ -4,24 +4,29 @@
 
 import { PouchApiError } from "@app/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
 import type { Hex } from "viem";
+import { iconExternal } from "../icons/generated";
 import { type Order, terms } from "../lib/order";
 import { clearToSign, follow, forget, type Pending, remember, unfollow } from "../lib/pending";
 import { checkOrder, confirmPayment, submitOrder } from "../lib/relay";
 import { type StoredAccount, unlock, VaultError } from "../lib/vault";
 import { Button } from "./Button";
+import { ErrorNote } from "./ErrorNote";
 import { Field } from "./Field";
-import { describe, headline, isBuy, type Rates, reviewRows } from "./OrderReview";
+import { Icon } from "./Icon";
+import { bigAmount, describe, keeps, type Left, type Rates, reviewRows, verb } from "./OrderReview";
 import { PasskeySheet } from "./PasskeySheet";
 import { Address } from "./Recipient";
-import { StatusSteps } from "./Status";
-import { ErrorNote } from "./WelcomeScreen";
+import { SentFace } from "./SentFace";
 
 interface Sent {
   order: Order;
   txHash: Hex;
   state: "waiting" | "paid" | "failed" | "unknown";
+  /** What was left of the holding that paid, worked out from what was signed. */
+  keep?: Left | undefined;
 }
 
 /** Answers after which the payment may still have been sent. After any other, the relayer refused it. */
@@ -34,7 +39,7 @@ export interface Hooks {
   paid?: (txHash: Hex) => void;
 }
 
-export function useOrder(account: StoredAccount, hooks: Hooks = {}) {
+export function useOrder(account: StoredAccount, assets: readonly Rates[], hooks: Hooks = {}) {
   const queries = useQueryClient();
   const [review, setReview] = useState<Order>();
   const [password, setPassword] = useState("");
@@ -77,6 +82,7 @@ export function useOrder(account: StoredAccount, hooks: Hooks = {}) {
         deadline: deadline.toString(),
         what: describe(review, account.address),
       };
+      const keep = keeps(review, assets);
       let txHash: Hex;
       try {
         remember(record);
@@ -93,7 +99,7 @@ export function useOrder(account: StoredAccount, hooks: Hooks = {}) {
       }
       setPassword("");
       setReview(undefined);
-      setSent({ order: review, txHash, state: "waiting" });
+      setSent({ order: review, txHash, state: "waiting", keep });
       const state = await confirmPayment(account.address, paymentId, txHash).then(
         (ok) => (ok ? "paid" : "failed"),
         () => "unknown" as const,
@@ -104,23 +110,25 @@ export function useOrder(account: StoredAccount, hooks: Hooks = {}) {
       }
       if (state === "failed") remember({ ...record, refused: true });
       unfollow(paymentId);
-      setSent({ order: review, txHash, state });
+      setSent({ order: review, txHash, state, keep });
       void queries.invalidateQueries({ queryKey: ["assets"] });
     });
 
-  return { account, review, setReview, password, setPassword, busy, error, sent, setSent, prepare, confirm };
+  return { account, assets, review, setReview, password, setPassword, busy, error, sent, setSent, prepare, confirm };
 }
 export type OrderFlow = ReturnType<typeof useOrder>;
 
-export function ConfirmSheet({ flow, title, assets }: { flow: OrderFlow; title: string; assets: readonly Rates[] }) {
-  const { account, review, busy, error } = flow;
+export function ConfirmSheet({ flow, title }: { flow: OrderFlow; title: string }) {
+  const { account, assets, review, busy, error } = flow;
   return (
     <PasskeySheet
       open={!!review}
       title={title}
       rows={review ? reviewRows(review, account.address, assets) : []}
+      keep={review ? keeps(review, assets) : undefined}
       busy={busy}
-      confirmLabel={account.method === "passkey" ? "Confirm with passkey" : "Sign and send"}
+      passkey={account.method === "passkey"}
+      confirmLabel={review ? verb(review, account.address, assets) : "Confirm"}
       onConfirm={flow.confirm}
       onClose={() => {
         if (!busy) flow.setReview(undefined);
@@ -140,61 +148,98 @@ export function ConfirmSheet({ flow, title, assets }: { flow: OrderFlow; title: 
   );
 }
 
+/** The word for it, said only once X Layer has confirmed. */
+const DONE: Record<string, string> = { Pay: "Paid", Send: "Sent", Sell: "Sold", Buy: "Bought", Swap: "Swapped" };
+
+/** After signing: on its way, then landed. Nothing here says "Paid" before X Layer does (R22). */
 export function SentView({
-  sent,
-  self,
+  flow,
+  name,
   again,
-  assets,
   onAgain,
+  onDone,
+  children,
 }: {
-  sent: Sent;
-  self: string;
+  flow: OrderFlow;
+  /** What this device calls the person paid. */
+  name?: string | undefined;
   again: string;
-  assets: readonly Rates[];
   /** Left out when there is nothing to repeat, as after paying a request. */
   onAgain?: () => void;
+  /** Beside Home, "Done" clears the panel instead of leaving. */
+  onDone?: () => void;
+  /** Offered once it is paid. */
+  children?: ReactNode;
 }) {
-  const { state, order } = sent;
+  const { sent, account, assets } = flow;
+  if (!sent) return null;
+  const { state, order, keep } = sent;
   const { to } = terms(order);
-  const kept = to === self;
+  const kept = to === account.address;
   const swap = order.kind === "conversion" && !!order.swap;
   return (
-    <>
-      <section className="card card-pad stack-panels">
-        <h2 className="h2">{headline(order, assets)}</h2>
-        {kept ? <p className="muted">Added to your {swap ? "stocks" : "cash"}</p> : <Address address={to} />}
-        {state === "waiting" || state === "paid" ? (
-          <StatusSteps
-            steps={[
-              { label: "Signed with your quantum-safe key", state: "done" },
-              { label: "Confirming on X Layer", state: state === "paid" ? "done" : "now" },
-              {
-                label: isBuy(order) ? "Bought" : swap ? "Swapped" : kept ? "Sold" : "Paid",
-                state: state === "paid" ? "done" : "todo",
-              },
-            ]}
-          />
-        ) : null}
-      </section>
+    <div className="fill sent">
+      <SentFace
+        landed={state === "waiting" || state === "paid" ? state === "paid" : undefined}
+        to={
+          kept ? (
+            <p className="muted">
+              {state === "paid" ? `Added to your ${swap ? "stocks" : "cash"}` : "To your own account"}
+            </p>
+          ) : (
+            <p className="who">
+              {name ? <b>{name}</b> : null} <Address address={to} short={!!name} />
+            </p>
+          )
+        }
+        amount={bigAmount(order, assets)}
+        words={
+          state === "paid"
+            ? DONE[verb(order, account.address, assets).split(" ")[0] ?? ""]
+            : state === "waiting"
+              ? "Confirming on X Layer"
+              : state === "failed"
+                ? "Not sent"
+                : "Not confirmed yet"
+        }
+        keep={keep}
+      />
       {state === "failed" ? <ErrorNote text="X Layer refused this payment. Your money hasn't moved." /> : null}
       {state === "unknown" ? (
         <div className="banner banner-warning" role="alert">
           <span>We couldn't confirm this yet. Check it on OKLink before sending again, so you don't pay twice.</span>
         </div>
       ) : null}
-      <a
-        className="btn btn-block"
-        href={`https://www.oklink.com/xlayer/tx/${sent.txHash}`}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        View on OKLink
-      </a>
-      {state === "waiting" || !onAgain ? null : (
-        <Button block onClick={onAgain}>
+      {state === "paid" ? children : null}
+      <div className="pair">
+        <a
+          className="btn btn-lg"
+          href={`https://www.oklink.com/xlayer/tx/${sent.txHash}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon icon={iconExternal} />
+          OKLink
+        </a>
+        {onDone ? (
+          <Button variant={state === "waiting" ? undefined : "primary"} size="lg" onClick={onDone}>
+            {state === "waiting" ? "Close" : "Done"}
+          </Button>
+        ) : state === "waiting" ? (
+          <Link className="btn btn-lg" href="/home">
+            Close
+          </Link>
+        ) : (
+          <Link className="btn btn-primary btn-lg" href="/home">
+            Done
+          </Link>
+        )}
+      </div>
+      {state === "waiting" || !onAgain || onDone ? null : (
+        <Button variant="ghost" block onClick={onAgain}>
           {again}
         </Button>
       )}
-    </>
+    </div>
   );
 }

@@ -6,10 +6,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Hex } from "viem";
 import { Button } from "../../components/Button";
-import { NotLive } from "../../components/ReceiveScreen";
-import { Address } from "../../components/Recipient";
+import { ErrorNote } from "../../components/ErrorNote";
+import { NotLive } from "../../components/Gate";
+import { Lockup } from "../../components/Logo";
+import { Address, Avatar } from "../../components/Recipient";
 import { PayRequest } from "../../components/SendScreen";
-import { ErrorNote } from "../../components/WelcomeScreen";
+import { Wait } from "../../components/Status";
 import { checkoutStillOpen, readCheckout, reportCheckoutPaid } from "../../lib/business";
 import { comeBackTo } from "../../lib/device";
 import { isRequestId, pathParam } from "../../lib/pathParam";
@@ -32,7 +34,7 @@ export function CheckoutLink() {
   if (id === undefined || (id && q.isPending)) {
     return (
       <div className="flow" aria-busy="true">
-        <p className="muted">Checking this payment…</p>
+        <Wait text="Checking this payment" />
       </div>
     );
   }
@@ -60,23 +62,19 @@ export function CheckoutSummary({ stored }: { stored: StoredCheckout }) {
   const { checkout, seller } = stored;
   const { name, website, account } = seller.business;
   return (
-    <>
-      <h1 className="title">
-        Pay {name} {formatUsd(checkout.usdMicros)}
-      </h1>
-      <section className="card card-pad stack-panels">
-        <p>For {checkout.order}</p>
-        <div>
-          <p className="muted">Paid to</p>
-          <Address address={account} />
-        </div>
-        <p className="muted">
-          The amount, the order and this account were checked on your device. The business chose its own name
-          {website ? ` and website (${website})` : ""}, and Pouch hasn't checked {website ? "them" : "it"}. Pay only if
-          you expected this.
-        </p>
-      </section>
-    </>
+    <header className="ask">
+      <Lockup height={26} />
+      <Avatar name={name} size="lg" />
+      <p className="lead">Pay {name}</p>
+      <h1 className="money money-xl">{formatUsd(checkout.usdMicros)}</h1>
+      <p>For {checkout.order}</p>
+      <Address address={account} />
+      <p className="muted small">
+        The amount, the order and this account were checked on your device. The business chose its own name
+        {website ? ` and website (${website})` : ""}, and Pouch hasn't checked {website ? "them" : "it"}. Pay only if
+        you expected this.
+      </p>
+    </header>
   );
 }
 
@@ -142,7 +140,7 @@ function Verified({ id, stored }: { id: Hex; stored: StoredCheckout }) {
           >
             Pay with Pouch
           </Link>
-          <p className="muted">
+          <p className="muted center">
             With Pouch you can pay from stocks or dollars. Making an account takes about a minute.
           </p>
         </>

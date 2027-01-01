@@ -2,40 +2,48 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { iconActivity, iconHome, iconPay, iconYou } from "../icons/generated";
-import type { IconData } from "../icons/types";
+import { iconActivity, iconChart, iconHome, iconPerson, iconSwap } from "../icons/generated";
 import { sectionOf } from "../routes";
 import { Icon } from "./Icon";
-import { PouchSymbol, Wordmark } from "./Logo";
+import { Lockup } from "./Logo";
 
-const ITEMS: { href: string; label: string; icon: IconData; section: string }[] = [
+const TABS = [
   { href: "/home", label: "Home", icon: iconHome, section: "home" },
+  { href: "/holdings", label: "Stocks", icon: iconChart, section: "holdings" },
   { href: "/activity", label: "Activity", icon: iconActivity, section: "activity" },
-  { href: "/pay", label: "Pay", icon: iconPay, section: "pay" },
-  { href: "/settings", label: "You", icon: iconYou, section: "settings" },
-];
+] as const;
 
-/** Floating tab bar on phones, rail from 768px, sidebar with the wordmark from 1024px (brand.md §6.2). */
+/** Three places (brand.md §10.1): tabs along the bottom, or a sidebar with Swap and the account from 900px. */
 export function Nav() {
-  const section = sectionOf(usePathname());
+  const path = usePathname();
+  const section = sectionOf(path);
   return (
     <nav className="nav" aria-label="Main">
       <Link className="brand" href="/home" aria-label="Pouch home">
-        <PouchSymbol className="icon-lg" />
-        <span className="wm">
-          <Wordmark />
-        </span>
+        <Lockup height={26} />
       </Link>
-      {ITEMS.map((item) => {
-        const current = item.section === section;
-        return (
-          <Link key={item.href} href={item.href} aria-current={current ? "page" : undefined}>
-            <Icon icon={item.icon} size="lg" className="i-off" />
-            <Icon icon={item.icon} size="lg" weight="fill" className="i-on" />
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
+      {TABS.map((t, i) => (
+        <Link
+          key={t.href}
+          href={t.href}
+          data-tab={i}
+          aria-current={t.section === section && path !== "/swap" ? "page" : undefined}
+        >
+          <Icon icon={t.icon} size="lg" className="i-off" />
+          <Icon icon={t.icon} size="lg" weight="fill" className="i-on" />
+          <span>{t.label}</span>
+        </Link>
+      ))}
+      <Link className="wide-only" href="/swap" aria-current={path === "/swap" ? "page" : undefined}>
+        <Icon icon={iconSwap} size="lg" />
+        <span>Swap</span>
+      </Link>
+      <Link className="me" href="/settings" aria-current={section === "settings" ? "page" : undefined}>
+        <span className="disc disc-you">
+          <Icon icon={iconPerson} />
+        </span>
+        <span>Settings</span>
+      </Link>
     </nav>
   );
 }

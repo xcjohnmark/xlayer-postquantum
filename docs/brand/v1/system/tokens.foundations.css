@@ -1,0 +1,83 @@
+/* Pouch foundations: type, space, shape, depth, motion, layout. Hand-written; colors live in tokens.colors.css. */
+/* Fonts (all SIL OFL 1.1, self-hosted in the app via @fontsource-variable/geist, /geist-mono, /fraunces):
+   Fraunces for money and screen titles, Geist for everything else, Geist Mono for addresses and IDs. */
+
+:root {
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+
+  /* Type scale. Fluid between a 375px and a 1280px viewport; rem-based so 200% zoom works. */
+  --text-amount-xl: clamp(3rem, 2.53rem + 2vw, 4rem);         /* 48 -> 64 Balance, keypad amount */
+  --text-amount-lg: clamp(2.25rem, 2.04rem + 0.88vw, 2.75rem); /* 36 -> 44 Pay sheet amount */
+  --text-display: clamp(2.75rem, 1.92rem + 3.5vw, 4.5rem);    /* 44 -> 72 Landing hero only */
+  --text-h1: clamp(1.75rem, 1.6rem + 0.66vw, 2.125rem);       /* 28 -> 34 Screen titles (serif) */
+  --text-h2: clamp(1.25rem, 1.2rem + 0.22vw, 1.375rem);       /* 20 -> 22 Section titles */
+  --text-h3: 1.0625rem;  /* 17 Card titles */
+  --text-body-lg: 1.0625rem; /* 17 Preview lines */
+  --text-body: 1rem;     /* 16 Default; inputs never go below 16px so iOS doesn't zoom */
+  --text-body-sm: 0.875rem; /* 14 Secondary text */
+  --text-caption: 0.75rem;  /* 12 Timestamps, footnotes */
+  --text-label: 0.9375rem;  /* 15 Buttons, tabs */
+  --text-label-sm: 0.8125rem; /* 13 Chips */
+  --text-mono: 0.8125rem;   /* 13 Addresses, IDs */
+
+  --leading-tight: 1.05; --leading-snug: 1.25; --leading-body: 1.5;
+  --tracking-amount: -0.02em; --tracking-title: -0.015em; --tracking-ui: -0.005em; --tracking-ticker: 0.02em;
+  --weight-amount: 300; --weight-title: 400; --weight-body: 400; --weight-medium: 500; --weight-strong: 600;
+
+  /* Space: 4px base */
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.25rem; --space-6: 1.5rem;
+  --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem; --space-16: 4rem; --space-20: 5rem;
+  --gutter: clamp(1rem, 0.6rem + 1.6vw, 2rem);     /* page side margin: 16 -> 32 */
+
+  /* Shape */
+  --radius-sm: 8px;   /* small chips inside cards, ticker tags */
+  --radius-md: 14px;  /* inputs, banners, list highlights */
+  --radius-lg: 24px;  /* cards and panels */
+  --radius-xl: 30px;  /* sheets, dialogs */
+  --radius-full: 9999px; /* buttons, chips, avatars, tab bar */
+  --radius-tile: 16px; /* quick-action tiles */
+  --radius-cap: 32px;  /* bottom corners of the sky cap on phones; 28px from 768px */
+
+  /* Depth: surfaces get lighter as they rise; shadows only on things that float (tab bar, sheet, toast). */
+  --shadow-float: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--color-border-divider);
+  --shadow-sheet: 0 -8px 40px -8px rgb(0 0 0 / 0.5);
+  --hairline: 1px solid var(--color-border-divider); /* tables only. Lists, cards and inputs separate by fill and gap, never by lines */
+  --panel-gap: 0.5rem; /* space between stacked panels under the sky cap */
+
+  /* Motion. Only transform and opacity animate. */
+  --duration-fast: 120ms;  /* press, toggle, chip */
+  --duration-base: 220ms;  /* fades, small moves, number roll */
+  --duration-sheet: 360ms; /* sheets and dialogs in */
+  --duration-exit: 200ms;  /* everything out is faster than in */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* state changes (press, toggle, chip, input, row) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* things that arrive: toasts, banners, number roll */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --press-scale: 0.97;
+
+  /* Layout */
+  --tap-min: 44px;           /* every target, including secondary buttons and quick-action tiles */
+  --tap-main: 48px;          /* the one main action per screen */
+  --icon-btn: 2.5rem;        /* 40: round icon buttons on the cap; the hit area pads out to 44 */
+  --col-flow: 35rem;         /* 560: Pay, Send, Request and other one-task flows */
+  --col-aside: 22.5rem;      /* 360: Activity beside Home on wide screens */
+  --rail: 5.5rem;            /* 88: tablet navigation rail */
+  --sidebar: 15.5rem;        /* 248: desktop sidebar */
+  --z-nav: 20; --z-sheet: 40; --z-toast: 60;
+}
+
+/* Breakpoints (CSS can't read variables in media queries, so these are the agreed numbers):
+   base   < 768   phone: floating tab bar at the bottom, sheets slide up
+   md     >= 768  tablet: navigation rail on the left, sheets become centered dialogs
+   lg     >= 1024 desktop: sidebar with the wordmark, Home shows Activity beside it
+   xl     >= 1280 wide: content stops growing; the page centers */
+
+[data-theme="light"], :root:not([data-theme="dark"]) { --shadow-float-light: 0 12px 32px -12px rgb(17 24 30 / 0.18), 0 0 0 1px var(--color-border-divider); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --shadow-float: var(--shadow-float-light); --shadow-sheet: 0 -8px 40px -12px rgb(17 24 30 / 0.2); } }
+[data-theme="light"] { --shadow-float: var(--shadow-float-light); --shadow-sheet: 0 -8px 40px -12px rgb(17 24 30 / 0.2); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-base: 0ms; --duration-sheet: 120ms; --duration-exit: 0ms; --press-scale: 1; }
+}

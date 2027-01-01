@@ -7,16 +7,21 @@ import { afterAll, describe, expect, it } from "vitest";
 import { KEY_PATTERNS, scan, secretNames } from "../../../scripts/lint/bundle-secrets.mjs";
 import {
   contentSecurityPolicy,
+  firstFonts,
   headersFile,
   inlineBlocks,
+  KEYLESS,
+  keyCodeIn,
   MAX_RULES,
   prefetchAlias,
+  preloadFonts,
   servedPath,
   serviceWorker,
   sha256b64,
+  TRUST_CHUNKS,
+  trustChunks,
 } from "../scripts/shell.mjs";
 import { isAddress, isRequestId, pathParam } from "../src/lib/pathParam";
-import { isChunkUrl } from "../src/lib/trustedTypes";
 import { REWRITES, SCREENS } from "../src/routes";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
@@ -102,6 +107,23 @@ describe("8.5.2 / 8.5.3 CSP and _headers", () => {
     expect(() => headersFile({ fallbackCsp: "a", pages: [{ path: "/x", csp: "a".repeat(2_000) }] })).toThrow(/line/);
   });
 
+  it("TC9.15 finds key code in the scripts a page loads; the build stops if /bring or the public page has any", () => {
+    const files: Record<string, string> = {
+      "_next/static/chunks/a.js": "ui",
+      "_next/static/chunks/vault.js": 'x("PASSKEY_UNSUPPORTED")',
+      "_next/static/chunks/sign.js": 'Error("RejNTTPoly: unaligned block")',
+    };
+    const read = (f: string) => files[f] ?? "";
+    const page = (...names: string[]) => names.map((n) => `<script src="/_next/static/chunks/${n}.js" async>`).join("");
+    expect(keyCodeIn(page("a"), read)).toEqual([]);
+    expect(keyCodeIn(page("a", "vault"), read)).toEqual(["the key vault"]);
+    // A script can also be named in the data Next writes into the page.
+    expect(keyCodeIn(`${page("a")}<script>f("/_next/static/chunks/sign.js\\"")</script>`, read)).toEqual([
+      "the signing library",
+    ]);
+    expect(KEYLESS).toContain("bring.html");
+  });
+
   it("aliases Next's segment prefetch files to the names the client requests", () => {
     expect(prefetchAlias("activity/__next.activity/__PAGE__.txt")).toBe("activity/__next.activity.__PAGE__.txt");
     expect(prefetchAlias("holdings/cash/__next.holdings/cash/__PAGE__.txt")).toBe(
@@ -121,15 +143,65 @@ describe("8.5.2 / 8.5.3 CSP and _headers", () => {
 
 describe("8.5.4 Trusted Types default policy", () => {
   const origin = "https://usepouch.xyz";
+  const install = (code: (scope: object) => void) => {
+    const made: { name: string; rules: { createScriptURL(url: string): string } }[] = [];
+    const scope = {
+      location: { origin },
+      trustedTypes: { createPolicy: (name: string, rules: never) => made.push({ name, rules }) },
+    };
+    code(scope);
+    return made;
+  };
+
   it("lets through only same-origin chunks under /_next/static/", () => {
-    expect(isChunkUrl("/_next/static/chunks/a1.js", origin)).toBe(true);
-    expect(isChunkUrl("https://usepouch.xyz/_next/static/chunks/a1.js", origin)).toBe(true);
-    expect(isChunkUrl("https://evil.example/_next/static/chunks/a1.js", origin)).toBe(false);
-    expect(isChunkUrl("/_next/static/../../sw.js", origin)).toBe(false);
-    expect(isChunkUrl("/sw.js", origin)).toBe(false);
-    expect(isChunkUrl("/_next/static/chunks/a1.js?x=1", origin)).toBe(false);
-    expect(isChunkUrl("data:text/javascript,alert(1)", origin)).toBe(false);
-    expect(isChunkUrl("//evil.example/_next/static/a.js", origin)).toBe(false);
+    const [policy] = install(trustChunks);
+    const ok = (url: string) => {
+      try {
+        return policy?.rules.createScriptURL(url) === url;
+      } catch {
+        return false;
+      }
+    };
+    expect(policy?.name).toBe("default");
+    expect(Object.keys(policy?.rules ?? {})).toEqual(["createScriptURL"]);
+    expect(ok("/_next/static/chunks/a1.js")).toBe(true);
+    expect(ok("https://usepouch.xyz/_next/static/chunks/a1.js")).toBe(true);
+    expect(ok("/_next/static/chunks/turbopack-worker-a1.js#params=%5B%5D")).toBe(true);
+    expect(ok("https://evil.example/_next/static/chunks/a1.js")).toBe(false);
+    expect(ok("/_next/static/../../sw.js")).toBe(false);
+    expect(ok("/sw.js")).toBe(false);
+    expect(ok("/_next/static/chunks/a1.js?x=1")).toBe(false);
+    expect(ok("data:text/javascript,alert(1)")).toBe(false);
+    expect(ok("//evil.example/_next/static/a.js")).toBe(false);
+  });
+
+  it("is written out as the same code, and is made once", () => {
+    expect(TRUST_CHUNKS).toBe(`(${trustChunks.toString()})(globalThis);\n`);
+    const again = {
+      location: { origin },
+      trustedTypes: { defaultPolicy: {}, createPolicy: () => expect.fail("made twice") },
+    };
+    trustChunks(again);
+    trustChunks({});
+  });
+});
+
+describe("typefaces first", () => {
+  const files = [
+    "_next/static/media/inter-latin-opsz-normal.28vi.woff2",
+    "_next/static/media/inter-latin-ext-opsz-normal.1a.woff2",
+    "_next/static/media/instrument-sans-latin-wght-normal.3dx.woff2",
+    "_next/static/media/instrument-sans-latin-ext-wght-normal.9.woff2",
+  ];
+
+  it("asks for the two every screen starts with, before the styles", () => {
+    const fonts = firstFonts(files);
+    expect(fonts).toEqual([files[0], files[2]]);
+    const html = preloadFonts('<head><meta charset="utf-8"/><link rel="stylesheet" href="/a.css"/></head>', fonts);
+    expect(html.match(/rel="preload"/g)).toHaveLength(2);
+    expect(html.indexOf("instrument-sans")).toBeLessThan(html.indexOf("stylesheet"));
+    // Without this the browser fetches each font twice.
+    expect(html.match(/as="font" type="font\/woff2" crossorigin=""/g)).toHaveLength(2);
   });
 });
 

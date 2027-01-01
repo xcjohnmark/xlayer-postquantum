@@ -16,15 +16,18 @@ export function Receipt({
   status,
   rows,
   txHash,
+  children,
 }: {
-  /** "@kofi" or "Café Mila". */
-  who: string;
+  /** A saved name. Without one the picture is a person, never letters from an address. */
+  who?: string | undefined;
   /** "Sent to @kofi" */
   headline: string;
   amount: ReactNode;
   status: ReactNode;
   rows: readonly KeyValue[];
   txHash?: `0x${string}`;
+  /** More buttons, under the one that opens the explorer. */
+  children?: ReactNode;
 }) {
   return (
     <article className="stack-panels">
@@ -34,20 +37,23 @@ export function Receipt({
         {amount}
         {status}
       </header>
-      <section className="card">
+      <section className="card card-pad">
         <KeyValues rows={rows} />
       </section>
-      {txHash ? (
-        <a
-          className="btn btn-block"
-          href={`https://www.oklink.com/xlayer/tx/${txHash}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Icon icon={iconExternal} />
-          View on OKLink
-        </a>
-      ) : null}
+      <div className="sheet-actions">
+        {txHash ? (
+          <a
+            className="btn btn-block"
+            href={`https://www.oklink.com/xlayer/tx/${txHash}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icon icon={iconExternal} />
+            View on OKLink
+          </a>
+        ) : null}
+        {children}
+      </div>
     </article>
   );
 }

@@ -1,8 +1,19 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { STOCKS } from "@app/shared";
 import { describe, expect, it } from "vitest";
-import { APP_ICONS, appIconName, constName, iconData, LOGO_DIR } from "../scripts/icons.mjs";
+import {
+  APP_ICONS,
+  appIconName,
+  checkLogo,
+  constName,
+  iconData,
+  LOGO_DIR,
+  STOCKS_DIR,
+  stockLogos,
+} from "../scripts/icons.mjs";
+import { logoOf } from "../src/components/StockTile";
 import * as generated from "../src/icons/generated";
 
 /**
@@ -56,7 +67,7 @@ describe("the app stays in sync with the design record", () => {
       icons: { src: string; sizes: string; purpose: string }[];
       theme_color: string;
     };
-    expect(manifest.theme_color).toBe("#0A1015");
+    expect(manifest.theme_color).toBe("#000000");
     expect(manifest.icons.map((i) => i.purpose).sort()).toEqual(["any", "any", "maskable", "maskable"]);
     for (const icon of manifest.icons) {
       const png = readFileSync(join(web, "public", icon.src));
@@ -65,11 +76,28 @@ describe("the app stays in sync with the design record", () => {
     }
   });
 
-  it("the site's phone frame ships with its credit, both from the design record (plan W1.4)", () => {
-    for (const f of ["iphone-17-pro.webp", "CREDITS.md"]) {
-      const copy = readFileSync(join(web, "public/site", f));
-      expect(copy.equals(readFileSync(join(system, "../web/assets", f))), f).toBe(true);
+  it("every stock has its issuer's logo, copied as it is, and none of them loads or runs anything (brand.md §7.3)", () => {
+    expect(readdirSync(join(web, "public/logos")).sort()).toEqual(stockLogos());
+    expect(STOCKS.map((s) => logoOf(s.ticker).replace("/logos/", "")).sort()).toEqual(stockLogos());
+    for (const f of stockLogos()) {
+      const copy = readFileSync(join(web, "public/logos", f));
+      expect(copy.equals(readFileSync(join(STOCKS_DIR, f))), f).toBe(true);
+      expect(() => checkLogo(copy.toString("utf8"))).not.toThrow();
     }
+    for (const bad of ["<svg><script/></svg>", '<svg onload="x()"/>', '<svg><use href="https://x"/></svg>']) {
+      expect(() => checkLogo(bad)).toThrow();
+    }
+  });
+
+  it("the light colours are the same whether the device or the person chose them", () => {
+    const css = readFileSync(join(system, "tokens.colors.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const pairs = (from: string) => {
+      const body = css.slice(css.indexOf(from) + from.length);
+      return [...body.slice(0, body.indexOf("}")).matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]}`);
+    };
+    const chosen = pairs('[data-theme="light"] {');
+    expect(chosen.length).toBeGreaterThan(20);
+    expect(pairs(":root:not([data-theme]) {")).toEqual(chosen);
   });
 
   it("every class the app uses is defined by the design system, app.css or site.css", () => {

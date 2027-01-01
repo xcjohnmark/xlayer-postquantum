@@ -6,7 +6,6 @@ import {
   iconGlobe,
   iconHelp,
   iconInfo,
-  iconNext,
   iconNotifications,
   iconPerson,
   iconReceive,
@@ -14,71 +13,71 @@ import {
   iconShop,
 } from "../icons/generated";
 import { useAccount } from "../lib/queries";
-import { Icon } from "./Icon";
+import { AppearancePicker } from "./AppearancePicker";
+import { Door } from "./Door";
+import { NoAccount } from "./Gate";
 import { SignOut } from "./LeaveScreen";
-import { NoAccount } from "./ReceiveScreen";
-import { Address } from "./Recipient";
-import { ScreenCap } from "./ScreenCap";
+import { HideSwitch } from "./Mine";
+import { Page } from "./Page";
+import { Address, Avatar } from "./Recipient";
 import { SecurityAlert } from "./SecurityScreen";
 
 /** Only settings that work are listed; the rest join as they are built. */
-const LINKS = [
-  { href: "/settings/security", title: "Security", detail: "Your key and recovery code", icon: iconSafe },
-  {
-    href: "/settings/notifications",
-    title: "Notifications",
-    detail: "Know when something happens",
-    icon: iconNotifications,
-  },
-  { href: "/receive", title: "Receive", detail: "Your address and QR code", icon: iconReceive },
-  { href: "/activity", title: "Activity", detail: "Money in and out", icon: iconActivity },
-  { href: "/business", title: "Business", detail: "Take payments in person or on your website", icon: iconShop },
-  { href: "/settings/saved", title: "Saved addresses", detail: "Names for the people you pay", icon: iconPerson },
-  { href: "/settings/country", title: "Country and disclosures", detail: "What a stock token is", icon: iconGlobe },
-  { href: "/settings/about", title: "Quantum-safe", detail: "What it protects, and what it doesn't", icon: iconInfo },
-  { href: "/settings/help", title: "Help", detail: "When something goes wrong", icon: iconHelp },
+const GROUPS = [
+  [
+    { href: "/settings/security", title: "Security", detail: "Your key and recovery code", icon: iconSafe },
+    {
+      href: "/settings/notifications",
+      title: "Notifications",
+      detail: "Know when something happens",
+      icon: iconNotifications,
+    },
+    { href: "/settings/saved", title: "Saved people", detail: "Names for the people you pay", icon: iconPerson },
+  ],
+  [
+    { href: "/receive", title: "Receive", detail: "Your address and QR code", icon: iconReceive },
+    { href: "/activity", title: "Activity", detail: "Money in and out", icon: iconActivity },
+    { href: "/business", title: "Business", detail: "Take payments in person or on your website", icon: iconShop },
+  ],
+  [
+    { href: "/settings/about", title: "Quantum-safe", detail: "What it protects, and what it doesn't", icon: iconInfo },
+    { href: "/settings/country", title: "Country and disclosures", detail: "What a stock token is", icon: iconGlobe },
+    { href: "/settings/help", title: "Help", detail: "When something goes wrong", icon: iconHelp },
+  ],
 ] as const;
 
 export function SettingsScreen() {
   const account = useAccount();
   return (
-    <>
-      <ScreenCap path="/settings" />
-      <div className="content">
-        <div className="content-in">
-          <div className="flow stack-panels">
-            {account === null ? <NoAccount /> : null}
-            {account ? (
-              <>
-                <SecurityAlert account={account} />
-                <section className="card card-pad">
-                  <Address address={account.address} />
-                </section>
-                <section className="card">
-                  {LINKS.map((l) => (
-                    <Link key={l.href} className="row" href={l.href}>
-                      <span className="tk">
-                        <Icon icon={l.icon} />
-                      </span>
-                      <span className="row-main">
-                        <b>{l.title}</b>
-                        <small>{l.detail}</small>
-                      </span>
-                      <span className="chev">
-                        <Icon icon={iconNext} />
-                      </span>
-                    </Link>
-                  ))}
-                </section>
-                <SignOut account={account} />
-                <Link className="btn btn-ghost btn-block" href="/settings/delete">
-                  Delete my data
-                </Link>
-              </>
-            ) : null}
+    <Page path="/settings">
+      {account === null ? <NoAccount /> : null}
+      {account ? (
+        <>
+          <SecurityAlert account={account} />
+          <div className="whoami">
+            <Avatar size="lg" />
+            <Address address={account.address} short />
           </div>
-        </div>
-      </div>
-    </>
+          {GROUPS.map((links) => (
+            <nav key={links[0].href} className="card" aria-label={links[0].title}>
+              {links.map((l) => (
+                <Door key={l.href} {...l} />
+              ))}
+            </nav>
+          ))}
+          <section className="card card-pad stack-panels" aria-labelledby="h-appearance">
+            <h2 className="h3" id="h-appearance">
+              Appearance
+            </h2>
+            <AppearancePicker />
+            <HideSwitch />
+          </section>
+          <SignOut account={account} />
+          <Link className="btn btn-ghost btn-block" href="/settings/delete">
+            Delete my data
+          </Link>
+        </>
+      ) : null}
+    </Page>
   );
 }

@@ -1,6 +1,4 @@
 import type { ReactNode } from "react";
-import { iconWarning } from "../icons/generated";
-import { Icon } from "./Icon";
 
 /**
  * The after-hours consent block (brand.md §9.1, product.md §5.3): the price gap in plain words, then a box the person
@@ -20,20 +18,14 @@ export function AfterHoursConsent({
   usesUpTo: ReactNode;
 }) {
   return (
-    <>
-      {warning ? (
-        <div className="banner banner-warning">
-          <Icon icon={iconWarning} />
-          <span>{warning}</span>
-        </div>
-      ) : null}
-      <label className="consent">
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} />
-        <span>
-          <b>I accept after-hours pricing</b>
-          <small>{usesUpTo}</small>
-        </span>
-      </label>
-    </>
+    <label className="consent">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} />
+      <span>
+        <b>I accept after-hours pricing</b>
+        <small>
+          {warning} {usesUpTo}
+        </small>
+      </span>
+    </label>
   );
 }

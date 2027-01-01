@@ -42,6 +42,8 @@ export interface StockConfig {
   /** Its main Uniswap v3 cash pool (0.05% fee), and which cash token that pool uses. */
   readonly pool: Address;
   readonly poolCash: keyof typeof CASH;
+  /** The first block at which its pool is known to have had a price. Its chart starts here (technical.md §12.9). */
+  readonly poolBlock: bigint;
   /** Its Chainlink feed: dollars per WRAPPED token, 8 decimals. Stocks without one use the issuer's price only. */
   readonly feed?: Address;
 }
@@ -54,6 +56,7 @@ export const STOCKS: readonly StockConfig[] = [
     xStock: "0x9d275685dc284c8eb1c79f6aba7a63dc75ec890a",
     pool: "0xfdd9f2a36645ab7a65e04b32cc23a4184728b47c",
     poolCash: "usdc",
+    poolBlock: 75_189_003n,
     feed: "0x363875dab2910d1d7677a944efe1bf5be0c37e13",
   },
   {
@@ -63,6 +66,7 @@ export const STOCKS: readonly StockConfig[] = [
     xStock: "0x96702be57cd9777f835117a809c7124fe4ec989a",
     pool: "0xfad9e3c7550768fd4f34bc9cefd365cc193c0fb0",
     poolCash: "usdg",
+    poolBlock: 66_638_820n,
   },
   {
     ticker: "MSFTx",
@@ -71,6 +75,7 @@ export const STOCKS: readonly StockConfig[] = [
     xStock: "0x5621737f42dae558b81269fcb9e9e70c19aa6b35",
     pool: "0x66187278490a70a8ac26a6e159eb045f82dbfb57",
     poolCash: "usdg",
+    poolBlock: 66_638_820n,
   },
   {
     ticker: "NVDAx",
@@ -79,6 +84,7 @@ export const STOCKS: readonly StockConfig[] = [
     xStock: "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
     pool: "0x2a2b11730c2b6d99a58034a869dd810d7300a7b2",
     poolCash: "usdg",
+    poolBlock: 66_638_820n,
     feed: "0x761fe3b4c1043862bb0c53f5faae19f159f6b303",
   },
   {
@@ -88,6 +94,7 @@ export const STOCKS: readonly StockConfig[] = [
     xStock: "0xa753a7395cae905cd615da0b82a53e0560f250af",
     pool: "0x2bd90724ffc80ba22ec7af8cfd2b4b51ff395b04",
     poolCash: "usdc",
+    poolBlock: 68_173_136n,
     feed: "0x70149e006a03df3739b8c37e4d80145dea4c09f6",
   },
   {
@@ -97,6 +104,7 @@ export const STOCKS: readonly StockConfig[] = [
     xStock: "0x68fa48b1c2fe52b3d776e1953e0e782b5044ce28",
     pool: "0x535aabfaf9a6fbc1a04317b98885706dc6bf1650",
     poolCash: "usdg",
+    poolBlock: 65_781_562n,
     feed: "0x54494e6fb9ef83c18df10326cdb5b046e3d54bd0",
   },
   {
@@ -106,6 +114,7 @@ export const STOCKS: readonly StockConfig[] = [
     xStock: "0x90a2a4c76b5d8c0bc892a69ea28aa775a8f2dd48",
     pool: "0x07c40850d14064d20eb0afdef9574675392f2c11",
     poolCash: "usdg",
+    poolBlock: 66_471_162n,
     feed: "0xff1ad069d1500970e5f0e5375b011c24ea819950",
   },
   {
@@ -115,6 +124,7 @@ export const STOCKS: readonly StockConfig[] = [
     xStock: "0x8ad3c73f833d3f9a523ab01476625f269aeb7cf0",
     pool: "0x6a58944eed3d2074e137eb4e94b302fe4af247a6",
     poolCash: "usdc",
+    poolBlock: 68_173_474n,
     feed: "0xf35fe36ad2a24e8197a048135b3d1787b5665ab9",
   },
 ];

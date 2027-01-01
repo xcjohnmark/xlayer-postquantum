@@ -13,7 +13,7 @@
 | L2 | **One operator** for now: the owner runs Pouch alone. The fee wallet and the relayer wallet are the owner's (technical.md §9.7). |
 | L3 | **Pouch fee: 0.5% on every outgoing transaction** (pay, send, buy, sell, swap), paid by the sender on top of the amount. Receiving is free. |
 | L4 | **People in countries where xStocks aren't offered are blocked by IP** (the US first of all), together with a country confirmation at onboarding. |
-| L5 | **Two ways in from day one:** create a quantum-safe account and add money to it, or bring the stocks you already hold by sending them from the wallet they are in. Pouch never asks for another wallet's recovery phrase. |
+| L5 | **Two ways in from day one:** create a quantum-safe account and add money to it, or bring the stocks you already hold: connect OKX Wallet once and tick what to move, or send them from any wallet. Pouch never asks for another wallet's recovery phrase. |
 | L6 | **Website `usepouch.xyz`**, registered at Pxxl (pxxl.app). |
 | L7 | The owner creates the hosting account and the two wallets Pouch needs: one that receives fees, one that delivers payments and holds a little OKB. |
 | L8 | **Pouch pays the network fee.** A quantum-safe account can't send its own transaction, so Pouch's relayer delivers it and pays the OKB, out of the 0.5%. |
@@ -304,7 +304,9 @@ Every scenario below is **started and confirmed by the person themselves** in th
 
 **Situation.** Wei already holds AAPLx and METAx in another wallet on X Layer.
 
-**Flow.** Wei creates a Pouch account and **sends** the stocks to his Pouch address from the other wallet. They appear in Pouch with shares, value and liquidity tier, whether they arrive plain or wrapped. Pouch doesn't connect to the old wallet and spend from there, because then an ordinary key would still control the savings: moving them is what makes them quantum-safe.
+**Flow.** Wei creates a Pouch account. Asked "Where are your stocks?", he picks **In OKX Wallet**, connects it once, ticks AAPL and META and confirms each move in OKX Wallet. Each turns lime as it lands, whether it arrives plain or wrapped, and OKX Wallet is disconnected. From any other wallet or an exchange he **sends** them to his Pouch address instead.
+
+Pouch never spends from the other wallet, because then an ordinary key would still control the savings: moving them is what makes them quantum-safe.
 
 ### 3.4 Paying a business online
 
@@ -432,7 +434,7 @@ Nothing in the system can start a transaction. Offchain services only prepare qu
 - **The everyday key is never stored in the clear.** It is rebuilt for one signature at a time, either from the user's **passkey** (its PRF secret, so a synced passkey works on a new device) or by decrypting it with the user's **password**. Email or SMS login is not offered: whoever takes over the inbox or phone number would hold the wallet.
 - **The address comes first.** It is worked out from the two key hashes, so it can receive money straight away. The first payment creates the contract, in the same transaction.
 - **Network fees:** Pouch's relayer pays them in OKB (L8). The confirm screen shows the Pouch fee and nothing else to pay.
-- **Two ways in (L5):** "Create an account", or "Open my account" with a synced passkey. Stocks held elsewhere are brought in by sending them. Pouch never asks for, accepts or imports another wallet's recovery phrase or private key.
+- **Two ways in (L5):** "Create an account", or "Open my account" with a synced passkey. Stocks held elsewhere are brought in by connecting OKX Wallet once, or by sending them. The connection only moves stocks **in**: plain transfers to the person's own Pouch address, confirmed one by one in OKX Wallet, then forgotten (technical §10.12). Pouch never asks for, accepts or imports another wallet's recovery phrase or private key.
 - **Recovery:** the recovery code is shown once at the start and kept only by the user. It can replace a lost everyday key after a **3-day wait**, during which the everyday key can cancel it. So a stolen code alone doesn't take the money at once, and losing the only device doesn't lose it. The user confirms they saved the code before the account is shown as ready.
 - **What you see is what you sign:** the wallet builds every preview from the exact instruction it is about to sign (recipient, amounts, tokens, fee), never from text an app or the Pouch server supplies. If it doesn't match the request, the wallet refuses to sign.
 - **Signature firewall:** the quantum-safe key signs only Pouch's own typed instructions (pay, sell and pay, convert and pay, change keys, cancel a recovery) and the user's own requests, name and receive preference, each shown in plain words first. There are no token approvals, permits or open-ended signatures to phish.
@@ -519,32 +521,23 @@ Until accounts can spend from several sources in one instruction (§4.2.2), the 
 - **Transfer pre-checks:** a full simulation of every stock movement, plus the trading-halted flag from the issuer's API.
 - **Limits:** per-transaction and daily limits by user tier (§10.3).
 
-#### 4.2.9 Market data service (charts, price history, today's change)
+#### 4.2.9 Market data (charts, price history, change figures)
 
-Everything the wallet draws as a chart or a "change" figure comes from this service. It is read-only and never affects what a transaction does.
+Everything the wallet draws as a chart or a "change" figure is read-only and never affects what a transaction does.
 
-**Price history, per stock: two series**
+**Where it comes from.** X Layer keeps every past block, one a second. For each moment on a chart, one read returns every listed stock's pool price, its shares per token, and the account's balances, all as they were in that block. The wallet does this itself, straight from X Layer: no Pouch server, no price website, and so nobody new learns what someone holds.
 
-| Series | What it is | Source | Coverage |
-|---|---|---|---|
-| **Reference price** | The Chainlink price, the same price Pouch uses to value holdings | Live: the price engine's reads of `latestRoundData()`. History: Chainlink's past rounds (`getRoundData`), read back to the feed's first round | Moves during sessions; flat while the market is closed |
-| **Trading price** | The price the stock is actually trading at, 24/7 | Live: the pool's spot price. History: GeckoTerminal's free price candles for the pool, fetched on request, cached for 5 minutes and checked against the pool's live spot before display (free hosting plan, L9; technical §12.9) | 24/7, including weekends; only for stocks with a pool |
-
-- Reference prices are stored as Chainlink rounds; trading candles are fetched and cached, not stored (L9). There is no time-series database.
-- History starts when each stock's feed or pool on X Layer did, so "All" is short at first.
-- Prices are **per wrapped token**, so dividends and splits don't break the line: the price already includes the multiplier.
-
-**Portfolio history, per account**
-
-- **Balance timeline:** rebuilt **on the user's device** from the address's transfer history (from its first activity, including before it joined Pouch), fetched through Pouch's API and cached in the browser (L9). Cash is included at $1.00.
-- **Value at time t** = Σ (raw balance at t × reference price at t) + cash at t. Stocks without a feed use the trading price and are marked.
-- **Money in and out** (receipts, payments, sends) are marked on the line, so a jump caused by receiving $500 isn't mistaken for a gain.
-- When an account is opened on a new device, its history is rebuilt in the background; the chart shows "Building your history…" until it is ready.
+- **Price** is the stock's own pool price: the price Pouch shows everywhere else, moving day and night. So the end of a chart always equals the figure above it.
+- Prices are **per share**: each reading includes how many shares a wrapped token stood for at that moment, so dividends and splits don't break the line.
+- A single stray trade is not a price move: each moment takes the middle of three neighbours. The last point is always the live price.
+- A stock's history begins when its pool did, so "All" is short at first.
+- These figures are for looking at. What a payment converts at has its own checks (§4.3, technical §7).
 
 **Change figures**
 
-- **A stock's "today" change:** the latest reference price against the **previous session's closing reference price**. While the market is closed, it shows the last session's change, labelled with its day ("Fri: +1.2%"). Stocks without a feed use the trading price over 24 hours, labelled "24h".
-- **Portfolio change over a range:** end value minus start value, labelled "Value change, including money in and out". Pouch does **not** show profit and loss at launch, because stocks arriving from other wallets have no known purchase price (§15).
+- **A stock's move** over a range: price now against price at the start, as dollars and percent.
+- **On the Stocks list:** the past 24 hours.
+- **Everything you hold** (Home): see §5.8. Pouch does **not** show profit and loss at launch, because stocks arriving from other wallets have no known purchase price (§15).
 
 **Local currency**
 
@@ -552,11 +545,8 @@ Everything the wallet draws as a chart or a "change" figure comes from this serv
 
 **API (served to the Pouch Wallet and SDK users)**
 
-- `GET /v1/stocks/{token}/history?series=reference|trading&range=1D|1W|1M|1Y|ALL`
-- Portfolio history is built on the device, with no server endpoint (L9); the SDK offers the same as `getPortfolioHistory`
-- `GET /v1/stocks/sparklines?tokens=…` (1-day points for many stocks in one request)
+- Price and portfolio history are read on the device, with no server endpoint (L9)
 - `GET /v1/transfers/{address}?since=` (signed in, own address: the transfer history the device builds from)
-- `GET /v1/stocks/{token}/change` (today's change and the closing price it compares with)
 - `GET /v1/fx?currency=NGN`
 
 ### 4.3 Transaction flows
@@ -674,7 +664,7 @@ The same as the flows above, but the signed maximum uses the **CLOSED band** (§
 | Uniswap v3 pools | Stock ↔ dollar liquidity, exact-output payments, recent average price |
 | OKX Wallet | Where many X Layer users already hold stocks and dollars: they send from it, and can pay a request from it |
 | Address screening provider | Sanctions compliance |
-| Chainlink past rounds and GeckoTerminal | Price history for charts (§4.2.9) |
+| X Layer's past blocks | Price and balance history for charts (§4.2.9) |
 | FX rate provider | Local-currency display and chart history |
 | Push notification service (web push) | Money received, payments, corporate actions (§5.6) |
 
@@ -684,14 +674,13 @@ The same as the flows above, but the signed maximum uses the **CLOSED band** (§
 |---|---|
 | **User** | id, country attestation, age attestation, tier, created_at |
 | **Account** | user_id, address, signer_hash, recovery_hash, method (passkey / password), created_onchain, recovery_saved, first_activity_at, history_backfilled |
-| **Profile** | user_id, pouch_name (unique, optional), name_signature (the account's signature binding the name to the address), avatar_colour |
+| **Profile** | user_id, pouch_name (unique, optional), name_signature (the account's signature binding the name to the address) |
 | **Settings** | user_id, cash_first, spending_order[], never_spend[], receive_preference (cash / a stock; public via API, signed by the account), after_hours (ask / never), daily_limit_usd, large_payment_threshold, display_currency, language, app_lock, notification_prefs |
 | **SavedAddress** | user_id, label ("Landlord"), address, pouch_name (if any), created_at, last_paid_at |
 | **Payment** | id (= paymentId), kind (send / pay / buy / sell / swap / send_out), payer, recipient, sources[], delivery {asset, amount}, fee {asset, amount}, market_state, ref_prices[], gap_bps, reference, request_id, tx_hash, status (quoted / submitted / settled / failed / expired) |
 | **IncomingTransfer** | id, user_id, token, raw_amount, from_address, tx_hash, payment_id (if any), detected_at |
 | **PaymentRequest** | id, recipient, amount_type (fixed / open), amount_usd or raw stock amount (fixed only), receive_asset (cash / stock / any), accept_stock_when_closed, note / invoice_ref, expiry, reusable, recipient_signature, created_by_app (optional), status (open / paid / expired / cancelled) |
-| **PriceCandle** | Not stored (L9): reference prices are kept as Chainlink rounds (`price_point`); trading candles are fetched and cached |
-| **BalancePoint** | Not stored (L9): balance timelines are built on the user's device |
+| **Price and balance history** | Not stored (L9): read from X Layer on the user's device |
 | **FxRate** | currency, rate_per_usd, source, time |
 | **Notification** | user_id, kind, payload, read, created_at |
 | **App (developer)** | id, name, api_key, webhook_url, webhook_secret |
@@ -733,26 +722,36 @@ Home (portfolio chart, Spendable now, holdings) ─┬─ Pay (scan / link / add
    Then **save the recovery code**: shown once, to download or write down. The person confirms they saved it before the account opens.
 2. Country confirmation, confirmation of being 18 or older, and plain-language disclosures: what a stock token is (a token that tracks a share, issued by Backed Assets (JE) Limited, not the share itself); that Pouch is not available to US persons or in the other excluded countries; that only customers verified by the issuer can redeem; and that selling may be taxable where you live.
 3. Optional: choose a **Pouch name** (e.g. `amara`), which other people can pay instead of pasting an address. The account signs the name, so Pouch's server can't point it at a different address.
-4. Get started: **Add money** (send dollars or stocks on X Layer to your address), then **Buy your first stock** or pay someone. Anything already sent to the address appears automatically.
+4. **"Where are your stocks?"** with four answers: **In OKX Wallet** (connect once and pick what to move), **In another wallet** or **On an exchange** (send to your address), and **I don't have any yet** (start with dollars). It can be done later. Anything already sent to the address appears automatically.
+
+**Bringing stocks from OKX Wallet**
+1. Three promises, before anything opens: you confirm every move in OKX Wallet; we never ask for a recovery phrase; it disconnects when your stocks arrive.
+2. **On a computer** with OKX Wallet's extension, the wallet answers on the same page. **On a phone**, Pouch shows a four-digit code and opens OKX Wallet, which opens a Pouch page. That page shows the full address the stocks will go to and asks for the code.
+3. Pouch lists the xStocks found on X Layer, all ticked, and says that anyone can see transfers on X Layer.
+4. The person confirms each stock in OKX Wallet. It turns lime when X Layer confirms it arrived, never sooner. Stopping halfway is fine: what moved has moved, the rest stays.
+5. Clear answers when it can't go ahead: no OKX Wallet here; no stocks found on X Layer; not enough OKB for the network fee (how much is needed); the person said no.
+6. **"Use my address instead"** is on every one of these screens. Rules: technical §10.12.
 
 **Home**
-- **Total value** in USD and the user's local currency, with the **value change** for the selected range.
-- **Portfolio chart:** one simple line of total value (stocks plus cash) over 1D / 1W / 1M / 1Y / All. Money in and out is marked with small dots; periods when the US market was closed are lightly shaded, because values only move on the reference price during sessions. Tapping and holding shows the value and date at that point. Data and calculations: §4.2.9, §5.8.
-- **Spendable now:** one number, with a breakdown on tap (cash + stock that can be sold within limits). Example: "$9,412 spendable now · Market closed: after-hours limits apply."
+- **Spendable:** one number for everything that can be spent, in USD, with the local currency beneath once exchange rates are live (§4.2.9).
+- **How it moved**, in a sentence: "▼ $18.00 (0.29%) past 24 hours".
+- **Hide amounts:** the eye beside Spendable. It hides what you own and what has moved on every screen, and never an amount you are typing, asking for or signing, nor a receipt you opened. It is a choice of this device, also in Settings, and is never sent to Pouch. brand.md §5.4.
+- **One chart for everything you hold**, over 24 hours, 4 days, 1 week or 1 month. Dragging along it changes the number and the sentence to that moment. §5.8.
+- **Spendable now breakdown** on tap (cash + stock that can be sold within limits). Example: "$9,412 spendable now · Market closed: after-hours limits apply."
 - **Market chip:** "US market open" / "Closed · prices from Fri 4:00 PM ET" / "AAPL paused (dividend update)".
-- Quick actions: **Pay · Send · Receive · Scan · Buy**, with Sell, Swap, Request and Add money one tap away.
+- Two buttons: **Pay** and **Add**. Scan and notifications sit at the top; Send, Receive, Request, Buy, Sell and Swap are one tap away.
 - **Holdings list:**
   - **Cash (USD)** as the first row, shown only when the user holds some, with an "Invest" shortcut.
-  - Every xStock in the account with shares (multiplier-adjusted, plain and wrapped together), value, today's change, a small 1-day sparkline and the liquidity tier badge. Sorted by value.
+  - Every xStock in the account with shares (multiplier-adjusted, plain and wrapped together), and value, beside its real logo. Sorted by value.
   - **Other assets** (e.g. OKB), shown only when present, below the stocks, with Send out only and not counted in Spendable now (§10.5).
 - **Recent activity**, including money received.
 
 **Stock detail**
-- Shares, value, price per share, today's change.
-- **Price chart:** one line of the reference price over 1D / 1W / 1M / 1Y / All, with closed-market periods shaded and labelled ("Market closed · price from Fri 4:00 PM ET"). A "Show 24/7 trading price" switch overlays the pool's trading price as a dotted line, so the user can see weekend moves. For stocks without a feed, the line is the trading price, labelled "DEX price only".
-- Below the chart: your shares, value, and how much of your total this stock is.
+- **Price per share** and how it moved, in a sentence.
+- **Price chart:** one line over 1D, 4D, 1W, 1M or All, with its high and low, and a thin track under the hours the US market was shut. Dragging along it changes every figure on the screen. §5.8.
+- **You have / Worth / Moved:** your shares, their value, and how much the range changed it. They follow the finger too.
 - When opened from Buy for a stock the user doesn't hold, the same screen shows the chart, price and **Buy** only.
-- Actions: **Spend from this stock · Send · Buy more · Sell · Swap**.
+- Actions: **Pay with it** and **Swap**, with Send, Buy more and Sell one tap away.
 - Corporate actions explained: "Dividends grow your shares. Your 10.000 AAPL became 10.005 AAPL on 12 Nov (dividend, after tax withheld)."
 - Liquidity tier and the maximum that can be spent instantly ("Up to $3,200 right now").
 
@@ -804,7 +803,7 @@ Home (portfolio chart, Spendable now, holdings) ─┬─ Pay (scan / link / add
 - Explains the way in: send dollars or stocks **on X Layer** from an exchange or another wallet (shows address, QR and the network warning). Incoming funds appear automatically.
 
 **Buy / Sell / Swap**
-- **Buy:** from Cash, choose a stock from the **stock list** (search by name or ticker; shows price, today's change, a 1-day sparkline and the liquidity tier; only stocks with a price feed can be bought) and an amount → preview (shares received at least, price vs reference, fee, cash after) → confirm. If the stock has a pending corporate action, the preview warns first.
+- **Buy:** from Cash, choose a stock from the **stock list** (search by name or ticker; shows its logo, price and move over the past 24 hours; only stocks with a price feed can be bought) and an amount → preview (shares received at least, price vs reference, fee, cash after) → confirm. If the stock has a pending corporate action, the preview warns first.
 - **Buy with no cash:** Buy offers "Add money" or "Swap from a stock you hold".
 - **Sell:** choose a stock and an amount → preview (cash received at least, price vs reference, fee, shares you keep) → confirm.
 - **Swap:** from a stock, to a stock, amount → preview with the **effective rate vs the reference rate**, fee and what you keep → confirm.
@@ -821,12 +820,13 @@ Home (portfolio chart, Spendable now, holdings) ─┬─ Pay (scan / link / add
 - Statuses: Pending, Paid / Received, Failed (with the reason; nothing moved).
 
 **Settings**
+- **Hide amounts:** the same switch as the eye on Home.
 - **Cash first** on (default) or off.
 - **Spending order** (which stocks the wallet suggests first) and **never spend** list.
 - **When I get paid, I receive:** Cash (default) or a stock of your choice. Applies to every Pouch payment sent to your address and to new requests. Below it: **When markets are closed, I also accept the stock they pay with** (off by default, §8.3).
 - **After-hours:** ask each time (default) or never convert after hours.
 - **Limits:** daily spend limit and a large-payment confirmation threshold.
-- **Profile:** Pouch name (set, change or remove) and avatar colour.
+- **Profile:** Pouch name (set, change or remove).
 - **Limits and tier:** current tier, its limits, and how to reach the next tier (Standard after 7 days with no flags; Verified later).
 - **Saved addresses:** add, label, edit and delete. Saving an address checks it the same way as a payment (contract check, look-alike warning).
 - **Display currency** and **language**.
@@ -883,14 +883,21 @@ WCAG AA contrast and touch targets; screen-reader labels for amounts ("zero poin
 
 ### 5.8 Charts at a glance
 
-| Where | What it shows | Ranges | Data (§4.2.9) |
-|---|---|---|---|
-| **Home** | Total value of stocks plus cash, in the display currency; dots for money in and out; closed-market periods shaded | 1D, 1W, 1M, 1Y, All | Balance timeline × reference price, plus cash |
-| **Holdings rows and the Buy list** | A small 1-day sparkline per stock | 1D | Reference price (trading price for stocks without a feed) |
-| **Stock detail** | Reference price line; optional dotted 24/7 trading price; closed periods shaded | 1D, 1W, 1M, 1Y, All | Chainlink rounds; pool price candles |
-| **Cash** | No chart | | |
+| Where | What it shows | Ranges |
+|---|---|---|
+| **Home** | How the market moved everything you hold: stocks plus cash | 1D, 4D, 1W, 1M |
+| **Stock detail** | The stock's price per share, high and low, and the hours the US market was shut | 1D, 4D, 1W, 1M, All |
+| **Stocks list, Cash** | No chart. A stock shows its move over the past 24 hours | |
 
-The charts are deliberately simple: one line, a few ranges, tap and hold to read a point. There are no candlesticks, indicators or drawing tools (charts-first trading is out of scope, §1.7). Charts refresh every minute while the screen is open.
+**What Home's line means.** It answers one question: what did the market do to my stocks? So only prices move it.
+
+- Take the balance now and walk back, undoing each price move on what was held at that moment. The line's last point is the balance shown above it.
+- **Moved** in dollars = for every step, what was held × how its price changed, added up.
+- **Percent** = each step's change against what was held then, chained together. This is how fund managers report returns when money comes and goes. When too little was held for a percentage to mean anything, or the two would point in different directions, only dollars show.
+- **Your own money** (paying, receiving, adding, swapping) never moves the line. Each time shows as a small hollow square; touching it says what it was. Paying rent isn't a loss, and bringing stocks in isn't a gain.
+- **Holding a moment** shows the balance you really had then, and how far the market had moved it since the range began. Outside US hours it adds "market closed".
+
+**Both charts are simple on purpose:** one line, a few ranges, hold to read a point. No candlesticks, indicators or drawing tools (charts-first trading is out of scope, §1.7). A screen reader hears the sentence, then the value at each step as the arrow keys move. Charts refresh every minute while the screen is open. Look and behaviour: brand.md §8.
 
 ### 5.9 Every user interaction, and where it is specified
 
@@ -903,6 +910,7 @@ The charts are deliberately simple: one line, a few ranges, tap and hold to read
 | | Add money by transfer; buy a first stock | §5.3, §3.2 |
 | Seeing your money | View total value, value change and the portfolio chart | §5.3 Home, §5.8, §4.2.9 |
 | | View Spendable now and its breakdown | §5.3 Home, §4.2.5 |
+| | Hide or show amounts | §5.3 Home |
 | | View holdings, a stock's detail and chart, cash, other assets, hidden tokens | §5.3, §5.8, §10.5 |
 | | Read the market chip and corporate-action notices | §2.6, §5.3, §10.6 |
 | Money in | Show address / Pouch name / QR to receive | §5.3 Receive |
@@ -955,7 +963,7 @@ The charts are deliberately simple: one line, a few ranges, tap and hold to read
 | Saved addresses | Pay people you pay often |
 | Market chip and disclosures | Market state, reference timestamp and plain-language disclosures |
 | Local currency display | See amounts in your own currency |
-| Portfolio and price charts | A simple value chart on Home, a price chart on each stock, and 1-day sparklines (§5.8) |
+| Portfolio and price charts | One chart on Home for everything you hold and one on each stock (§5.8) |
 | Pouch name | Optional name others can pay instead of an address, signed by the wallet |
 | My requests | Track, and cancel, requests you've sent |
 | Pay page | Lets people without Pouch pay a request from any X Layer wallet |
@@ -986,8 +994,8 @@ The SDK lets any developer add stock payments to their product. Typical integrat
 
 | Feature | Description |
 |---|---|
-| TypeScript SDK (`@pouch/sdk`) | `getStocks`, `getHoldings`, `getSpendable`, `getMarketState`, `getReceivePreference`, `getPriceHistory`, `getPortfolioHistory`, `resolveName`, `quote`, `pay`, `send`, `swap`, `createRequest`, `getRequest`, `getPayment` |
-| REST API | `GET /v1/stocks`, `GET /v1/market-state`, `GET /v1/holdings/{address}`, `GET /v1/receive-preference/{address}`, `GET /v1/names/{name}`, `GET /v1/stocks/{token}/history`, `GET /v1/stocks/sparklines`, `GET /v1/transfers/{address}`, `GET /v1/fx`, `POST /v1/quotes`, `POST /v1/requests`, `GET /v1/requests/{id}`, `GET /v1/payments/{id}` |
+| TypeScript SDK (`@pouch/sdk`) | `getStocks`, `getHoldings`, `getSpendable`, `getMarketState`, `getReceivePreference`, `resolveName`, `quote`, `pay`, `send`, `swap`, `createRequest`, `getRequest`, `getPayment` |
+| REST API | `GET /v1/stocks`, `GET /v1/market-state`, `GET /v1/holdings/{address}`, `GET /v1/receive-preference/{address}`, `GET /v1/names/{name}`, `GET /v1/transfers/{address}`, `GET /v1/fx`, `POST /v1/quotes`, `POST /v1/requests`, `GET /v1/requests/{id}`, `GET /v1/payments/{id}` |
 | React components | `<PayWithStocks request={...} />`, `<StockAmount />` (multiplier-aware amounts), `<MarketChip />` |
 | Webhooks | `payment.settled`, `payment.failed`, `request.expired` |
 | Direct contract access | Anyone can deliver a signed instruction to an account, without Pouch's relayer |
@@ -1288,7 +1296,7 @@ Limits are always further capped by each stock's safe size. Sends that need no c
 - **Sanctions:** address screening for payers and recipients.
 - **Disclosures:** what an xStock is (a certificate that tracks a share, issued by Backed Assets (JE) Limited; no votes; the issuer can pause it; dividends arrive as more shares after tax withheld); after-hours pricing risk; taxes; no investment or tax advice.
 - **The quantum-safe claim:** it covers who can move money out of a Pouch account. Never say the whole app, X Layer or the stocks are quantum-safe, and never say quantum computers can break wallets today.
-- **Language:** "AAPL token" / "tracks AAPL"; no company logos that imply endorsement; no claims of shareholder rights.
+- **Language:** "AAPL token" / "tracks AAPL"; stock logos only to say which token is meant, always with "the companies aren't involved" (brand.md §1.6); no claims of shareholder rights.
 - **Data:** minimal personal data.
 
 ### 10.5 Receiving and wrong-token safety
@@ -1450,7 +1458,7 @@ The complete product described in this document, and nothing beyond it. **[`plan
 
 **Pouch Wallet**
 - Onboarding (passkey or password, recovery code), country confirmation and disclosures.
-- Home with the portfolio chart, holdings (cash and stocks, with sparklines), Spendable now and the market chip.
+- Home with the chart for everything you hold, holdings (cash and stocks), Spendable now and the market chip.
 - Stock detail (with price chart), Cash, Other assets and Hidden tokens.
 - Receive, Request, My requests, Add money.
 - Send, Pay (scan or link), Buy, Sell and Swap.
@@ -1562,7 +1570,7 @@ Only real activity counts. Pouch doesn't make payments to itself to raise these 
 | **Tier 1/2/3** | Pouch liquidity tiers that decide which actions a stock supports |
 | **User tier (New / Standard / Verified)** | Account tiers that set payment limits (§10.3); not the same as liquidity tiers |
 | **Trading price** | The 24/7 pool price, as opposed to the reference price |
-| **Market data service** | The read-only service behind charts, change figures and FX rates (§4.2.9) |
+| **Market data** | The read-only history behind charts and change figures, read from X Layer on the device, and FX rates (§4.2.9) |
 | **Pouch name** | An optional name a user can be paid by instead of an address, signed by their account |
 | **Open-amount request** | A request where the payer chooses the amount (donations, tips) |
 | **Pay page** | The web page behind a request link, for payers who don't use Pouch |

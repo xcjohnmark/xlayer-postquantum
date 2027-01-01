@@ -1,4 +1,5 @@
 import { iconCheck } from "../icons/generated";
+import { Dots } from "./Button";
 import { Icon } from "./Icon";
 
 export type StepState = "done" | "now" | "todo";
@@ -11,8 +12,8 @@ export interface Step {
 const SPOKEN: Record<StepState, string> = { done: "done", now: "in progress", todo: "not started" };
 
 /**
- * Sending → Paid (brand.md §9.1 Status). The screen passes "done" for the last step only after the chain confirms
- * (R22: only indexed events settle); this component never decides that. The step in progress is announced.
+ * Something under way, step by step (brand.md §9). The screen passes "done" for the last step only after the chain
+ * confirms (R22: only indexed events settle); this component never decides that. The step in progress is announced.
  */
 export function StatusSteps({ steps }: { steps: readonly Step[] }) {
   const current = steps.find((s) => s.state === "now");
@@ -21,7 +22,9 @@ export function StatusSteps({ steps }: { steps: readonly Step[] }) {
       <ol className="steps">
         {steps.map((s) => (
           <li key={s.label} className="step" data-state={s.state === "todo" ? undefined : s.state}>
-            <span className="dot">{s.state === "done" ? <Icon icon={iconCheck} /> : null}</span>
+            <span className="dot">
+              {s.state === "done" ? <Icon icon={iconCheck} /> : s.state === "now" ? <Dots /> : null}
+            </span>
             {s.label}
             <span className="visually-hidden">, {SPOKEN[s.state]}</span>
           </li>
@@ -34,12 +37,22 @@ export function StatusSteps({ steps }: { steps: readonly Step[] }) {
   );
 }
 
-/** "Confirmed · 2 s" with a check (brand.md §14 answer: the success chip), from the seconds the chain took. */
-export function ConfirmedChip({ seconds, label = "Confirmed" }: { seconds?: number; label?: string }) {
+/** "Confirmed" with a check, in lime: this is on X Layer. */
+export function ConfirmedChip({ label = "Confirmed" }: { label?: string }) {
   return (
     <span className="chip chip-paid">
       <Icon icon={iconCheck} />
-      {seconds === undefined ? label : `${label} · ${seconds} s`}
+      {label}
     </span>
+  );
+}
+
+/** Something is being read or awaited, and what. */
+export function Wait({ text }: { text: string }) {
+  return (
+    <p className="wait" role="status">
+      <Dots />
+      {text}
+    </p>
   );
 }

@@ -58,6 +58,9 @@ const make = (k: typeof key, over: Partial<PaymentRequest> = {}): SignedRequest 
   } as SignedRequest;
 };
 
+/** Its first digit changed, whatever it was: signatures are random, so a fixed byte could already be there. */
+const flipped = (sig: Hex): Hex => `0x${sig[2] === "0" ? "1" : "0"}${sig.slice(3)}`;
+
 describe("a payment request", () => {
   let good: SignedRequest;
   let id: Hex;
@@ -82,7 +85,7 @@ describe("a payment request", () => {
       { ...good, request: { ...request, reusable: true } },
       { ...good, request: { ...request, receiveTokens: [CASH.usdc] } },
       { ...good, note: "Rent" },
-      { ...good, signature: `0x00${good.signature.slice(4)}` },
+      { ...good, signature: flipped(good.signature) },
       { ...good, publicKey: toHex(thief.publicKey) },
       { ...good, recoveryHash: `0x${"0b".repeat(32)}` },
     ];

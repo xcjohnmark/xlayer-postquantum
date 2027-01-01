@@ -2,7 +2,7 @@ import { encode } from "uqr";
 import { PouchSymbol } from "./Logo";
 
 const CELL = 8;
-const INK = "#0A1015";
+const INK = "#000000";
 // uqr's module kinds: 0 data, 2 finder ("position").
 const DATA = 0;
 

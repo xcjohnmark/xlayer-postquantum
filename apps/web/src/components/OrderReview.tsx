@@ -25,6 +25,14 @@ export function tokenAmount(token: Addr, raw: bigint, assets: readonly Rates[]):
   return `${dollars ? formatUsd(raw) : shares(token, raw, assets)} ${ticker}${form}`;
 }
 
+/** The same for the person's own stock, where the form matters only while they hold both. */
+function own(token: Addr, raw: bigint, assets: readonly Rates[]): string {
+  const stock = STOCKS.find((s) => s.token === token || s.xStock === token);
+  const forms = assets.filter((a) => stock && (a.token === stock.token || a.token === stock.xStock) && a.raw);
+  const text = tokenAmount(token, raw, assets);
+  return forms.length > 1 ? text : text.replace(" (wrapped)", "");
+}
+
 /** Dollars given for a stock, which is a purchase. Otherwise a swap gives a stock. */
 export const isBuy = (o: Order) => o.kind === "conversion" && !!o.swap && o.given.every((g) => named(g.token)[0]);
 
@@ -34,8 +42,50 @@ const percent = (bps: bigint) => `${bps / 100n}.${(bps % 100n).toString().padSta
 
 export const headline = (o: Order, assets: readonly Rates[]) =>
   o.kind === "conversion" && o.swap
-    ? `About ${tokenAmount(o.conversion.token, o.swap.about, assets)}`
-    : tokenAmount(cashOf(o), terms(o).amount, assets);
+    ? `About ${own(o.conversion.token, o.swap.about, assets)}`
+    : own(cashOf(o), terms(o).amount, assets);
+
+/** The amount alone, for the largest type on the screen: "$24.00" or "About 0.25 AAPL". */
+export function bigAmount(o: Order, assets: readonly Rates[]): string {
+  const [dollars] = named(cashOf(o));
+  return dollars && !(o.kind === "conversion" && o.swap) ? formatUsd(terms(o).amount) : headline(o, assets);
+}
+
+/** What the main button does: "Pay $24.00", "Send 0.5 AAPL", "Sell for $24.00", "Buy" or "Swap". */
+export function verb(o: Order, self: string, assets: readonly Rates[]): string {
+  if (o.kind === "conversion" && o.swap) return isBuy(o) ? "Buy" : "Swap";
+  if (terms(o).to === self) return `Sell for ${bigAmount(o, assets)}`;
+  return `${named(cashOf(o))[0] ? "Pay" : "Send"} ${bigAmount(o, assets)}`;
+}
+
+/** What is left afterwards, and what to call it. */
+export interface Left {
+  label: string;
+  value: string;
+}
+
+/** What is left of the one holding that pays, or of the cash after buying. Nothing is said when several pay. */
+export function keeps(o: Order, assets: readonly Rates[]): Left | undefined {
+  const { amount, fee } = terms(o);
+  if (isBuy(o) && o.kind === "conversion") {
+    const cash = assets.reduce((n, a) => (a.kind === "cash" ? n + (a.raw ?? 0n) : n), 0n);
+    const spent = o.given.reduce((n, g) => n + g.most, 0n);
+    return cash >= spent ? { label: "Cash after", value: formatUsd(cash - spent) } : undefined;
+  }
+  const given =
+    o.kind === "payment"
+      ? [{ token: o.payment.token, about: amount + fee }]
+      : o.kind === "sale"
+        ? [{ token: o.sale.stock, about: o.about }]
+        : o.given;
+  const [only] = given;
+  const had = assets.find((a) => a.token === only?.token);
+  if (given.length !== 1 || !only || had?.raw === undefined || had.raw < only.about) return undefined;
+  const [dollars, ticker] = named(only.token);
+  const left = had.raw - only.about;
+  const value = dollars ? formatUsd(left) : `${formatShares(left, had.multiplierWad, 4)} ${ticker}`;
+  return { label: "You keep about", value };
+}
 
 /** An order in a few words that stay true whatever the rates do: "payment of $5.00 USDC". */
 export function describe(o: Order, self: string): string {
@@ -48,22 +98,20 @@ export function describe(o: Order, self: string): string {
 /** Built from the exact fields that get signed (R18), never from what was typed. */
 export function reviewRows(o: Order, self: string, assets: readonly Rates[]): KeyValue[] {
   const { to, amount, fee } = terms(o);
-  const show = (token: Addr, raw: bigint) => tokenAmount(token, raw, assets);
+  // What someone else receives always names its form. What stays with the person only when they hold both.
+  const show = (token: Addr, raw: bigint) => (to === self ? own : tokenAmount)(token, raw, assets);
   const costs: KeyValue[] = [
     { label: "Pouch fee (0.5%)", value: show(o.kind === "conversion" ? o.conversion.feeToken : cashOf(o), fee) },
     { label: "Network fee", value: "Paid by Pouch" },
   ];
   if (o.kind === "conversion" && o.swap) {
     const buy = isBuy(o);
-    const cash = assets.reduce((n, a) => (a.kind === "cash" ? n + (a.raw ?? 0n) : n), 0n);
-    const spent = o.given.reduce((n, g) => n + g.most, 0n);
     return [
       ...o.given.map((g) => ({ label: buy ? "You spend" : "You give", value: show(g.token, g.most) })),
       { label: "You get about", value: show(o.conversion.token, o.swap.about) },
       { label: "Never less than", value: show(o.conversion.token, amount) },
       { label: buy ? "Above market price" : "Below market price", value: `${percent(o.swap.costBps)}, fee included` },
       ...costs,
-      ...(buy && cash >= spent ? [{ label: "Cash after", value: formatUsd(cash - spent) }] : []),
     ];
   }
   const rows: KeyValue[] = [
@@ -77,8 +125,8 @@ export function reviewRows(o: Order, self: string, assets: readonly Rates[]): Ke
   if (given.length === 1 && only) {
     return [
       ...rows,
-      { label: "You sell about", value: show(only.token, only.about) },
-      { label: "Never more than", value: show(only.token, only.most) },
+      { label: "You sell about", value: own(only.token, only.about, assets) },
+      { label: "Never more than", value: own(only.token, only.most, assets) },
     ];
   }
   return [

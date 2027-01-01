@@ -1,34 +1,45 @@
-import { WAD } from "@app/shared";
+import { STOCKS, WAD } from "@app/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { encode } from "uqr";
 import { getAddress } from "viem";
 import { describe, expect, it } from "vitest";
 import { AfterHoursConsent } from "../src/components/AfterHoursConsent";
-import { shownAmount } from "../src/components/AmountEntry";
+import { shownAmount, typedAmount } from "../src/components/AmountEntry";
 import { Button } from "../src/components/Button";
-import { holdingLine } from "../src/components/HomeView";
+import { tracks } from "../src/components/HomeView";
 import { Money, Shares } from "../src/components/Money";
 import { qrLayout } from "../src/components/QrCode";
-import { QuoteTimer, secondsLeft } from "../src/components/QuoteTimer";
 import { Receipt } from "../src/components/Receipt";
-import { Address } from "../src/components/Recipient";
-import { markChanged, type PreviewLine, SpendPreview } from "../src/components/SpendPreview";
+import { Address, Avatar } from "../src/components/Recipient";
 import { StatusSteps } from "../src/components/Status";
+import { StockTile } from "../src/components/StockTile";
 import { iconCheck } from "../src/icons/generated";
-import { addressParts, avatarHue } from "../src/lib/display";
+import { addressParts } from "../src/lib/display";
 
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
+/** What someone sees: the part hidden from screen readers, without its tags. */
+const seen = (out: string) =>
+  (/aria-hidden="true">(.*?)<span class="visually-hidden">/.exec(out)?.[1] ?? "").replace(/<[^>]*>/g, "");
 const ADDRESS = "0x7a3f4e1b02c9d8a6f53b1e70aa5c3b2d4e6f9c21";
 
 describe("amounts read correctly by screen readers (8.4.3, TC8.10)", () => {
-  it("dollars show split cents and speak the whole amount", () => {
+  it("dollars keep their real digits on the page and speak the whole amount", () => {
     const out = html(<Money usdcRaw={8_431_280_000n} size="xl" />);
     expect(out).toContain('class="money money-xl"');
-    expect(out).toContain('<span aria-hidden="true">$8,431<span class="cents">.28</span></span>');
+    expect(seen(out)).toBe("$8,431.28");
+    // components.css draws the rolling strip from data-n, so it must always be the digit itself.
+    expect([...out.matchAll(/data-n="(\d)">(\d)</g)].map((m) => [m[1], m[2]])).toEqual(
+      [..."843128"].map((d) => [d, d]),
+    );
     expect(out).toContain(
       '<span class="visually-hidden">eight thousand four hundred thirty-one dollars and twenty-eight cents</span>',
     );
     expect(html(<Money usdcRaw={-24_000_000n} />)).toContain("minus twenty-four dollars");
+  });
+
+  it("only a balance too long for a phone is set smaller", () => {
+    expect(html(<Money usdcRaw={99_999_990_000n} size="xl" />)).not.toContain("data-long");
+    expect(html(<Money usdcRaw={1_234_567_890_000n} size="xl" />)).toContain("data-long");
   });
 
   it("shares show the ticker without its suffix and speak digit by digit", () => {
@@ -38,17 +49,20 @@ describe("amounts read correctly by screen readers (8.4.3, TC8.10)", () => {
   });
 });
 
-describe("holdings rows (brand.md §9)", () => {
-  const line = (token: string) => renderToStaticMarkup(<small>{holdingLine(token, "21.40")}</small>);
-  it("say which company a token tracks, found by address in any case (R9)", () => {
-    expect(line("0x943BF64D566C32A2BCD41AC92FB63C111CC9DE8F")).toBe(
-      '<small>Tracks Apple · 21.40<span class="visually-hidden"> shares</span></small>',
-    );
+describe("stocks (brand.md §7.3)", () => {
+  const AAPLX = STOCKS.find((s) => s.ticker === "AAPLx") as (typeof STOCKS)[number];
+  const FAKE = "0x00000000000000000000000000000000000000aa";
+
+  it("says which company a token tracks, found by address in any case (R9)", () => {
+    expect(tracks(AAPLX.token.toUpperCase().replace("0X", "0x"))).toBe("Tracks Apple");
+    expect(tracks(FAKE)).toBeNull();
   });
-  it("show the shares alone for a token that is not on the allowlist", () => {
-    expect(line("0x00000000000000000000000000000000000000aa")).toBe(
-      '<small>21.40<span class="visually-hidden"> shares</span></small>',
-    );
+
+  it("shows the issuer's logo for both forms of a stock, from Pouch itself, and none for an unknown token", () => {
+    for (const t of [AAPLX.token, AAPLX.xStock]) {
+      expect(html(<StockTile token={t} />)).toContain('src="/logos/AAPL.svg" alt=""');
+    }
+    expect(html(<StockTile token={FAKE} />)).not.toContain("<img");
   });
 });
 
@@ -67,43 +81,16 @@ describe("addresses and avatars", () => {
     expect(addressParts("0x1234")).toBeNull();
   });
 
-  it("gives a name or address a stable hue from the eight", () => {
-    const hues = ["@kofi", "@ada", "@lucas", ADDRESS, ADDRESS.toUpperCase().replace("0X", "0x")].map(avatarHue);
-    for (const h of hues) expect(h).toBeGreaterThanOrEqual(1);
-    for (const h of hues) expect(h).toBeLessThanOrEqual(8);
-    expect(hues[3]).toBe(hues[4]);
+  it("gives a person the first letters of their name, or a figure when there is none", () => {
+    expect(html(<Avatar name="Ada Obi Eze" size="lg" />)).toBe(
+      '<span class="disc disc-lg" aria-hidden="true">AO</span>',
+    );
+    expect(html(<Avatar name="@kofi" />)).toContain(">K<");
+    expect(html(<Avatar />)).toContain("<svg");
   });
 });
 
-describe("spend preview and quote timer", () => {
-  const lines = (sell: string): PreviewLine[] => [
-    { id: "sell", label: "Sell", value: `${sell} AAPL`, compare: sell },
-    { id: "fees", label: "Fees", value: "$0.12", compare: "12" },
-  ];
-
-  it("flags only the lines that moved since the last quote", () => {
-    const next = markChanged(lines("0.1062"), [...lines("0.1066"), { id: "note", label: "Note", value: "Hi" }]);
-    expect(next.map((l) => [l.id, l.changed])).toEqual([
-      ["sell", true],
-      ["fees", false],
-      ["note", false],
-    ]);
-    expect(html(<SpendPreview lines={next} />)).toContain(
-      '<div class="line changed"><span>Sell</span><b>0.1066 AAPL</b>',
-    );
-    expect(markChanged(undefined, lines("1")).some((l) => l.changed)).toBe(false);
-  });
-
-  it("counts whole seconds down to zero and says them in words", () => {
-    expect(secondsLeft(30_000, 0)).toBe(30);
-    expect(secondsLeft(30_000, 17_001)).toBe(13);
-    expect(secondsLeft(30_000, 31_000)).toBe(0);
-    const out = html(<QuoteTimer expiresAtMs={30_000} nowMs={18_000} />);
-    expect(out).toContain('role="timer" aria-label="Price held for 12 seconds"');
-    expect(out).toContain(">0:12<");
-    expect(html(<QuoteTimer expiresAtMs={1_000} nowMs={0} />)).toContain("Price held for 1 second");
-  });
-
+describe("consent, buttons and receipts", () => {
   it("asks for after-hours consent with a real, labelled checkbox, unticked until ticked", () => {
     const off = html(
       <AfterHoursConsent checked={false} onChange={() => undefined} usesUpTo="Uses up to 0.1066 AAPL." />,
@@ -112,9 +99,7 @@ describe("spend preview and quote timer", () => {
     const on = html(<AfterHoursConsent checked onChange={() => undefined} usesUpTo="x" />);
     expect(on).toContain('<input type="checkbox" checked=""/>');
   });
-});
 
-describe("status, buttons and receipts", () => {
   it("lists the steps in order and announces the one in progress", () => {
     const out = html(
       <StatusSteps
@@ -134,7 +119,9 @@ describe("status, buttons and receipts", () => {
 
   it("marks a busy button and an icon-only button", () => {
     expect(html(<Button busy>Pay</Button>)).toContain('aria-busy="true"');
-    expect(html(<Button icon={iconCheck} aria-label="Done" />)).toContain('class="btn    btn-icon"');
+    expect(html(<Button icon={iconCheck} aria-label="Done" />)).toMatch(
+      /class="[^"]*btn-icon[^"]*"[^>]*aria-label="Done"/,
+    );
   });
 
   it("links a receipt to OKLink in a new tab without an opener", () => {
@@ -152,6 +139,15 @@ describe("amount entry and QR code", () => {
     expect(shownAmount({ unit: "usd", text: "" })).toBe("$0");
     expect(shownAmount({ unit: "shares", text: "0.2" })).toBe("0.2");
     expect(shownAmount({ unit: "shares", text: "12345." })).toBe("12,345.");
+  });
+
+  it("a typed amount passes the keypad's own rules, whatever is pasted", () => {
+    const typed = (unit: "usd" | "shares", text: string) => typedAmount({ unit, text: "9" }, text).text;
+    expect(typed("usd", "$1,234.50")).toBe("1234.50");
+    expect(typed("usd", "12.345")).toBe("12.34");
+    expect(typed("usd", "-5e3")).toBe("53");
+    expect(typed("usd", "1.2.3")).toBe("1.23");
+    expect(typed("usd", "")).toBe("");
   });
 
   it("draws exactly the code's dark modules, clearing only data modules for the symbol", () => {

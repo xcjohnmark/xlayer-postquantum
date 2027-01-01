@@ -1,16 +1,21 @@
 // After `next build` (static export to out/): writes out/_headers and out/sw.js. See scripts/shell.mjs.
 import { createHash } from "node:crypto";
-import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   contentSecurityPolicy,
+  firstFonts,
   headersFile,
   inlineBlocks,
+  KEYLESS,
+  keyCodeIn,
   OFFLINE_PATH,
   prefetchAlias,
+  preloadFonts,
   servedPath,
   serviceWorker,
+  TRUST_CHUNKS,
 } from "./shell.mjs";
 
 const out = fileURLToPath(new URL("../out", import.meta.url));
@@ -33,7 +38,41 @@ for (const f of files) {
   if (alias) copyFileSync(join(out, f), join(out, alias));
 }
 files = [...walk(out)].map((p) => relative(out, p).replace(/\\/g, "/")).sort();
+
+// The files that load other scripts first say which ones may load (trustChunks).
+const runtime = files.filter((f) => /^_next\/static\/chunks\/turbopack-[^/]+\.js$/.test(f));
+const loaders = files.filter(
+  (f) => f.endsWith(".js") && readFileSync(join(out, f), "utf8").includes("TURBOPACK_NEXT_CHUNK_URLS"),
+);
+if (!runtime.length || loaders.some((f) => !runtime.includes(f))) {
+  throw new Error(`Turbopack's runtime isn't where it was expected: ${loaders.join(", ")}`);
+}
+// Under new names: browsers keep these files for a year, and one from before this step would never say so.
+const mark = createHash("sha256").update(TRUST_CHUNKS).digest("hex").slice(0, 8);
+const renamed = runtime.map((f) => [
+  f.slice(f.lastIndexOf("/") + 1, -3),
+  `${f.slice(f.lastIndexOf("/") + 1, -3)}-${mark}`,
+]);
+for (const f of files.filter((x) => /\.(html|js|txt)$/.test(x))) {
+  const was = readFileSync(join(out, f), "utf8");
+  const now = renamed.reduce((text, [a, b]) => text.replaceAll(`${a}.js`, `${b}.js`), was);
+  if (runtime.includes(f)) {
+    rmSync(join(out, f));
+    writeFileSync(join(out, f.replace(/\.js$/, `-${mark}.js`)), TRUST_CHUNKS + now);
+  } else if (now !== was) writeFileSync(join(out, f), now);
+}
+files = [...walk(out)].map((p) => relative(out, p).replace(/\\/g, "/")).sort();
+
 const htmlFiles = files.filter((f) => f.endsWith(".html"));
+
+const fonts = firstFonts(files);
+if (fonts.length !== 2) throw new Error(`Expected two typefaces to load first, found: ${fonts.join(", ")}`);
+for (const f of htmlFiles) {
+  const was = readFileSync(join(out, f), "utf8");
+  const now = preloadFonts(was, fonts);
+  if (now === was) throw new Error(`${f} has no stylesheet to put the typefaces before`);
+  writeFileSync(join(out, f), now);
+}
 
 // The id pages behind the `_redirects` rewrites answer for the shareable paths too (src/routes.ts REWRITES).
 const rewrites = readFileSync(join(out, "_redirects"), "utf8")
@@ -62,6 +101,12 @@ for (const f of htmlFiles) {
   pages.push({ path, csp });
   for (const r of rewrites.filter((x) => x.to === path)) pages.push({ path: r.from, csp });
 }
+const read = (f) => readFileSync(join(out, f), "utf8");
+for (const f of KEYLESS) {
+  for (const k of keyCodeIn(read(f), read)) problems.push(`${f} loads ${k}`);
+}
+// Proof that the check still finds it where it must be.
+if (keyCodeIn(read("send.html"), read).length !== 2) problems.push("send.html: the check for key code finds nothing");
 if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);

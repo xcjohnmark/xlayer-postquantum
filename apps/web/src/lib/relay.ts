@@ -28,14 +28,12 @@ import {
   type RelayRecoveryKey,
   RelayResultSchema,
   type RelaySale,
-  recoveryFromSeed,
   type SignedBusiness,
   type SignInSchema,
   STOCKS,
   type StockConfig,
   sessionAt,
   signDigest,
-  signRecoveryDigest,
   stockByToken,
   toWire,
   worthUsdc,
@@ -48,6 +46,7 @@ import { inOrder, planPayment, planSwap, type Quote } from "./convert";
 import { loadTerms } from "./device";
 import { displayTicker } from "./display";
 import { type Order, terms } from "./order";
+import { signWithRecovery } from "./recoveryKey";
 import { quoteSale, SaleRefused } from "./sale";
 import type { StoredAccount } from "./vault";
 
@@ -315,12 +314,10 @@ export async function startRecovery(next: StoredAccount, seed: Uint8Array, lostS
   const { address: account, signerHash: newSignerHash, recoveryHash } = next;
   const [keys, until] = await Promise.all([readKeys(account), deadline()]);
   const recoveryNonce = keys?.recoveryNonce ?? 0n;
-  const recovery = recoveryFromSeed(seed);
-  const signature = signRecoveryDigest(
-    recovery,
+  const signed = await signWithRecovery(
+    seed,
     hashStartRecovery(account, { newSignerHash, recoveryNonce, deadline: until }),
   );
-  recovery.secretKey.fill(0);
   const { txHash } = await call(RelayResultSchema, "/v1/relay/recovery/start", {
     account,
     ...(lostSignerHash ? { signerHash: lostSignerHash } : {}),
@@ -328,8 +325,7 @@ export async function startRecovery(next: StoredAccount, seed: Uint8Array, lostS
     newSignerHash,
     recoveryNonce,
     deadline: until,
-    publicKey: bytesToHex(recovery.publicKey),
-    signature,
+    ...signed,
   });
   return settled(account, txHash);
 }

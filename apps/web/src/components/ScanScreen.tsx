@@ -4,14 +4,14 @@
  *  leaves the device. */
 
 import { type Address, CASH, checkAddress, formatUnits, parseScanned, type Scanned, STOCKS } from "@app/shared";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { recipientError } from "../lib/paying";
 import { Button } from "./Button";
+import { ErrorNote } from "./ErrorNote";
 import { Field } from "./Field";
 import { ScannerFrame } from "./Scanner";
-import { recipientError } from "./SendScreen";
-import { ErrorNote } from "./WelcomeScreen";
+import { SetupStep } from "./SetupStep";
 
 const dollars = new Set<string>(Object.values(CASH));
 const stocks = new Set<string>(STOCKS.flatMap((s) => [s.token, s.xStock]));
@@ -114,8 +114,7 @@ export function ScanScreen() {
   }, [camera, follow]);
 
   return (
-    <div className="flow stack-panels">
-      <h1 className="title">Scan</h1>
+    <SetupStep back={() => router.push("/home")} title="Scan to pay" detail="A Pouch code, or an X Layer address">
       {camera === "on" ? (
         <ScannerFrame>
           <video ref={video} playsInline muted />
@@ -149,13 +148,10 @@ export function ScanScreen() {
             setError(undefined);
           }}
         />
-        <Button type="submit" block disabled={!text.trim()}>
+        <Button type="submit" size="lg" block disabled={!text.trim()}>
           Continue
         </Button>
       </form>
-      <Link className="btn btn-ghost btn-block" href="/home">
-        Back
-      </Link>
-    </div>
+    </SetupStep>
   );
 }

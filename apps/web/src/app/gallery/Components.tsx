@@ -1,127 +1,115 @@
 "use client";
 
-import { type AmountInput, formatUsd, switchUnit, WAD } from "@app/shared";
-import { useEffect, useState } from "react";
+import { type AmountInput, STOCKS, switchUnit, WAD } from "@app/shared";
+import { useState } from "react";
 import { AfterHoursConsent } from "../../components/AfterHoursConsent";
-import { AmountEntry, UnitSwitch } from "../../components/AmountEntry";
+import { AmountEntry, Pick, UnitSwitch } from "../../components/AmountEntry";
 import { Button } from "../../components/Button";
-import { Shares } from "../../components/Money";
+import { CopyButton } from "../../components/CopyButton";
+import { Landing } from "../../components/Landing";
+import { MarketChip } from "../../components/MarketChip";
+import { HideSwitch, See } from "../../components/Mine";
+import { Keep, Money, Shares } from "../../components/Money";
+import { Way } from "../../components/Moved";
 import { PasskeySheet } from "../../components/PasskeySheet";
 import { QrCode } from "../../components/QrCode";
-import { QuoteTimer } from "../../components/QuoteTimer";
 import { Receipt } from "../../components/Receipt";
-import { Address, Recipient } from "../../components/Recipient";
+import { Address, Avatar } from "../../components/Recipient";
 import { ScannerFrame } from "../../components/Scanner";
-import { markChanged, type PreviewLine, SpendPreview, YouKeep } from "../../components/SpendPreview";
-import { ConfirmedChip, StatusSteps } from "../../components/Status";
-import { iconShare } from "../../icons/generated";
+import { ConfirmedChip, StatusSteps, Wait } from "../../components/Status";
+import { CashDisc, StockTile } from "../../components/StockTile";
+import type { MarketNow } from "../../lib/market";
 
-// Sample values for the gallery only, as on docs/brand/screens (flows 1 and 3). Never shown in the product.
-const AAPL = "AAPLx";
+// Sample values for the gallery only, as in docs/brand/v2. Never shown in the product.
 const ADDRESS = "0x7a3f4e1b02c9d8a6f53b1e70aa5c3b2d4e6f9c21";
-
-function payLines(moved: boolean): PreviewLine[] {
-  const sell = moved ? 106_600_000_000_000_000n : 106_200_000_000_000_000n;
-  return [
-    { id: "from", label: "Pay from", value: "AAPL", compare: "AAPL" },
-    {
-      id: "sell",
-      label: "Sell",
-      value: <Shares raw={sell} multiplierWad={WAD} ticker={AAPL} decimals={4} />,
-      compare: sell.toString(),
-    },
-    {
-      id: "price",
-      label: "Price",
-      value: moved ? "$225.71 · 0.75% below Fri" : "$226.10 · 0.58% below Fri",
-      compare: moved ? "22571" : "22610",
-    },
-    { id: "fees", label: "Fees", value: "$0.12 + under $0.01", compare: "fees" },
-  ];
-}
+const MARKETS: MarketNow[] = [
+  { state: "pre", label: "Opens 9:30 AM ET" },
+  { state: "open", label: "US market open" },
+  { state: "after", label: "US market after hours" },
+  { state: "closed", label: "US market closed" },
+];
 
 export function ComponentsGallery() {
-  const [moved, setMoved] = useState(false);
-  const [lines, setLines] = useState<PreviewLine[]>(() => payLines(false));
   const [consent, setConsent] = useState(false);
-  const [expires, setExpires] = useState<number | null>(null);
-  const [amount, setAmount] = useState<AmountInput>({ unit: "shares", text: "0.2" });
+  const [amount, setAmount] = useState<AmountInput>({ unit: "usd", text: "24" });
   const [sheet, setSheet] = useState(false);
-  useEffect(() => setExpires(Date.now() + 30_000), []);
-
-  const refresh = () => {
-    const next = !moved;
-    setMoved(next);
-    setLines((prev) => markChanged(prev, payLines(next)));
-    setExpires(Date.now() + 30_000);
-  };
-
+  const [landed, setLanded] = useState(false);
   return (
     <>
-      <h2 className="h2">Pay: spend preview, timer, consent</h2>
+      <h2 className="h2">Market</h2>
+      <p className="stack-l">
+        {MARKETS.map((m) => (
+          <MarketChip key={m.state} market={m} />
+        ))}
+      </p>
+
+      <h2 className="h2">Stocks, cash and people</h2>
+      <p>
+        {STOCKS.map((s) => (
+          <StockTile key={s.token} token={s.token} />
+        ))}
+        <CashDisc />
+        <Avatar name="Ada Obi" />
+        <Avatar />
+      </p>
+      <p>
+        <Way down={false}>0.24%</Way> <Way down>1.10%</Way>
+      </p>
+
+      <h2 className="h2">Your own amounts, which the eye puts away</h2>
       <div className="flow stack-panels">
-        <SpendPreview
-          lines={[
-            ...lines,
-            {
-              id: "timer",
-              label: "Price held for",
-              value: (
-                <QuoteTimer
-                  expiresAtMs={expires ?? 30_000}
-                  nowMs={expires === null ? 18_000 : undefined}
-                  onExpire={refresh}
-                />
-              ),
-            },
-          ]}
-        />
-        <YouKeep
-          shares={<Shares raw={21_293_000_000_000_000_000n} multiplierWad={WAD} ticker={AAPL} />}
-          usd={formatUsd(4_842_360_000n)}
-        />
-        <AfterHoursConsent
-          checked={consent}
-          onChange={setConsent}
-          warning={
-            <>
-              <b>Market closed.</b> You’re selling at the weekend trading price, $1.31 below Friday’s close.
-            </>
-          }
-          usesUpTo="This payment uses up to 0.1066 AAPL."
-        />
-        <Button variant="primary" size="lg" block disabled={!consent} onClick={() => setSheet(true)}>
-          Pay $24.00
-        </Button>
-        {consent ? null : <p className="hint muted">Tick the box above to pay after hours.</p>}
-        <Button onClick={refresh}>Refresh the quote (sample)</Button>
+        <div className="bal">
+          <div className="cap-row">
+            <p className="cap-lbl">Spendable</p>
+            <See />
+          </div>
+          <Money usdcRaw={7_309_910_000n} size="xl" mine />
+        </div>
+        <Keep left={{ label: "You keep about", value: "9.9288 AAPL" }} />
+        <HideSwitch />
       </div>
 
       <h2 className="h2">Amount and keypad</h2>
       <div className="flow stack-panels">
         <UnitSwitch unit={amount.unit} onUnit={(u) => setAmount((a) => switchUnit(a, u))} ticker="AAPL" />
-        <AmountEntry input={amount} onInput={setAmount} ticker="AAPL" hint="≈ $45.48 · $227.41 per share" />
-      </div>
-
-      <h2 className="h2">Recipient</h2>
-      <div className="flow stack-panels">
-        <Recipient
-          address={ADDRESS}
-          name="@kofi"
-          receives={
-            <>
-              @kofi receives <b>AAPL</b>, as they chose. You’re sending AAPL, so nothing is converted.
-            </>
+        <AmountEntry
+          input={amount}
+          onInput={setAmount}
+          ticker="AAPL"
+          pick={
+            <Pick
+              label="Pay from"
+              mark={<StockTile token={STOCKS[0]?.token ?? ""} size="sm" />}
+              text="From AAPL"
+              value="a"
+              onValue={() => undefined}
+              options={[
+                { value: "a", label: "AAPL" },
+                { value: "b", label: "Cash" },
+              ]}
+            />
           }
-          firstTime
+          hint="You keep about 21.2934 AAPL"
         />
-        <p>
-          Short form: <Address address={ADDRESS} short />
-        </p>
+        <AfterHoursConsent
+          checked={consent}
+          onChange={setConsent}
+          warning="The US market isn't open, so this sells at the after-hours price."
+          usesUpTo="This payment uses up to 0.1066 AAPL."
+        />
+        <Button variant="primary" size="lg" block disabled={!consent} onClick={() => setSheet(true)}>
+          Continue
+        </Button>
+        <Button block busy>
+          Continue
+        </Button>
+        <CopyButton text={ADDRESS} label="Copy address" />
       </div>
 
-      <h2 className="h2">Sending → Paid</h2>
+      <h2 className="h2">Sending, then paid</h2>
       <div className="flow stack-panels">
+        <Landing landed={landed} />
+        <Button onClick={() => setLanded(!landed)}>{landed ? "Send again" : "It lands"}</Button>
         <StatusSteps
           steps={[
             { label: "Signed with your quantum-safe key", state: "done" },
@@ -129,54 +117,50 @@ export function ComponentsGallery() {
             { label: "Paid Café Mila", state: "todo" },
           ]}
         />
+        <Wait text="Checking X Layer" />
         <p>
-          <ConfirmedChip seconds={2} />
+          <ConfirmedChip />
         </p>
       </div>
 
       <h2 className="h2">Receive code and scanner</h2>
       <div className="flow stack-panels">
         <QrCode value="https://usepouch.xyz/pay/sample" label="QR code for a sample pay link" />
-        <div className="sky-card">
-          <ScannerFrame />
-        </div>
+        <p>
+          Short form: <Address address={ADDRESS} short />
+        </p>
+        <ScannerFrame />
       </div>
 
       <h2 className="h2">Receipt</h2>
       <div className="flow">
         <Receipt
-          who="@kofi"
-          headline="Sent to @kofi"
+          who="Kofi"
+          headline="Sent to Kofi"
           amount={
             <span className="money money-lg">
-              <Shares raw={200_000_000_000_000_000n} multiplierWad={WAD} ticker={AAPL} decimals={4} />
+              <Shares raw={WAD / 5n} multiplierWad={WAD} ticker="AAPLx" decimals={4} />
             </span>
           }
           status={<ConfirmedChip label="Sent" />}
           rows={[
             { label: "Date", value: "Thu 10 Dec, 2:41 PM" },
             { label: "Value", value: "$45.48" },
-            { label: "Reference price", value: "$227.41 · 2:41 PM ET" },
-            { label: "Market", value: "Open" },
             { label: "Pouch fee", value: "0.0010 AAPL" },
-            { label: "Network fee", value: "Paid by Pouch" },
-            { label: "Note", value: "Happy birthday!" },
             { label: "To", value: <Address address={ADDRESS} short /> },
           ]}
         />
-        <Button icon={iconShare} block>
-          Share receipt
-        </Button>
       </div>
 
       <PasskeySheet
         open={sheet}
-        title="Pay Café Mila $24.00"
+        title="Check this payment"
         rows={[
           { label: "They receive", value: "$24.00 cash" },
           { label: "You sell", value: "up to 0.1066 AAPL" },
-          { label: "After hours", value: "Accepted" },
         ]}
+        keep={{ label: "You keep about", value: "21.2934 AAPL" }}
+        confirmLabel="Pay $24.00"
         onConfirm={() => setSheet(false)}
         onClose={() => setSheet(false)}
       />

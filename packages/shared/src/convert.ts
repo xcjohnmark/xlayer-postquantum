@@ -4,7 +4,8 @@
  */
 
 import { type Address, CASH, DOLLAR_POOLS, STOCKS } from "./addresses";
-import { type Conversion, STEP, type Step } from "./quantum";
+import type { Conversion } from "./quantum";
+import { STEP, type Step } from "./steps";
 import { BPS, pouchFee, WAD } from "./units";
 
 /** More steps than any payment needs: three cash tokens and every stock in both forms would still fit. */

@@ -1,0 +1,384 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pouch · Color round 1</title><link rel="icon" href="../../../logo/final/favicon.svg">
+<style>
+:root{--grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+*{box-sizing:border-box}html{-webkit-font-smoothing:antialiased}
+body{margin:0;background:#EEEFF2;color:#15162B;font:400 15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1280px;margin:0 auto;padding:48px 24px 96px}
+header{max-width:70ch;margin-bottom:28px}h1{font-size:1.75rem;line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;font-weight:650}
+header p,.note{color:#55586F;margin:0 0 8px;text-wrap:pretty}
+.shared{background:#fff;border-radius:20px;padding:20px 22px;margin:0 0 28px;box-shadow:0 0 0 1px rgba(21,22,43,.06)}
+.shared h3{margin:0 0 4px;font-size:1.0625rem}.shared .note{font-size:14px}
+.skies{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0 18px}
+.skies figure{margin:0}.skies figcaption{font-size:12px;color:#55586F;margin-top:6px;line-height:1.4}
+.skyc{position:relative;border-radius:14px;height:92px;padding:14px;color:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.skyc::after,.sky::after{content:"";position:absolute;inset:0;background:var(--grain);mix-blend-mode:overlay;opacity:.35;pointer-events:none}
+.skyc span{font-size:12px}.skyc b{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.status{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.st b{display:block;font-size:14px}.st>span{font-size:12px;color:#55586F}
+.dir{display:grid;grid-template-columns:auto 1fr;gap:28px;background:#fff;border-radius:24px;padding:24px;margin:0 0 28px;box-shadow:0 0 0 1px rgba(21,22,43,.06),0 2px 8px -4px rgba(21,22,43,.08)}
+.phones{display:flex;gap:16px}
+.phone{width:290px;height:610px;border-radius:44px;padding:9px;background:#0C0D18;box-shadow:0 18px 40px -20px rgba(12,13,24,.5)}
+.screen{height:100%;border-radius:36px;overflow:hidden;background:var(--page);color:var(--ink);display:flex;flex-direction:column;padding:0 14px 0;position:relative;font-variant-numeric:tabular-nums}
+.sbar{display:flex;justify-content:space-between;font-size:12px;font-weight:600;padding:12px 10px 6px}.sig{width:42px;height:10px;border-radius:3px;background:var(--ink);opacity:.85}
+.top{display:flex;align-items:center;gap:8px;padding:6px 2px 12px}.logo{width:24px;height:24px;color:var(--ink)}.logo svg{width:100%;height:100%}
+.hello{font-weight:600;font-size:15px;flex:1}.me{width:30px;height:30px;border-radius:50%;background:var(--sunken);display:grid;place-items:center;font-size:13px;font-weight:600}
+.sky{position:relative;border-radius:22px;padding:14px 16px 16px;color:#fff;overflow:hidden}
+.sky>*{position:relative;z-index:1}
+.mkt{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,.14);padding:3px 9px 3px 4px;border-radius:99px}
+.mkt i,.chip.m i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.lbl{margin-top:22px;font-size:13px;font-weight:500}.bal{font-size:38px;font-weight:700;letter-spacing:-.025em;line-height:1.1}.bal small,.big small{font-size:.55em;font-weight:600;letter-spacing:0}
+.loc{font-size:13px;margin-top:2px}
+.acts{display:flex;gap:8px;margin:14px 0}
+.btn{font:inherit;font-weight:650;font-size:14px;border:0;border-radius:14px;height:44px;padding:0 12px;cursor:pointer}
+.btn.pri{background:var(--asolid);color:var(--aon);flex:1.1}.btn.pri:active{background:var(--ahover)}
+.btn.sec{background:var(--sunken);color:var(--ink);flex:1;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--t2)}.btn.wide{width:100%;flex:none;height:50px;font-size:15px}
+.card{background:var(--surface);border-radius:20px;padding:12px 14px;box-shadow:0 0 0 1px var(--sep)}
+.list .h{font-size:13px;font-weight:600;color:var(--t2);margin:0 0 4px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--sep)}.row:nth-child(2){border-top:0}
+.tk{width:34px;height:34px;border-radius:50%;background:var(--sunken);display:grid;place-items:center;font-size:11px;font-weight:750;letter-spacing:.02em;flex-shrink:0}
+.nm{flex:1;display:flex;flex-direction:column;line-height:1.25}.nm b{font-size:14px}.nm em,.val em{font-style:normal;font-size:12px;color:var(--t2)}
+.val{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}.val b{font-size:14px}
+.val em.up,.chip.up{color:var(--gain)}.val em.dn,.chip.dn{color:var(--loss)}
+.tabs{margin-top:auto;display:flex;justify-content:space-around;padding:8px 0 18px;border-top:1px solid var(--sep);margin-left:-14px;margin-right:-14px;background:var(--surface)}
+.tabs span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--t2);min-width:56px}.tabs span.on{color:var(--atext)}
+.nav{display:flex;align-items:center;gap:6px;font-weight:650;font-size:16px;padding:6px 0 4px}
+.amt{text-align:center;padding:18px 0 16px}.big{font-size:46px;font-weight:700;letter-spacing:-.03em;line-height:1.05}.loc2{font-size:13px;color:var(--t2)}
+.prev{display:flex;flex-direction:column;gap:2px;padding:12px 14px}
+.from{display:flex;align-items:center;gap:10px;padding-bottom:8px}
+.ring{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--atext) calc(var(--p)*360deg),var(--sunken) 0);position:relative}
+.ring::before{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--surface)}.ring b{position:relative;font-size:10.5px}
+.line,.keep{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-top:1px solid var(--sep)}
+.keep{background:var(--asub);margin:4px -8px 0;padding:10px 8px;border-radius:12px;border:0;font-size:15px}.keep b{font-weight:750}
+.banner{display:flex;gap:8px;align-items:flex-start;background:var(--wsub);color:var(--wtxt);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.35}.banner svg{flex-shrink:0;color:var(--wtxt);margin-top:1px}
+.grow{flex:1}.wide+.wide{margin:2px 0 14px}
+.info h2{display:flex;align-items:center;gap:10px;font-size:1.375rem;margin:0 0 6px;letter-spacing:-.01em}
+.id{width:30px;height:30px;border-radius:9px;background:var(--asolid);color:var(--aon);display:grid;place-items:center;font-size:15px}
+.idea{margin:0 0 4px;color:#2C2E45;text-wrap:pretty}.ref{margin:0 0 10px;font-size:13px;color:#55586F}
+.flags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.flags span{font-size:12.5px;padding:3px 9px;border-radius:99px;font-weight:550}
+.ok{background:#E6F4EA;color:#1D5B33}.warn{background:#FFF1D6;color:#6B4600}.bad{background:#FDE4E1;color:#8A1F17}
+.hue{position:relative;height:34px;margin:4px 0 14px}.wheel{height:10px;border-radius:5px;background:linear-gradient(90deg in oklch longer hue,oklch(.7 .15 0),oklch(.7 .15 359.9))}
+.mk{position:absolute;top:12px;transform:translateX(-50%);font-style:normal;font-size:10.5px;font-weight:650;color:#55586F;white-space:nowrap}
+.mk::before{content:"";position:absolute;left:50%;top:-14px;width:2px;height:14px;background:#55586F;transform:translateX(-50%)}
+.mk.ac{color:#15162B;font-size:11.5px}.mk.ac::before{background:#15162B;width:3px}.mk.base{color:#8A8DA3}.mk.base::before{background:#8A8DA3}
+h4{margin:12px 0 6px;font-size:12px;font-weight:650;color:#55586F;letter-spacing:.01em}
+.sws{display:flex;flex-wrap:wrap;gap:6px}.sw{display:flex;flex-direction:column;align-items:center;gap:3px;width:52px}
+.sw i{width:52px;height:30px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(21,22,43,.08)}.sw em{font-style:normal;font-size:10.5px;color:#55586F;text-align:center;line-height:1.15}
+.chips{display:flex;flex-wrap:wrap;gap:6px;background:var(--surface);padding:10px;border-radius:14px;box-shadow:0 0 0 1px var(--sep)}
+.chip{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:99px;display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.chip.s{background:var(--ssub);color:var(--gain)}.chip.d{background:var(--dsub);color:var(--loss)}.chip.n,.chip.m{background:var(--sunken);color:var(--t2)}
+.chip.up,.chip.dn{padding-left:4px}
+table{border-collapse:collapse;width:100%;margin-top:14px;font-size:12.5px}th{text-align:left;font-weight:600;color:#55586F;padding:4px 6px;border-bottom:1px solid #E3E4EA}
+td{padding:4px 6px;border-bottom:1px solid #F0F1F4;white-space:nowrap}td:first-child{white-space:normal}
+td.p{color:#1D5B33}td.f{color:#8A1F17;font-weight:650}td.w{color:#6B4600;font-weight:650}
+.pv{display:inline-grid;place-items:center;width:28px;height:20px;border-radius:5px;font-weight:700;font-size:11px;margin-right:8px;vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(21,22,43,.08)}
+@media (max-width:1100px){.dir{grid-template-columns:1fr}.skies,.status{grid-template-columns:1fr 1fr}}
+</style></head><body><main>
+<header>
+  <h1>Color, round 1: six directions</h1>
+  <p>Each direction is shown on two real Pouch screens: Home and the Pay preview. One neutral ramp and one accent per direction. Every value is computed in OKLCH, and every contrast number below is measured (WCAG 2 ratio and APCA Lc), not estimated.</p>
+  <p>Light app, dusk brand: the app is light and calm, and the sky card is the brand inside it.</p>
+</header>
+<div class="shared">
+  <h3>The same in every direction</h3>
+  <p class="note">The sky card uses only the top part of each sky, cut where white text would drop below 4.5:1. The pale horizon stays for the logo, splash and marketing. The grain overlay isn't included in these measurements.</p>
+  <div class="skies"><figure><div class="skyc" style="background:linear-gradient(in oklab 180deg, #1B1236 0%, #5A2C70 61%, #AA5C68 100%)"><span>Spendable</span><b>$8,431.28</b></div><figcaption><b>Dawn</b> · top 66% of the sky · white text worst case 4.73:1, Lc 78</figcaption></figure><figure><div class="skyc" style="background:linear-gradient(in oklab 180deg, #0D2747 0%, #2A66AE 81%, #3976BB 100%)"><span>Spendable</span><b>$8,431.28</b></div><figcaption><b>Day</b> · top 59% of the sky · white text worst case 4.68:1, Lc 78</figcaption></figure><figure><div class="skyc" style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"><span>Spendable</span><b>$8,431.28</b></div><figcaption><b>Dusk</b> · top 77% of the sky · white text worst case 4.77:1, Lc 78</figcaption></figure><figure><div class="skyc" style="background:linear-gradient(in oklab 180deg, #07081A 0%, #171A45 44%, #353C8C 84%, #666FBC 100%)"><span>Spendable</span><b>$8,431.28</b></div><figcaption><b>Night</b> · top 95% of the sky · white text worst case 4.60:1, Lc 77</figcaption></figure></div>
+  <p class="note">Money colors keep their meaning everywhere: green means up or paid, red means down or failed, amber means "check this". They always come with a sign, an arrow or an icon, never color alone. Markets are shown by their sky: dawn is pre-market, day is open, dusk is after hours and night is closed.</p>
+  <div class="status"><div class="st"><b>Gain / success</b><span>oklch hue 152°</span><div class="sws"><span class="sw" title="bg #E3F7E7 · oklch(0.958 0.03 152)"><i style="background:#E3F7E7"></i><em>bg</em></span><span class="sw" title="border #92E0A7 · oklch(0.84 0.11 152)"><i style="background:#92E0A7"></i><em>border</em></span><span class="sw" title="dot #349D5B · oklch(0.62 0.139 152)"><i style="background:#349D5B"></i><em>dot</em></span><span class="sw" title="text #2E7A48 · oklch(0.52 0.109 152)"><i style="background:#2E7A48"></i><em>text</em></span></div></div><div class="st"><b>Loss / danger</b><span>oklch hue 27°</span><div class="sws"><span class="sw" title="bg #F7EFEE · oklch(0.958 0.009 27)"><i style="background:#F7EFEE"></i><em>bg</em></span><span class="sw" title="border #E6C0BB · oklch(0.84 0.044 27)"><i style="background:#E6C0BB"></i><em>border</em></span><span class="sw" title="dot #EC3936 · oklch(0.62 0.215 27)"><i style="background:#EC3936"></i><em>dot</em></span><span class="sw" title="text #C53732 · oklch(0.55 0.179 27)"><i style="background:#C53732"></i><em>text</em></span></div></div><div class="st"><b>Warning</b><span>oklch hue 72°</span><div class="sws"><span class="sw" title="bg #F7F0E7 · oklch(0.958 0.014 72)"><i style="background:#F7F0E7"></i><em>bg</em></span><span class="sw" title="border #E6C49C · oklch(0.84 0.065 72)"><i style="background:#E6C49C"></i><em>border</em></span><span class="sw" title="dot #B07A2D · oklch(0.62 0.113 72)"><i style="background:#B07A2D"></i><em>dot</em></span><span class="sw" title="text #8E642A · oklch(0.535 0.092 72)"><i style="background:#8E642A"></i><em>text</em></span></div></div></div>
+</div>
+
+<section class="dir" id="dir-A" style="--page:#F2F3FA;--surface:#FDFDFF;--sunken:#E9EAF1;--hover:#E0E1E9;--sep:#D7D8E0;--border:#CCCDD4;--bstrong:#919298;--t2:#68686E;--t3:#9D9EA5;--ink:#15162B;--asub:#EBEDF9;--asel:#E0E2EF;--aborder:#919298;--asolid:#15162B;--ahover:#282940;--atext:#15162B;--aon:#FFFFFF;--gain:#2E7A48;--loss:#C53732;--ssub:#E3F7E7;--dsub:#F7EFEE;--wsub:#F7F0E7;--wtxt:#8E642A;--wtxt-inv:#F7F0E7;--wsolid:#B07A2D;--ssolid:#349D5B;--dsolid:#EC3936">
+  <div class="phones">
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="top"><span class="logo"><svg viewBox="-1.33 2.52 100 100" aria-hidden="true"><g transform="rotate(-8 50 62)" fill="currentColor"><path d="M50 32C56 32 60 32.5 63 34C77 40 88 54 88 70.5C88 85.5 72 93 50 93C28 93 12 85.5 12 70.5C12 54 23 40 37 34C40 32.5 44 32 50 32Z"/><path d="M36 25.5C30.5 23.5 30.5 15 37 14C40 13.5 42 15 44 15.6C46 10.6 54 10.6 56 15.6C58 15 60 13.5 63 14C69.5 15 69.5 23.5 64 25.5C58 28.2 42 28.2 36 25.5Z"/></g></svg></span><span class="hello">Good evening</span><span class="me">A</span></div>
+  <div class="sky" style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)">
+    <div class="mkt"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</div>
+    <div class="lbl">Spendable</div>
+    <div class="bal">$8,431<small>.28</small></div>
+    <div class="loc">≈ ₦13,051,620</div>
+  </div>
+  <div class="acts"><button class="btn pri">Pay</button><button class="btn sec">Add money</button><button class="btn sec">Receive</button></div>
+  <div class="card list">
+    <div class="h">Your stocks</div>
+    <div class="row"><span class="tk">AA</span><span class="nm"><b>AAPL</b><em>Tracks Apple · 21.40</em></span><span class="val"><b>$4,866.57</b><em class="up">▲ +1.24%</em></span></div><div class="row"><span class="tk">NV</span><span class="nm"><b>NVDA</b><em>Tracks NVIDIA · 18.00</em></span><span class="val"><b>$2,541.60</b><em class="dn">▼ −0.82%</em></span></div><div class="row"><span class="tk">TS</span><span class="nm"><b>TSLA</b><em>Tracks Tesla · 3.00</em></span><span class="val"><b>$1,023.11</b><em class="up">▲ +0.31%</em></span></div>
+  </div>
+  <nav class="tabs"><span class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Home</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Activity</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6z"/></svg>You</span></nav>
+</div></div>
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pay Café Mila</span></div>
+  <div class="amt"><div class="big">$24<small>.00</small></div><div class="loc2">≈ ₦37,152</div></div>
+  <div class="card prev">
+    <div class="from"><span class="tk">AA</span><span class="nm"><b>From AAPL</b><em>$227.41 each</em></span><span class="ring" style="--p:.4"><b>0:12</b></span></div>
+    <div class="line"><span>This uses</span><b>0.106 AAPL</b></div>
+    <div class="keep"><span>You keep</span><b>21.294 AAPL</b></div>
+  </div>
+  <div class="banner"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z" /><path d="M12 10v4.2M12 16.6v.4" stroke="var(--wtxt-inv)" stroke-width="2" stroke-linecap="round"/></svg><span><b>After hours.</b> The price can move before the market opens.</span></div>
+  <div class="grow"></div>
+  <button class="btn pri wide">Pay $24.00</button>
+  <button class="btn ghost wide">Cancel</button>
+</div></div></div>
+  <div class="info">
+    <h2><span class="id">A</span>Night ink</h2>
+    <p class="idea">No accent hue. Buttons and selected states use the night-sky ink; the only color in the app is the live sky and the money colors, so a color always means something.</p>
+    <p class="ref">From: KAST, final. and Plasma use black buttons and let one image carry the color</p>
+    <div class="flags"><span class="ok">No accent hue, so nothing can be confused with gain, loss or warning.</span></div>
+    <div class="hue"><div class="wheel"></div><i class="mk st" style="left:42.22222222222222%" title="gain">gain</i><i class="mk st" style="left:7.5%" title="loss">loss</i><i class="mk st" style="left:20%" title="warn">warn</i><i class="mk base" style="left:73.05555555555556%" title="Tech blue">Tech</i></div>
+    <h4>Neutrals</h4><div class="sws"><span class="sw" title="card #FDFDFF · oklch(0.995 0.002 280)"><i style="background:#FDFDFF"></i><em>card</em></span><span class="sw" title="page #F2F3FA · oklch(0.966 0.009 280)"><i style="background:#F2F3FA"></i><em>page</em></span><span class="sw" title="input #E9EAF1 · oklch(0.938 0.01 280)"><i style="background:#E9EAF1"></i><em>input</em></span><span class="sw" title="hover #E0E1E9 · oklch(0.912 0.01 280)"><i style="background:#E0E1E9"></i><em>hover</em></span><span class="sw" title="divider #D7D8E0 · oklch(0.885 0.01 280)"><i style="background:#D7D8E0"></i><em>divider</em></span><span class="sw" title="border #CCCDD4 · oklch(0.85 0.01 280)"><i style="background:#CCCDD4"></i><em>border</em></span><span class="sw" title="disabled #9D9EA5 · oklch(0.7 0.01 280)"><i style="background:#9D9EA5"></i><em>disabled</em></span><span class="sw" title="input edge #919298 · oklch(0.66 0.01 280)"><i style="background:#919298"></i><em>input edge</em></span><span class="sw" title="text 2 #68686E · oklch(0.52 0.01 280)"><i style="background:#68686E"></i><em>text 2</em></span><span class="sw" title="ink #15162B · oklch(0.211 0.041 280.2)"><i style="background:#15162B"></i><em>ink</em></span></div>
+    <h4>Accent</h4><div class="sws"><span class="sw" title="subtle #EBEDF9 · oklch(0.948 0.016 280)"><i style="background:#EBEDF9"></i><em>subtle</em></span><span class="sw" title="selected #E0E2EF · oklch(0.915 0.018 280)"><i style="background:#E0E2EF"></i><em>selected</em></span><span class="sw" title="border #919298 · oklch(0.66 0.01 280)"><i style="background:#919298"></i><em>border</em></span><span class="sw" title="fill #15162B · oklch(0.211 0.041 280.2)"><i style="background:#15162B"></i><em>fill</em></span><span class="sw" title="pressed #282940 · oklch(0.291 0.041 280.2)"><i style="background:#282940"></i><em>pressed</em></span><span class="sw" title="text #15162B · oklch(0.211 0.041 280.2)"><i style="background:#15162B"></i><em>text</em></span></div>
+    <h4>States on a card</h4>
+    <div class="chips">
+      <span class="chip s">✓ Paid</span><span class="chip n">◷ Pending</span><span class="chip d">✕ Failed</span>
+      <span class="chip up">▲ +1.24%</span><span class="chip dn">▼ −0.82%</span>
+      <span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #1B1236 0%, #5A2C70 61%, #AA5C68 100%)"></i>Pre-market</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #0D2747 0%, #2A66AE 81%, #3976BB 100%)"></i>Market open</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #07081A 0%, #171A45 44%, #353C8C 84%, #666FBC 100%)"></i>Closed</span>
+    </div>
+    <table><thead><tr><th>Pair (measured)</th><th>WCAG</th><th>APCA</th></tr></thead><tbody><tr><td><span class="pv" style="background:#F2F3FA;color:#15162B">Aa</span>Body text on page</td><td class="p">16.06:1 ✓</td><td class="p">Lc 98</td></tr><tr><td><span class="pv" style="background:#F2F3FA;color:#68686E">Aa</span>Secondary text on page</td><td class="p">5.00:1 ✓</td><td class="p">Lc 71</td></tr><tr><td><span class="pv" style="background:#E9EAF1;color:#68686E">Aa</span>Secondary text on input / chip</td><td class="p">4.61:1 ✓</td><td class="p">Lc 65</td></tr><tr><td><span class="pv" style="background:#15162B;color:#FFFFFF">Aa</span>Pay button label on accent</td><td class="p">17.77:1 ✓</td><td class="p">Lc 107</td></tr><tr><td><span class="pv" style="background:#FDFDFF;color:#15162B">Aa</span>Accent text (links, selected tab)</td><td class="p">17.49:1 ✓</td><td class="p">Lc 103</td></tr><tr><td><span class="pv" style="background:#EBEDF9;color:#15162B">Aa</span>"You keep" on its highlight</td><td class="p">15.25:1 ✓</td><td class="p">Lc 94</td></tr><tr><td><span class="pv" style="background:#FDFDFF;color:#2E7A48">Aa</span>Gain text on card</td><td class="p">5.18:1 ✓</td><td class="p">Lc 75</td></tr><tr><td><span class="pv" style="background:#FDFDFF;color:#C53732">Aa</span>Loss text on card</td><td class="p">5.21:1 ✓</td><td class="p">Lc 74</td></tr><tr><td><span class="pv" style="background:#F7F0E7;color:#8E642A">Aa</span>Warning text on warning banner</td><td class="p">4.64:1 ✓</td><td class="p">Lc 67</td></tr><tr><td><span class="pv" style="background:#FDFDFF;color:#919298">Aa</span>Input border on card</td><td class="p">3.05:1 ✓</td><td class="p">Lc 57</td></tr><tr><td><span class="pv" style="background:#F2F3FA;color:#15162B">Aa</span>Accent fill vs page (advisory: does the button stand out?)</td><td class="p">16.06:1 ✓</td><td class="p">Lc 98</td></tr></tbody></table>
+  </div>
+</section>
+<section class="dir" id="dir-B" style="--page:#F9F3EB;--surface:#FFFDFB;--sunken:#F1E9E1;--hover:#E8E1D8;--sep:#DFD8CF;--border:#D4CCC4;--bstrong:#989189;--t2:#6D665F;--t3:#A49D95;--ink:#261B14;--asub:#F8ECDE;--asel:#EEE0D1;--aborder:#989189;--asolid:#261B14;--ahover:#3B2F27;--atext:#261B14;--aon:#FFFFFF;--gain:#2E7A48;--loss:#C53732;--ssub:#E3F7E7;--dsub:#F7EFEE;--wsub:#F7F0E7;--wtxt:#8E642A;--wtxt-inv:#F7F0E7;--wsolid:#B07A2D;--ssolid:#349D5B;--dsolid:#EC3936">
+  <div class="phones">
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="top"><span class="logo"><svg viewBox="-1.33 2.52 100 100" aria-hidden="true"><g transform="rotate(-8 50 62)" fill="currentColor"><path d="M50 32C56 32 60 32.5 63 34C77 40 88 54 88 70.5C88 85.5 72 93 50 93C28 93 12 85.5 12 70.5C12 54 23 40 37 34C40 32.5 44 32 50 32Z"/><path d="M36 25.5C30.5 23.5 30.5 15 37 14C40 13.5 42 15 44 15.6C46 10.6 54 10.6 56 15.6C58 15 60 13.5 63 14C69.5 15 69.5 23.5 64 25.5C58 28.2 42 28.2 36 25.5Z"/></g></svg></span><span class="hello">Good evening</span><span class="me">A</span></div>
+  <div class="sky" style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)">
+    <div class="mkt"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</div>
+    <div class="lbl">Spendable</div>
+    <div class="bal">$8,431<small>.28</small></div>
+    <div class="loc">≈ ₦13,051,620</div>
+  </div>
+  <div class="acts"><button class="btn pri">Pay</button><button class="btn sec">Add money</button><button class="btn sec">Receive</button></div>
+  <div class="card list">
+    <div class="h">Your stocks</div>
+    <div class="row"><span class="tk">AA</span><span class="nm"><b>AAPL</b><em>Tracks Apple · 21.40</em></span><span class="val"><b>$4,866.57</b><em class="up">▲ +1.24%</em></span></div><div class="row"><span class="tk">NV</span><span class="nm"><b>NVDA</b><em>Tracks NVIDIA · 18.00</em></span><span class="val"><b>$2,541.60</b><em class="dn">▼ −0.82%</em></span></div><div class="row"><span class="tk">TS</span><span class="nm"><b>TSLA</b><em>Tracks Tesla · 3.00</em></span><span class="val"><b>$1,023.11</b><em class="up">▲ +0.31%</em></span></div>
+  </div>
+  <nav class="tabs"><span class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Home</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Activity</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6z"/></svg>You</span></nav>
+</div></div>
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pay Café Mila</span></div>
+  <div class="amt"><div class="big">$24<small>.00</small></div><div class="loc2">≈ ₦37,152</div></div>
+  <div class="card prev">
+    <div class="from"><span class="tk">AA</span><span class="nm"><b>From AAPL</b><em>$227.41 each</em></span><span class="ring" style="--p:.4"><b>0:12</b></span></div>
+    <div class="line"><span>This uses</span><b>0.106 AAPL</b></div>
+    <div class="keep"><span>You keep</span><b>21.294 AAPL</b></div>
+  </div>
+  <div class="banner"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z" /><path d="M12 10v4.2M12 16.6v.4" stroke="var(--wtxt-inv)" stroke-width="2" stroke-linecap="round"/></svg><span><b>After hours.</b> The price can move before the market opens.</span></div>
+  <div class="grow"></div>
+  <button class="btn pri wide">Pay $24.00</button>
+  <button class="btn ghost wide">Cancel</button>
+</div></div></div>
+  <div class="info">
+    <h2><span class="id">B</span>Warm paper</h2>
+    <p class="idea">Same restraint as A on warm paper: cream surfaces and an espresso-black ink. Feels like a private bank’s stationery. The most Warm of the six.</p>
+    <p class="ref">From: Superform’s warm off-white and final.’s heavy friendly type</p>
+    <div class="flags"><span class="ok">No accent hue, so nothing can be confused with gain, loss or warning.</span></div>
+    <div class="hue"><div class="wheel"></div><i class="mk st" style="left:42.22222222222222%" title="gain">gain</i><i class="mk st" style="left:7.5%" title="loss">loss</i><i class="mk st" style="left:20%" title="warn">warn</i><i class="mk base" style="left:73.05555555555556%" title="Tech blue">Tech</i></div>
+    <h4>Neutrals</h4><div class="sws"><span class="sw" title="card #FFFDFB · oklch(0.995 0.004 70)"><i style="background:#FFFDFB"></i><em>card</em></span><span class="sw" title="page #F9F3EB · oklch(0.966 0.013 70)"><i style="background:#F9F3EB"></i><em>page</em></span><span class="sw" title="input #F1E9E1 · oklch(0.938 0.014 70)"><i style="background:#F1E9E1"></i><em>input</em></span><span class="sw" title="hover #E8E1D8 · oklch(0.912 0.014 70)"><i style="background:#E8E1D8"></i><em>hover</em></span><span class="sw" title="divider #DFD8CF · oklch(0.885 0.014 70)"><i style="background:#DFD8CF"></i><em>divider</em></span><span class="sw" title="border #D4CCC4 · oklch(0.85 0.014 70)"><i style="background:#D4CCC4"></i><em>border</em></span><span class="sw" title="disabled #A49D95 · oklch(0.7 0.014 70)"><i style="background:#A49D95"></i><em>disabled</em></span><span class="sw" title="input edge #989189 · oklch(0.66 0.014 70)"><i style="background:#989189"></i><em>input edge</em></span><span class="sw" title="text 2 #6D665F · oklch(0.515 0.014 70)"><i style="background:#6D665F"></i><em>text 2</em></span><span class="sw" title="ink #261B14 · oklch(0.235 0.022 55)"><i style="background:#261B14"></i><em>ink</em></span></div>
+    <h4>Accent</h4><div class="sws"><span class="sw" title="subtle #F8ECDE · oklch(0.948 0.022 70)"><i style="background:#F8ECDE"></i><em>subtle</em></span><span class="sw" title="selected #EEE0D1 · oklch(0.915 0.025 70)"><i style="background:#EEE0D1"></i><em>selected</em></span><span class="sw" title="border #989189 · oklch(0.66 0.014 70)"><i style="background:#989189"></i><em>border</em></span><span class="sw" title="fill #261B14 · oklch(0.235 0.022 55)"><i style="background:#261B14"></i><em>fill</em></span><span class="sw" title="pressed #3B2F27 · oklch(0.315 0.022 55)"><i style="background:#3B2F27"></i><em>pressed</em></span><span class="sw" title="text #261B14 · oklch(0.235 0.022 55)"><i style="background:#261B14"></i><em>text</em></span></div>
+    <h4>States on a card</h4>
+    <div class="chips">
+      <span class="chip s">✓ Paid</span><span class="chip n">◷ Pending</span><span class="chip d">✕ Failed</span>
+      <span class="chip up">▲ +1.24%</span><span class="chip dn">▼ −0.82%</span>
+      <span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #1B1236 0%, #5A2C70 61%, #AA5C68 100%)"></i>Pre-market</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #0D2747 0%, #2A66AE 81%, #3976BB 100%)"></i>Market open</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #07081A 0%, #171A45 44%, #353C8C 84%, #666FBC 100%)"></i>Closed</span>
+    </div>
+    <table><thead><tr><th>Pair (measured)</th><th>WCAG</th><th>APCA</th></tr></thead><tbody><tr><td><span class="pv" style="background:#F9F3EB;color:#261B14">Aa</span>Body text on page</td><td class="p">15.25:1 ✓</td><td class="p">Lc 97</td></tr><tr><td><span class="pv" style="background:#F9F3EB;color:#6D665F">Aa</span>Secondary text on page</td><td class="p">5.13:1 ✓</td><td class="p">Lc 72</td></tr><tr><td><span class="pv" style="background:#F1E9E1;color:#6D665F">Aa</span>Secondary text on input / chip</td><td class="p">4.70:1 ✓</td><td class="p">Lc 66</td></tr><tr><td><span class="pv" style="background:#261B14;color:#FFFFFF">Aa</span>Pay button label on accent</td><td class="p">16.81:1 ✓</td><td class="p">Lc 106</td></tr><tr><td><span class="pv" style="background:#FFFDFB;color:#261B14">Aa</span>Accent text (links, selected tab)</td><td class="p">16.57:1 ✓</td><td class="p">Lc 103</td></tr><tr><td><span class="pv" style="background:#F8ECDE;color:#261B14">Aa</span>"You keep" on its highlight</td><td class="p">14.44:1 ✓</td><td class="p">Lc 93</td></tr><tr><td><span class="pv" style="background:#FFFDFB;color:#2E7A48">Aa</span>Gain text on card</td><td class="p">5.18:1 ✓</td><td class="p">Lc 75</td></tr><tr><td><span class="pv" style="background:#FFFDFB;color:#C53732">Aa</span>Loss text on card</td><td class="p">5.22:1 ✓</td><td class="p">Lc 74</td></tr><tr><td><span class="pv" style="background:#F7F0E7;color:#8E642A">Aa</span>Warning text on warning banner</td><td class="p">4.64:1 ✓</td><td class="p">Lc 67</td></tr><tr><td><span class="pv" style="background:#FFFDFB;color:#989189">Aa</span>Input border on card</td><td class="p">3.07:1 ✓</td><td class="p">Lc 57</td></tr><tr><td><span class="pv" style="background:#F9F3EB;color:#261B14">Aa</span>Accent fill vs page (advisory: does the button stand out?)</td><td class="p">15.25:1 ✓</td><td class="p">Lc 97</td></tr></tbody></table>
+  </div>
+</section>
+<section class="dir" id="dir-C" style="--page:#F6F2F7;--surface:#FEFDFE;--sunken:#EDE9EE;--hover:#E4E0E5;--sep:#DBD7DD;--border:#D0CCD1;--bstrong:#949195;--t2:#6B676C;--t3:#A09DA2;--ink:#1C1625;--asub:#F5EFF7;--asel:#EEE1F3;--aborder:#D5ACE2;--asolid:#6F2583;--ahover:#5D1E6E;--atext:#721E88;--aon:#FFFFFF;--gain:#2E7A48;--loss:#C53732;--ssub:#E3F7E7;--dsub:#F7EFEE;--wsub:#F7F0E7;--wtxt:#8E642A;--wtxt-inv:#F7F0E7;--wsolid:#B07A2D;--ssolid:#349D5B;--dsolid:#EC3936">
+  <div class="phones">
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="top"><span class="logo"><svg viewBox="-1.33 2.52 100 100" aria-hidden="true"><g transform="rotate(-8 50 62)" fill="currentColor"><path d="M50 32C56 32 60 32.5 63 34C77 40 88 54 88 70.5C88 85.5 72 93 50 93C28 93 12 85.5 12 70.5C12 54 23 40 37 34C40 32.5 44 32 50 32Z"/><path d="M36 25.5C30.5 23.5 30.5 15 37 14C40 13.5 42 15 44 15.6C46 10.6 54 10.6 56 15.6C58 15 60 13.5 63 14C69.5 15 69.5 23.5 64 25.5C58 28.2 42 28.2 36 25.5Z"/></g></svg></span><span class="hello">Good evening</span><span class="me">A</span></div>
+  <div class="sky" style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)">
+    <div class="mkt"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</div>
+    <div class="lbl">Spendable</div>
+    <div class="bal">$8,431<small>.28</small></div>
+    <div class="loc">≈ ₦13,051,620</div>
+  </div>
+  <div class="acts"><button class="btn pri">Pay</button><button class="btn sec">Add money</button><button class="btn sec">Receive</button></div>
+  <div class="card list">
+    <div class="h">Your stocks</div>
+    <div class="row"><span class="tk">AA</span><span class="nm"><b>AAPL</b><em>Tracks Apple · 21.40</em></span><span class="val"><b>$4,866.57</b><em class="up">▲ +1.24%</em></span></div><div class="row"><span class="tk">NV</span><span class="nm"><b>NVDA</b><em>Tracks NVIDIA · 18.00</em></span><span class="val"><b>$2,541.60</b><em class="dn">▼ −0.82%</em></span></div><div class="row"><span class="tk">TS</span><span class="nm"><b>TSLA</b><em>Tracks Tesla · 3.00</em></span><span class="val"><b>$1,023.11</b><em class="up">▲ +0.31%</em></span></div>
+  </div>
+  <nav class="tabs"><span class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Home</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Activity</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6z"/></svg>You</span></nav>
+</div></div>
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pay Café Mila</span></div>
+  <div class="amt"><div class="big">$24<small>.00</small></div><div class="loc2">≈ ₦37,152</div></div>
+  <div class="card prev">
+    <div class="from"><span class="tk">AA</span><span class="nm"><b>From AAPL</b><em>$227.41 each</em></span><span class="ring" style="--p:.4"><b>0:12</b></span></div>
+    <div class="line"><span>This uses</span><b>0.106 AAPL</b></div>
+    <div class="keep"><span>You keep</span><b>21.294 AAPL</b></div>
+  </div>
+  <div class="banner"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z" /><path d="M12 10v4.2M12 16.6v.4" stroke="var(--wtxt-inv)" stroke-width="2" stroke-linecap="round"/></svg><span><b>After hours.</b> The price can move before the market opens.</span></div>
+  <div class="grow"></div>
+  <button class="btn pri wide">Pay $24.00</button>
+  <button class="btn ghost wide">Cancel</button>
+</div></div></div>
+  <div class="info">
+    <h2><span class="id">C</span>Dusk plum</h2>
+    <p class="idea">The plum at the top of the dusk sky becomes the one accent. The app borrows the brand’s mood directly, and plum sits far from every money color.</p>
+    <p class="ref">From: The top of the dusk sky; Horizon’s Dawn / Zenith / Eclipse cards</p>
+    <div class="flags"><span class="ok">69° from loss / danger red</span><span class="ok">114° from warning amber</span><span class="ok">166° from gain / success green</span></div>
+    <div class="hue"><div class="wheel"></div><i class="mk st" style="left:42.22222222222222%" title="gain">gain</i><i class="mk st" style="left:7.5%" title="loss">loss</i><i class="mk st" style="left:20%" title="warn">warn</i><i class="mk ac" style="left:88.33333333333333%">accent</i><i class="mk base" style="left:73.05555555555556%" title="Tech blue">Tech</i></div>
+    <h4>Neutrals</h4><div class="sws"><span class="sw" title="card #FEFDFE · oklch(0.995 0.002 318)"><i style="background:#FEFDFE"></i><em>card</em></span><span class="sw" title="page #F6F2F7 · oklch(0.966 0.007 318)"><i style="background:#F6F2F7"></i><em>page</em></span><span class="sw" title="input #EDE9EE · oklch(0.938 0.008 318)"><i style="background:#EDE9EE"></i><em>input</em></span><span class="sw" title="hover #E4E0E5 · oklch(0.912 0.008 318)"><i style="background:#E4E0E5"></i><em>hover</em></span><span class="sw" title="divider #DBD7DD · oklch(0.885 0.008 318)"><i style="background:#DBD7DD"></i><em>divider</em></span><span class="sw" title="border #D0CCD1 · oklch(0.85 0.008 318)"><i style="background:#D0CCD1"></i><em>border</em></span><span class="sw" title="disabled #A09DA2 · oklch(0.7 0.008 318)"><i style="background:#A09DA2"></i><em>disabled</em></span><span class="sw" title="input edge #949195 · oklch(0.66 0.008 318)"><i style="background:#949195"></i><em>input edge</em></span><span class="sw" title="text 2 #6B676C · oklch(0.52 0.008 318)"><i style="background:#6B676C"></i><em>text 2</em></span><span class="sw" title="ink #1C1625 · oklch(0.215 0.03 300)"><i style="background:#1C1625"></i><em>ink</em></span></div>
+    <h4>Accent</h4><div class="sws"><span class="sw" title="subtle #F5EFF7 · oklch(0.958 0.013 318)"><i style="background:#F5EFF7"></i><em>subtle</em></span><span class="sw" title="selected #EEE1F3 · oklch(0.925 0.028 318)"><i style="background:#EEE1F3"></i><em>selected</em></span><span class="sw" title="border #D5ACE2 · oklch(0.8 0.087 318)"><i style="background:#D5ACE2"></i><em>border</em></span><span class="sw" title="fill #6F2583 · oklch(0.42 0.159 318)"><i style="background:#6F2583"></i><em>fill</em></span><span class="sw" title="pressed #5D1E6E · oklch(0.37 0.14 318)"><i style="background:#5D1E6E"></i><em>pressed</em></span><span class="sw" title="text #721E88 · oklch(0.42 0.173 318)"><i style="background:#721E88"></i><em>text</em></span></div>
+    <h4>States on a card</h4>
+    <div class="chips">
+      <span class="chip s">✓ Paid</span><span class="chip n">◷ Pending</span><span class="chip d">✕ Failed</span>
+      <span class="chip up">▲ +1.24%</span><span class="chip dn">▼ −0.82%</span>
+      <span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #1B1236 0%, #5A2C70 61%, #AA5C68 100%)"></i>Pre-market</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #0D2747 0%, #2A66AE 81%, #3976BB 100%)"></i>Market open</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #07081A 0%, #171A45 44%, #353C8C 84%, #666FBC 100%)"></i>Closed</span>
+    </div>
+    <table><thead><tr><th>Pair (measured)</th><th>WCAG</th><th>APCA</th></tr></thead><tbody><tr><td><span class="pv" style="background:#F6F2F7;color:#1C1625">Aa</span>Body text on page</td><td class="p">15.92:1 ✓</td><td class="p">Lc 97</td></tr><tr><td><span class="pv" style="background:#F6F2F7;color:#6B676C">Aa</span>Secondary text on page</td><td class="p">5.01:1 ✓</td><td class="p">Lc 71</td></tr><tr><td><span class="pv" style="background:#EDE9EE;color:#6B676C">Aa</span>Secondary text on input / chip</td><td class="p">4.63:1 ✓</td><td class="p">Lc 65</td></tr><tr><td><span class="pv" style="background:#6F2583;color:#FFFFFF">Aa</span>Pay button label on accent</td><td class="p">9.26:1 ✓</td><td class="p">Lc 95</td></tr><tr><td><span class="pv" style="background:#FEFDFE;color:#721E88">Aa</span>Accent text (links, selected tab)</td><td class="p">9.17:1 ✓</td><td class="p">Lc 89</td></tr><tr><td><span class="pv" style="background:#F5EFF7;color:#1C1625">Aa</span>"You keep" on its highlight</td><td class="p">15.60:1 ✓</td><td class="p">Lc 96</td></tr><tr><td><span class="pv" style="background:#FEFDFE;color:#2E7A48">Aa</span>Gain text on card</td><td class="p">5.18:1 ✓</td><td class="p">Lc 75</td></tr><tr><td><span class="pv" style="background:#FEFDFE;color:#C53732">Aa</span>Loss text on card</td><td class="p">5.22:1 ✓</td><td class="p">Lc 74</td></tr><tr><td><span class="pv" style="background:#F7F0E7;color:#8E642A">Aa</span>Warning text on warning banner</td><td class="p">4.64:1 ✓</td><td class="p">Lc 67</td></tr><tr><td><span class="pv" style="background:#FEFDFE;color:#949195">Aa</span>Input border on card</td><td class="p">3.07:1 ✓</td><td class="p">Lc 57</td></tr><tr><td><span class="pv" style="background:#F6F2F7;color:#6F2583">Aa</span>Accent fill vs page (advisory: does the button stand out?)</td><td class="p">8.36:1 ✓</td><td class="p">Lc 84</td></tr></tbody></table>
+  </div>
+</section>
+<section class="dir" id="dir-D" style="--page:#FAF2ED;--surface:#FFFDFC;--sunken:#F1E9E3;--hover:#E9E0DB;--sep:#E0D7D2;--border:#D4CCC6;--bstrong:#98908B;--t2:#6F6762;--t3:#A59D97;--ink:#271B15;--asub:#F7EFEC;--asel:#F3E2DA;--aborder:#E3B198;--asolid:#F4A57C;--ahover:#F28D56;--atext:#A95524;--aon:#271B15;--gain:#2E7A48;--loss:#C53732;--ssub:#E3F7E7;--dsub:#F7EFEE;--wsub:#F7F0E7;--wtxt:#8E642A;--wtxt-inv:#F7F0E7;--wsolid:#B07A2D;--ssolid:#349D5B;--dsolid:#EC3936">
+  <div class="phones">
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="top"><span class="logo"><svg viewBox="-1.33 2.52 100 100" aria-hidden="true"><g transform="rotate(-8 50 62)" fill="currentColor"><path d="M50 32C56 32 60 32.5 63 34C77 40 88 54 88 70.5C88 85.5 72 93 50 93C28 93 12 85.5 12 70.5C12 54 23 40 37 34C40 32.5 44 32 50 32Z"/><path d="M36 25.5C30.5 23.5 30.5 15 37 14C40 13.5 42 15 44 15.6C46 10.6 54 10.6 56 15.6C58 15 60 13.5 63 14C69.5 15 69.5 23.5 64 25.5C58 28.2 42 28.2 36 25.5Z"/></g></svg></span><span class="hello">Good evening</span><span class="me">A</span></div>
+  <div class="sky" style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)">
+    <div class="mkt"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</div>
+    <div class="lbl">Spendable</div>
+    <div class="bal">$8,431<small>.28</small></div>
+    <div class="loc">≈ ₦13,051,620</div>
+  </div>
+  <div class="acts"><button class="btn pri">Pay</button><button class="btn sec">Add money</button><button class="btn sec">Receive</button></div>
+  <div class="card list">
+    <div class="h">Your stocks</div>
+    <div class="row"><span class="tk">AA</span><span class="nm"><b>AAPL</b><em>Tracks Apple · 21.40</em></span><span class="val"><b>$4,866.57</b><em class="up">▲ +1.24%</em></span></div><div class="row"><span class="tk">NV</span><span class="nm"><b>NVDA</b><em>Tracks NVIDIA · 18.00</em></span><span class="val"><b>$2,541.60</b><em class="dn">▼ −0.82%</em></span></div><div class="row"><span class="tk">TS</span><span class="nm"><b>TSLA</b><em>Tracks Tesla · 3.00</em></span><span class="val"><b>$1,023.11</b><em class="up">▲ +0.31%</em></span></div>
+  </div>
+  <nav class="tabs"><span class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Home</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Activity</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6z"/></svg>You</span></nav>
+</div></div>
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pay Café Mila</span></div>
+  <div class="amt"><div class="big">$24<small>.00</small></div><div class="loc2">≈ ₦37,152</div></div>
+  <div class="card prev">
+    <div class="from"><span class="tk">AA</span><span class="nm"><b>From AAPL</b><em>$227.41 each</em></span><span class="ring" style="--p:.4"><b>0:12</b></span></div>
+    <div class="line"><span>This uses</span><b>0.106 AAPL</b></div>
+    <div class="keep"><span>You keep</span><b>21.294 AAPL</b></div>
+  </div>
+  <div class="banner"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z" /><path d="M12 10v4.2M12 16.6v.4" stroke="var(--wtxt-inv)" stroke-width="2" stroke-linecap="round"/></svg><span><b>After hours.</b> The price can move before the market opens.</span></div>
+  <div class="grow"></div>
+  <button class="btn pri wide">Pay $24.00</button>
+  <button class="btn ghost wide">Cancel</button>
+</div></div></div>
+  <div class="info">
+    <h2><span class="id">D</span>Apricot</h2>
+    <p class="idea">The horizon apricot as the accent, with dark text on it. The friendliest and most consumer of the six.</p>
+    <p class="ref">From: The glow at the bottom of the dusk sky; Plasma’s dusk photo</p>
+    <div class="flags"><span class="warn">21° from loss / danger red</span><span class="warn">24° from warning amber</span><span class="ok">104° from gain / success green</span></div>
+    <div class="hue"><div class="wheel"></div><i class="mk st" style="left:42.22222222222222%" title="gain">gain</i><i class="mk st" style="left:7.5%" title="loss">loss</i><i class="mk st" style="left:20%" title="warn">warn</i><i class="mk ac" style="left:13.333333333333334%">accent</i><i class="mk base" style="left:73.05555555555556%" title="Tech blue">Tech</i></div>
+    <h4>Neutrals</h4><div class="sws"><span class="sw" title="card #FFFDFC · oklch(0.995 0.003 55)"><i style="background:#FFFDFC"></i><em>card</em></span><span class="sw" title="page #FAF2ED · oklch(0.966 0.011 55)"><i style="background:#FAF2ED"></i><em>page</em></span><span class="sw" title="input #F1E9E3 · oklch(0.938 0.012 55)"><i style="background:#F1E9E3"></i><em>input</em></span><span class="sw" title="hover #E9E0DB · oklch(0.912 0.012 55)"><i style="background:#E9E0DB"></i><em>hover</em></span><span class="sw" title="divider #E0D7D2 · oklch(0.885 0.012 55)"><i style="background:#E0D7D2"></i><em>divider</em></span><span class="sw" title="border #D4CCC6 · oklch(0.85 0.012 55)"><i style="background:#D4CCC6"></i><em>border</em></span><span class="sw" title="disabled #A59D97 · oklch(0.7 0.012 55)"><i style="background:#A59D97"></i><em>disabled</em></span><span class="sw" title="input edge #98908B · oklch(0.66 0.012 55)"><i style="background:#98908B"></i><em>input edge</em></span><span class="sw" title="text 2 #6F6762 · oklch(0.52 0.012 55)"><i style="background:#6F6762"></i><em>text 2</em></span><span class="sw" title="ink #271B15 · oklch(0.235 0.022 50)"><i style="background:#271B15"></i><em>ink</em></span></div>
+    <h4>Accent</h4><div class="sws"><span class="sw" title="subtle #F7EFEC · oklch(0.958 0.01 48)"><i style="background:#F7EFEC"></i><em>subtle</em></span><span class="sw" title="selected #F3E2DA · oklch(0.925 0.021 48)"><i style="background:#F3E2DA"></i><em>selected</em></span><span class="sw" title="border #E3B198 · oklch(0.8 0.069 48)"><i style="background:#E3B198"></i><em>border</em></span><span class="sw" title="fill #F4A57C · oklch(0.79 0.108 48)"><i style="background:#F4A57C"></i><em>fill</em></span><span class="sw" title="pressed #F28D56 · oklch(0.74 0.141 48)"><i style="background:#F28D56"></i><em>pressed</em></span><span class="sw" title="text #A95524 · oklch(0.545 0.126 48)"><i style="background:#A95524"></i><em>text</em></span></div>
+    <h4>States on a card</h4>
+    <div class="chips">
+      <span class="chip s">✓ Paid</span><span class="chip n">◷ Pending</span><span class="chip d">✕ Failed</span>
+      <span class="chip up">▲ +1.24%</span><span class="chip dn">▼ −0.82%</span>
+      <span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #1B1236 0%, #5A2C70 61%, #AA5C68 100%)"></i>Pre-market</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #0D2747 0%, #2A66AE 81%, #3976BB 100%)"></i>Market open</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #07081A 0%, #171A45 44%, #353C8C 84%, #666FBC 100%)"></i>Closed</span>
+    </div>
+    <table><thead><tr><th>Pair (measured)</th><th>WCAG</th><th>APCA</th></tr></thead><tbody><tr><td><span class="pv" style="background:#FAF2ED;color:#271B15">Aa</span>Body text on page</td><td class="p">15.14:1 ✓</td><td class="p">Lc 97</td></tr><tr><td><span class="pv" style="background:#FAF2ED;color:#6F6762">Aa</span>Secondary text on page</td><td class="p">5.01:1 ✓</td><td class="p">Lc 71</td></tr><tr><td><span class="pv" style="background:#F1E9E3;color:#6F6762">Aa</span>Secondary text on input / chip</td><td class="p">4.62:1 ✓</td><td class="p">Lc 65</td></tr><tr><td><span class="pv" style="background:#F4A57C;color:#271B15">Aa</span>Pay button label on accent</td><td class="p">8.39:1 ✓</td><td class="p">Lc 63</td></tr><tr><td><span class="pv" style="background:#FFFDFC;color:#A95524">Aa</span>Accent text (links, selected tab)</td><td class="p">5.16:1 ✓</td><td class="p">Lc 75</td></tr><tr><td><span class="pv" style="background:#F7EFEC;color:#271B15">Aa</span>"You keep" on its highlight</td><td class="p">14.76:1 ✓</td><td class="p">Lc 95</td></tr><tr><td><span class="pv" style="background:#FFFDFC;color:#2E7A48">Aa</span>Gain text on card</td><td class="p">5.19:1 ✓</td><td class="p">Lc 75</td></tr><tr><td><span class="pv" style="background:#FFFDFC;color:#C53732">Aa</span>Loss text on card</td><td class="p">5.22:1 ✓</td><td class="p">Lc 74</td></tr><tr><td><span class="pv" style="background:#F7F0E7;color:#8E642A">Aa</span>Warning text on warning banner</td><td class="p">4.64:1 ✓</td><td class="p">Lc 67</td></tr><tr><td><span class="pv" style="background:#FFFDFC;color:#98908B">Aa</span>Input border on card</td><td class="p">3.09:1 ✓</td><td class="p">Lc 57</td></tr><tr><td><span class="pv" style="background:#FAF2ED;color:#F4A57C">Aa</span>Accent fill vs page (advisory: does the button stand out?)</td><td class="w">1.81:1 weak</td><td class="p">Lc 32</td></tr></tbody></table>
+  </div>
+</section>
+<section class="dir" id="dir-E" style="--page:#F8F2F3;--surface:#FFFDFD;--sunken:#EFE9E9;--hover:#E6E0E1;--sep:#DDD7D8;--border:#D2CCCD;--bstrong:#969091;--t2:#6D6768;--t3:#A39D9D;--ink:#26161E;--asub:#F7EFF0;--asel:#F3E1E4;--aborder:#E4ACB8;--asolid:#C72D64;--ahover:#AF2657;--atext:#C62F64;--aon:#FFFFFF;--gain:#2E7A48;--loss:#C53732;--ssub:#E3F7E7;--dsub:#F7EFEE;--wsub:#F7F0E7;--wtxt:#8E642A;--wtxt-inv:#F7F0E7;--wsolid:#B07A2D;--ssolid:#349D5B;--dsolid:#EC3936">
+  <div class="phones">
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="top"><span class="logo"><svg viewBox="-1.33 2.52 100 100" aria-hidden="true"><g transform="rotate(-8 50 62)" fill="currentColor"><path d="M50 32C56 32 60 32.5 63 34C77 40 88 54 88 70.5C88 85.5 72 93 50 93C28 93 12 85.5 12 70.5C12 54 23 40 37 34C40 32.5 44 32 50 32Z"/><path d="M36 25.5C30.5 23.5 30.5 15 37 14C40 13.5 42 15 44 15.6C46 10.6 54 10.6 56 15.6C58 15 60 13.5 63 14C69.5 15 69.5 23.5 64 25.5C58 28.2 42 28.2 36 25.5Z"/></g></svg></span><span class="hello">Good evening</span><span class="me">A</span></div>
+  <div class="sky" style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)">
+    <div class="mkt"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</div>
+    <div class="lbl">Spendable</div>
+    <div class="bal">$8,431<small>.28</small></div>
+    <div class="loc">≈ ₦13,051,620</div>
+  </div>
+  <div class="acts"><button class="btn pri">Pay</button><button class="btn sec">Add money</button><button class="btn sec">Receive</button></div>
+  <div class="card list">
+    <div class="h">Your stocks</div>
+    <div class="row"><span class="tk">AA</span><span class="nm"><b>AAPL</b><em>Tracks Apple · 21.40</em></span><span class="val"><b>$4,866.57</b><em class="up">▲ +1.24%</em></span></div><div class="row"><span class="tk">NV</span><span class="nm"><b>NVDA</b><em>Tracks NVIDIA · 18.00</em></span><span class="val"><b>$2,541.60</b><em class="dn">▼ −0.82%</em></span></div><div class="row"><span class="tk">TS</span><span class="nm"><b>TSLA</b><em>Tracks Tesla · 3.00</em></span><span class="val"><b>$1,023.11</b><em class="up">▲ +0.31%</em></span></div>
+  </div>
+  <nav class="tabs"><span class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Home</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Activity</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6z"/></svg>You</span></nav>
+</div></div>
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pay Café Mila</span></div>
+  <div class="amt"><div class="big">$24<small>.00</small></div><div class="loc2">≈ ₦37,152</div></div>
+  <div class="card prev">
+    <div class="from"><span class="tk">AA</span><span class="nm"><b>From AAPL</b><em>$227.41 each</em></span><span class="ring" style="--p:.4"><b>0:12</b></span></div>
+    <div class="line"><span>This uses</span><b>0.106 AAPL</b></div>
+    <div class="keep"><span>You keep</span><b>21.294 AAPL</b></div>
+  </div>
+  <div class="banner"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z" /><path d="M12 10v4.2M12 16.6v.4" stroke="var(--wtxt-inv)" stroke-width="2" stroke-linecap="round"/></svg><span><b>After hours.</b> The price can move before the market opens.</span></div>
+  <div class="grow"></div>
+  <button class="btn pri wide">Pay $24.00</button>
+  <button class="btn ghost wide">Cancel</button>
+</div></div></div>
+  <div class="info">
+    <h2><span class="id">E</span>Dusk rose</h2>
+    <p class="idea">The rose from the middle of the sky. Energetic and unmistakable, but it lives next to loss red.</p>
+    <p class="ref">From: The rose band in the middle of the dusk sky; L12 and L21</p>
+    <div class="flags"><span class="warn">22° from loss / danger red</span><span class="ok">67° from warning amber</span><span class="ok">147° from gain / success green</span></div>
+    <div class="hue"><div class="wheel"></div><i class="mk st" style="left:42.22222222222222%" title="gain">gain</i><i class="mk st" style="left:7.5%" title="loss">loss</i><i class="mk st" style="left:20%" title="warn">warn</i><i class="mk ac" style="left:1.3888888888888888%">accent</i><i class="mk base" style="left:73.05555555555556%" title="Tech blue">Tech</i></div>
+    <h4>Neutrals</h4><div class="sws"><span class="sw" title="card #FFFDFD · oklch(0.995 0.002 8)"><i style="background:#FFFDFD"></i><em>card</em></span><span class="sw" title="page #F8F2F3 · oklch(0.966 0.006 8)"><i style="background:#F8F2F3"></i><em>page</em></span><span class="sw" title="input #EFE9E9 · oklch(0.938 0.007 8)"><i style="background:#EFE9E9"></i><em>input</em></span><span class="sw" title="hover #E6E0E1 · oklch(0.912 0.007 8)"><i style="background:#E6E0E1"></i><em>hover</em></span><span class="sw" title="divider #DDD7D8 · oklch(0.885 0.007 8)"><i style="background:#DDD7D8"></i><em>divider</em></span><span class="sw" title="border #D2CCCD · oklch(0.85 0.007 8)"><i style="background:#D2CCCD"></i><em>border</em></span><span class="sw" title="disabled #A39D9D · oklch(0.7 0.007 8)"><i style="background:#A39D9D"></i><em>disabled</em></span><span class="sw" title="input edge #969091 · oklch(0.66 0.007 8)"><i style="background:#969091"></i><em>input edge</em></span><span class="sw" title="text 2 #6D6768 · oklch(0.52 0.007 8)"><i style="background:#6D6768"></i><em>text 2</em></span><span class="sw" title="ink #26161E · oklch(0.225 0.03 350)"><i style="background:#26161E"></i><em>ink</em></span></div>
+    <h4>Accent</h4><div class="sws"><span class="sw" title="subtle #F7EFF0 · oklch(0.958 0.009 5)"><i style="background:#F7EFF0"></i><em>subtle</em></span><span class="sw" title="selected #F3E1E4 · oklch(0.925 0.02 5)"><i style="background:#F3E1E4"></i><em>selected</em></span><span class="sw" title="border #E4ACB8 · oklch(0.8 0.066 5)"><i style="background:#E4ACB8"></i><em>border</em></span><span class="sw" title="fill #C72D64 · oklch(0.555 0.192 5)"><i style="background:#C72D64"></i><em>fill</em></span><span class="sw" title="pressed #AF2657 · oklch(0.505 0.175 5)"><i style="background:#AF2657"></i><em>pressed</em></span><span class="sw" title="text #C62F64 · oklch(0.555 0.19 5)"><i style="background:#C62F64"></i><em>text</em></span></div>
+    <h4>States on a card</h4>
+    <div class="chips">
+      <span class="chip s">✓ Paid</span><span class="chip n">◷ Pending</span><span class="chip d">✕ Failed</span>
+      <span class="chip up">▲ +1.24%</span><span class="chip dn">▼ −0.82%</span>
+      <span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #1B1236 0%, #5A2C70 61%, #AA5C68 100%)"></i>Pre-market</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #0D2747 0%, #2A66AE 81%, #3976BB 100%)"></i>Market open</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #07081A 0%, #171A45 44%, #353C8C 84%, #666FBC 100%)"></i>Closed</span>
+    </div>
+    <table><thead><tr><th>Pair (measured)</th><th>WCAG</th><th>APCA</th></tr></thead><tbody><tr><td><span class="pv" style="background:#F8F2F3;color:#26161E">Aa</span>Body text on page</td><td class="p">15.61:1 ✓</td><td class="p">Lc 97</td></tr><tr><td><span class="pv" style="background:#F8F2F3;color:#6D6768">Aa</span>Secondary text on page</td><td class="p">5.01:1 ✓</td><td class="p">Lc 71</td></tr><tr><td><span class="pv" style="background:#EFE9E9;color:#6D6768">Aa</span>Secondary text on input / chip</td><td class="p">4.62:1 ✓</td><td class="p">Lc 65</td></tr><tr><td><span class="pv" style="background:#C72D64;color:#FFFFFF">Aa</span>Pay button label on accent</td><td class="p">5.27:1 ✓</td><td class="p">Lc 80</td></tr><tr><td><span class="pv" style="background:#FFFDFD;color:#C62F64">Aa</span>Accent text (links, selected tab)</td><td class="p">5.19:1 ✓</td><td class="p">Lc 74</td></tr><tr><td><span class="pv" style="background:#F7EFF0;color:#26161E">Aa</span>"You keep" on its highlight</td><td class="p">15.26:1 ✓</td><td class="p">Lc 96</td></tr><tr><td><span class="pv" style="background:#FFFDFD;color:#2E7A48">Aa</span>Gain text on card</td><td class="p">5.19:1 ✓</td><td class="p">Lc 75</td></tr><tr><td><span class="pv" style="background:#FFFDFD;color:#C53732">Aa</span>Loss text on card</td><td class="p">5.22:1 ✓</td><td class="p">Lc 74</td></tr><tr><td><span class="pv" style="background:#F7F0E7;color:#8E642A">Aa</span>Warning text on warning banner</td><td class="p">4.64:1 ✓</td><td class="p">Lc 67</td></tr><tr><td><span class="pv" style="background:#FFFDFD;color:#969091">Aa</span>Input border on card</td><td class="p">3.09:1 ✓</td><td class="p">Lc 58</td></tr><tr><td><span class="pv" style="background:#F8F2F3;color:#C72D64">Aa</span>Accent fill vs page (advisory: does the button stand out?)</td><td class="p">4.76:1 ✓</td><td class="p">Lc 68</td></tr></tbody></table>
+  </div>
+</section>
+<section class="dir" id="dir-F" style="--page:#F8F3EA;--surface:#FFFDFA;--sunken:#EFEAE0;--hover:#E6E1D8;--sep:#DDD9CF;--border:#D2CDC4;--bstrong:#969289;--t2:#6D6860;--t3:#A29E95;--ink:#251C13;--asub:#F7F1E1;--asel:#F3E6C3;--aborder:#D4BC79;--asolid:#FACB36;--ahover:#E7BB31;--atext:#826A23;--aon:#251C13;--gain:#2E7A48;--loss:#C53732;--ssub:#E3F7E7;--dsub:#F7EFEE;--wsub:#F7F0E7;--wtxt:#8E642A;--wtxt-inv:#F7F0E7;--wsolid:#B07A2D;--ssolid:#349D5B;--dsolid:#EC3936">
+  <div class="phones">
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="top"><span class="logo"><svg viewBox="-1.33 2.52 100 100" aria-hidden="true"><g transform="rotate(-8 50 62)" fill="currentColor"><path d="M50 32C56 32 60 32.5 63 34C77 40 88 54 88 70.5C88 85.5 72 93 50 93C28 93 12 85.5 12 70.5C12 54 23 40 37 34C40 32.5 44 32 50 32Z"/><path d="M36 25.5C30.5 23.5 30.5 15 37 14C40 13.5 42 15 44 15.6C46 10.6 54 10.6 56 15.6C58 15 60 13.5 63 14C69.5 15 69.5 23.5 64 25.5C58 28.2 42 28.2 36 25.5Z"/></g></svg></span><span class="hello">Good evening</span><span class="me">A</span></div>
+  <div class="sky" style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)">
+    <div class="mkt"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</div>
+    <div class="lbl">Spendable</div>
+    <div class="bal">$8,431<small>.28</small></div>
+    <div class="loc">≈ ₦13,051,620</div>
+  </div>
+  <div class="acts"><button class="btn pri">Pay</button><button class="btn sec">Add money</button><button class="btn sec">Receive</button></div>
+  <div class="card list">
+    <div class="h">Your stocks</div>
+    <div class="row"><span class="tk">AA</span><span class="nm"><b>AAPL</b><em>Tracks Apple · 21.40</em></span><span class="val"><b>$4,866.57</b><em class="up">▲ +1.24%</em></span></div><div class="row"><span class="tk">NV</span><span class="nm"><b>NVDA</b><em>Tracks NVIDIA · 18.00</em></span><span class="val"><b>$2,541.60</b><em class="dn">▼ −0.82%</em></span></div><div class="row"><span class="tk">TS</span><span class="nm"><b>TSLA</b><em>Tracks Tesla · 3.00</em></span><span class="val"><b>$1,023.11</b><em class="up">▲ +0.31%</em></span></div>
+  </div>
+  <nav class="tabs"><span class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Home</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Activity</span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6z"/></svg>You</span></nav>
+</div></div>
+<div class="phone"><div class="screen">
+  <div class="sbar"><span>9:41</span><span class="sig"></span></div>
+  <div class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pay Café Mila</span></div>
+  <div class="amt"><div class="big">$24<small>.00</small></div><div class="loc2">≈ ₦37,152</div></div>
+  <div class="card prev">
+    <div class="from"><span class="tk">AA</span><span class="nm"><b>From AAPL</b><em>$227.41 each</em></span><span class="ring" style="--p:.4"><b>0:12</b></span></div>
+    <div class="line"><span>This uses</span><b>0.106 AAPL</b></div>
+    <div class="keep"><span>You keep</span><b>21.294 AAPL</b></div>
+  </div>
+  <div class="banner"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z" /><path d="M12 10v4.2M12 16.6v.4" stroke="var(--wtxt-inv)" stroke-width="2" stroke-linecap="round"/></svg><span><b>After hours.</b> The price can move before the market opens.</span></div>
+  <div class="grow"></div>
+  <button class="btn pri wide">Pay $24.00</button>
+  <button class="btn ghost wide">Cancel</button>
+</div></div></div>
+  <div class="info">
+    <h2><span class="id">F</span>Marigold</h2>
+    <p class="idea">A sun-gold accent with dark text: warm, optimistic, a nod to coins without drawing one. It sits next to warning amber.</p>
+    <p class="ref">From: Superform’s lime CTA with dark text; the low sun</p>
+    <div class="flags"><span class="warn">18° from warning amber</span><span class="ok">62° from gain / success green</span><span class="ok">63° from loss / danger red</span></div>
+    <div class="hue"><div class="wheel"></div><i class="mk st" style="left:42.22222222222222%" title="gain">gain</i><i class="mk st" style="left:7.5%" title="loss">loss</i><i class="mk st" style="left:20%" title="warn">warn</i><i class="mk ac" style="left:25%">accent</i><i class="mk base" style="left:73.05555555555556%" title="Tech blue">Tech</i></div>
+    <h4>Neutrals</h4><div class="sws"><span class="sw" title="card #FFFDFA · oklch(0.995 0.004 85)"><i style="background:#FFFDFA"></i><em>card</em></span><span class="sw" title="page #F8F3EA · oklch(0.966 0.013 85)"><i style="background:#F8F3EA"></i><em>page</em></span><span class="sw" title="input #EFEAE0 · oklch(0.938 0.014 85)"><i style="background:#EFEAE0"></i><em>input</em></span><span class="sw" title="hover #E6E1D8 · oklch(0.912 0.014 85)"><i style="background:#E6E1D8"></i><em>hover</em></span><span class="sw" title="divider #DDD9CF · oklch(0.885 0.014 85)"><i style="background:#DDD9CF"></i><em>divider</em></span><span class="sw" title="border #D2CDC4 · oklch(0.85 0.014 85)"><i style="background:#D2CDC4"></i><em>border</em></span><span class="sw" title="disabled #A29E95 · oklch(0.7 0.014 85)"><i style="background:#A29E95"></i><em>disabled</em></span><span class="sw" title="input edge #969289 · oklch(0.66 0.014 85)"><i style="background:#969289"></i><em>input edge</em></span><span class="sw" title="text 2 #6D6860 · oklch(0.52 0.015 85)"><i style="background:#6D6860"></i><em>text 2</em></span><span class="sw" title="ink #251C13 · oklch(0.235 0.022 70)"><i style="background:#251C13"></i><em>ink</em></span></div>
+    <h4>Accent</h4><div class="sws"><span class="sw" title="subtle #F7F1E1 · oklch(0.958 0.022 90)"><i style="background:#F7F1E1"></i><em>subtle</em></span><span class="sw" title="selected #F3E6C3 · oklch(0.925 0.048 90)"><i style="background:#F3E6C3"></i><em>selected</em></span><span class="sw" title="border #D4BC79 · oklch(0.8 0.09 90)"><i style="background:#D4BC79"></i><em>border</em></span><span class="sw" title="fill #FACB36 · oklch(0.86 0.162 90)"><i style="background:#FACB36"></i><em>fill</em></span><span class="sw" title="pressed #E7BB31 · oklch(0.81 0.152 90)"><i style="background:#E7BB31"></i><em>pressed</em></span><span class="sw" title="text #826A23 · oklch(0.535 0.093 90)"><i style="background:#826A23"></i><em>text</em></span></div>
+    <h4>States on a card</h4>
+    <div class="chips">
+      <span class="chip s">✓ Paid</span><span class="chip n">◷ Pending</span><span class="chip d">✕ Failed</span>
+      <span class="chip up">▲ +1.24%</span><span class="chip dn">▼ −0.82%</span>
+      <span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #1B1236 0%, #5A2C70 61%, #AA5C68 100%)"></i>Pre-market</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #0D2747 0%, #2A66AE 81%, #3976BB 100%)"></i>Market open</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #110D24 0%, #46205A 49%, #BE456A 99%, #C0496B 100%)"></i>After hours</span><span class="chip m"><i style="background:linear-gradient(in oklab 180deg, #07081A 0%, #171A45 44%, #353C8C 84%, #666FBC 100%)"></i>Closed</span>
+    </div>
+    <table><thead><tr><th>Pair (measured)</th><th>WCAG</th><th>APCA</th></tr></thead><tbody><tr><td><span class="pv" style="background:#F8F3EA;color:#251C13">Aa</span>Body text on page</td><td class="p">15.15:1 ✓</td><td class="p">Lc 97</td></tr><tr><td><span class="pv" style="background:#F8F3EA;color:#6D6860">Aa</span>Secondary text on page</td><td class="p">5.00:1 ✓</td><td class="p">Lc 71</td></tr><tr><td><span class="pv" style="background:#EFEAE0;color:#6D6860">Aa</span>Secondary text on input / chip</td><td class="p">4.61:1 ✓</td><td class="p">Lc 65</td></tr><tr><td><span class="pv" style="background:#FACB36;color:#251C13">Aa</span>Pay button label on accent</td><td class="p">10.89:1 ✓</td><td class="p">Lc 77</td></tr><tr><td><span class="pv" style="background:#FFFDFA;color:#826A23">Aa</span>Accent text (links, selected tab)</td><td class="p">5.13:1 ✓</td><td class="p">Lc 75</td></tr><tr><td><span class="pv" style="background:#F7F1E1;color:#251C13">Aa</span>"You keep" on its highlight</td><td class="p">14.85:1 ✓</td><td class="p">Lc 95</td></tr><tr><td><span class="pv" style="background:#FFFDFA;color:#2E7A48">Aa</span>Gain text on card</td><td class="p">5.18:1 ✓</td><td class="p">Lc 75</td></tr><tr><td><span class="pv" style="background:#FFFDFA;color:#C53732">Aa</span>Loss text on card</td><td class="p">5.21:1 ✓</td><td class="p">Lc 74</td></tr><tr><td><span class="pv" style="background:#F7F0E7;color:#8E642A">Aa</span>Warning text on warning banner</td><td class="p">4.64:1 ✓</td><td class="p">Lc 67</td></tr><tr><td><span class="pv" style="background:#FFFDFA;color:#969289">Aa</span>Input border on card</td><td class="p">3.06:1 ✓</td><td class="p">Lc 57</td></tr><tr><td><span class="pv" style="background:#F8F3EA;color:#FACB36">Aa</span>Accent fill vs page (advisory: does the button stand out?)</td><td class="w">1.39:1 weak</td><td class="f">Lc 18 (30)</td></tr></tbody></table>
+  </div>
+</section>
+</main></body></html>

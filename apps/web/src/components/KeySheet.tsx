@@ -3,9 +3,9 @@
 import { PouchApiError, type PqKey } from "@app/shared";
 import { useState } from "react";
 import { type StoredAccount, unlock, VaultError } from "../lib/vault";
+import { ErrorNote } from "./ErrorNote";
 import { Field } from "./Field";
 import { type KeyValue, PasskeySheet } from "./PasskeySheet";
-import { ErrorNote } from "./WelcomeScreen";
 
 /** Asks for the account's key, hands it to `work`, and wipes it. Closes when the work is done. */
 export function KeySheet({
@@ -56,7 +56,8 @@ export function KeySheet({
       title={title}
       rows={rows}
       busy={busy}
-      confirmLabel={account.method === "passkey" ? "Sign with passkey" : confirmLabel}
+      confirmLabel={confirmLabel}
+      passkey={account.method === "passkey"}
       onConfirm={() => void confirm()}
       onClose={() => {
         if (!busy) close();

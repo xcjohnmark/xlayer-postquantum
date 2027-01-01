@@ -65,7 +65,7 @@ export function contentSecurityPolicy({ scripts = [], styles = [], apiOrigin, rp
     "form-action 'self'",
     "frame-ancestors 'none'",
     "require-trusted-types-for 'script'",
-    "trusted-types default pouch-sw", // src/lib/trustedTypes.ts
+    "trusted-types default pouch-sw", // trustChunks below, and src/lib/trustedTypes.ts
   ].join("; ");
 }
 
@@ -196,4 +196,61 @@ export function servedPath(relHtml) {
   const p = relHtml.replace(/\\/g, "/").replace(/\.html$/, "");
   if (p === "index") return "/";
   return `/${p.replace(/\/index$/, "")}`;
+}
+
+/**
+ * Words that only the key vault and the signing library have, and that survive being made smaller. `/bring` talks to
+ * another wallet, so no code that can open or use this account's key may load there (technical.md §10.12, TC9.15). The
+ * public page has no use for it either.
+ */
+const KEY_CODE = { "the key vault": "PASSKEY_UNSUPPORTED", "the signing library": "RejNTTPoly" };
+export const KEYLESS = ["bring.html", "index.html"];
+
+/** What a page loads of it, from its own HTML. `read` gives the text of a file under `out/`. */
+export function keyCodeIn(html, read) {
+  const scripts = new Set([...html.matchAll(/\/(_next\/static\/[^"'\\?\s]+\.js)/g)].map((m) => m[1]));
+  const all = [...scripts].map(read).join("\n");
+  return Object.keys(KEY_CODE).filter((k) => all.includes(KEY_CODE[k]));
+}
+
+/**
+ * Trusted Types (plan 8.5.4). Next's Turbopack runtime loads the other scripts by setting `script.src` to a plain
+ * string, and a worker's by `importScripts`. This default policy lets through this site's own scripts under
+ * `/_next/static/` and nothing else. It has no `createHTML` or `createScript`, so every HTML and script-text sink stays
+ * blocked.
+ *
+ * postbuild.mjs writes it at the top of the runtime's own files. Scripts arrive in any order, so anywhere else it could
+ * run after the first load, which the CSP would block, and the page would never start.
+ */
+export function trustChunks(scope) {
+  const tt = scope.trustedTypes;
+  if (!tt || tt.defaultPolicy) return;
+  const { origin } = scope.location;
+  tt.createPolicy("default", {
+    createScriptURL(url) {
+      let u;
+      try {
+        u = new URL(url, origin);
+      } catch {}
+      if (u?.origin === origin && u.pathname.startsWith("/_next/static/") && u.pathname.endsWith(".js") && !u.search) {
+        return url;
+      }
+      throw new TypeError(`Blocked script URL: ${url}`);
+    },
+  });
+}
+export const TRUST_CHUNKS = `(${trustChunks})(globalThis);\n`;
+
+/**
+ * The two typefaces every screen starts with, asked for with the page itself. Otherwise the browser learns of them only
+ * once the styles are in and some text is laid out, and the headline is drawn twice.
+ */
+export const firstFonts = (files) =>
+  files.filter((f) => /\/(instrument-sans-latin-wght|inter-latin-opsz)-normal\.[^/]+\.woff2$/.test(f));
+
+export function preloadFonts(html, fonts) {
+  const links = fonts
+    .map((f) => `<link rel="preload" href="/${f}" as="font" type="font/woff2" crossorigin="">`)
+    .join("");
+  return html.replace('<link rel="stylesheet"', `${links}<link rel="stylesheet"`);
 }

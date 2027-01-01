@@ -93,7 +93,7 @@ describe("the checkout page", () => {
   it("names the business, the amount and the account, and says the name is its own", () => {
     const stored = { checkout, payment: null, seller: { business, recoveryHash: id, publicKey: id, signature: id } };
     const html = renderToStaticMarkup(<CheckoutSummary stored={stored} />);
-    for (const text of ["Pay Kicks $140.00", "For 8812", "kicks.example", "hasn&#x27;t checked them"]) {
+    for (const text of ["Pay Kicks", "$140.00", "For 8812", "kicks.example", "hasn&#x27;t checked them"]) {
       expect(html).toContain(text);
     }
   });

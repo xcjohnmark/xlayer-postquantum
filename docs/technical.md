@@ -73,7 +73,7 @@ These were decided by Pouch's owner and override anything older in either docume
 | L2 | **One operator**: the owner runs Pouch alone for now | The contracts have no admin, so there is no admin key to protect. Two wallets matter: the fee wallet and the relayer wallet (§9.7) | §9.7, §16.3 |
 | L3 | **Pouch fee: 0.5% on every outgoing transaction**: pay, send, buy, sell and swap. Receiving is free | `feeBps = 50`. Added on top for the payer, so the recipient always receives the exact amount. Taken in dollars when dollars are paid out, and in the stock itself when a stock is delivered without passing through a sale | §6.2, §9.5 |
 | L4 | **Countries where xStocks aren't offered are blocked by IP** (the US first of all), together with the self-attestation at onboarding | Geo-IP check on onboarding and every quote; `REGION_NOT_SUPPORTED`. VPNs can bypass IP checks, which is why the attestation stays | §12.5 |
-| L5 | **Two ways in from day one**: create a quantum-safe account and add money, or bring stocks by sending them from the wallet they are in | No connecting of an ordinary wallet: its ordinary key would stay in control of the money. **Pouch never asks for or imports another wallet's recovery phrase or private key** | §10.1, §10.2 |
+| L5 | **Two ways in from day one**: create a quantum-safe account and add money, or bring stocks in. *Changed 31 December 2026: OKX Wallet can be connected once to bring them* | The connection moves stocks **in** and nothing else; the account's own post-quantum key stays the only one that can spend (§10.12). **Pouch never asks for or imports another wallet's recovery phrase or private key** | §10.1, §10.2, §10.12 |
 | L6 | **Domain `usepouch.xyz`**, registered at Pxxl (pxxl.app). Hosting is on Cloudflare (L9) | App at `usepouch.xyz`, API at `api.usepouch.xyz`, pay links at `usepouch.xyz/pay/…`. **Passkeys are bound to this domain, so it must not change** | §10.11, §18.2 |
 | L7 | The owner creates the hosting account and the two wallets | The relayer's key is entered by the owner as a Worker secret; nobody else sees it | §3.4, §9.7 |
 | L8 | **Pouch pays the network fee** | A post-quantum key can't send an X Layer transaction by itself, so the relayer delivers every payment and pays OKB, out of the 0.5% | §4.4, §10.6 |
@@ -198,7 +198,7 @@ Pin exact versions in lockfiles; upgrade deliberately.
 | valibot | 1.x | Checking every API response and request body |
 | Service worker + Web Push (VAPID) | n/a | Installable PWA, push notifications |
 
-There is no wallet-connection library: the wallet **is** the account.
+There is no wallet-connection library: the wallet **is** the account. Bringing stocks from OKX Wallet talks to its own browser provider directly (§10.12), so no relay, SDK or project key is involved.
 
 ### 3.3 Backend (free tier, L9)
 
@@ -214,7 +214,7 @@ There is no wallet-connection library: the wallet **is** the account.
 | **Cron Triggers** | One-minute indexer, five-minute depth and FX, daily jobs (§12.11) | Free: 5 schedules per account |
 | viem (HTTP transport, batching) | RPC: many reads in one outbound request | |
 
-**Rule:** heavy computation runs on the user's device, not in a Worker. Workers fetch, verify and store; the wallet builds charts and balance timelines from the data the API returns (§12.9). Post-quantum signatures are checked by calling X Layer's verifiers, not in JavaScript, so they cost no Worker CPU.
+**Rule:** heavy computation runs on the user's device, not in a Worker. Workers fetch, verify and store; the wallet builds charts itself, from X Layer (§12.9). Post-quantum signatures are checked by calling X Layer's verifiers, not in JavaScript, so they cost no Worker CPU.
 
 ### 3.4 External providers
 
@@ -226,7 +226,6 @@ There is no wallet-connection library: the wallet **is** the account.
 | **Pxxl** (pxxl.app) | Domain registrar for `usepouch.xyz` only (L6) | Domain renewal only |
 | **xStocks API** | Tokens, share price, multipliers, halts, trading hours | Free, no key, **no CORS** (server-side only) |
 | **Chainlink** | Price feeds and the sequencer feed on X Layer | Free to read |
-| **GeckoTerminal** | Pool price candles for X Layer | Free tier |
 | **open.er-api.com** | FX rates (NGN, INR, PHP, ARS, KES, GHS, AED, EUR…) | Free, no key, updated daily |
 | **Address screening** | Sanctions checks beyond the issuer's own list | ⚠ To be chosen (T9) |
 
@@ -908,7 +907,7 @@ Token errors (paused, blocked, not enough balance) come through unchanged; the w
 
 ### 10.1 One kind of account
 
-Every Pouch user has a `QuantumAccount`. Pouch doesn't connect other wallets: an ordinary wallet's key could still move the money, which would defeat the purpose. People bring what they hold in another wallet by **sending** it to their Pouch address.
+Every Pouch user has a `QuantumAccount`. Pouch never spends from another wallet: an ordinary key could still move the money, which would defeat the purpose. People bring what they hold elsewhere by **moving** it to their Pouch address, by connecting OKX Wallet once (§10.12) or by sending it.
 
 | Key | Scheme | Where it lives | What it can do |
 |---|---|---|---|
@@ -984,6 +983,32 @@ SLH-DSA signing is slow in a browser (about 8 seconds on a laptop), so the scree
 - A passkey, and the secret it gives, is bound to **Pouch's exact host**. Changing the domain would lock out every passkey user, so `usepouch.xyz` must stay. Accounts made on `localhost` or a preview address belong to that address only.
 - PRF needs a recent platform. ⚠ Support on current iPhones, Android phones and desktop browsers is tested on devices before launch (T4); where it is missing, the app offers a password.
 - Embedded browsers inside other apps have limited passkey support: open Pouch in the real browser.
+
+### 10.12 Bringing stocks from OKX Wallet
+
+One page, `/bring`, connects OKX Wallet, moves the chosen xStocks to the person's own Pouch address, and forgets the wallet. It is the only place in Pouch that talks to another wallet.
+
+**What it may ask OKX Wallet for:** the account's address, to switch to X Layer, and plain ERC-20 `transfer` calls. **Never** an approval, a permit, a message signature, a batch or a recovery phrase. The code has no function for any of them, and a test fails if one appears.
+
+| Step | Rule |
+|---|---|
+| Find the wallet | EIP-6963 announcement with `rdns` `com.okex.wallet`, or `window.okxwallet`. No other wallet is offered: the address covers those |
+| Which account | **On a computer**, the address comes from this browser's own account record. **On a phone**, OKX Wallet's browser has no account record, so the link carries it: `/bring#to=<address>&until=<unix seconds>`, in the fragment, which browsers never send to a server |
+| Check the link | 20 bytes with a valid checksum; not zero, a listed token, a pool or the factory (R12); not past its 15 minutes. Then the person types the four-digit code their own Pouch shows. It is made from the address and the expiry, so a different destination has a different code |
+| Contract live | Nothing is offered until the factory is live (§10.2) |
+| Network | `wallet_switchEthereumChain` to 196, or add it with Pouch's own RPC details. Checked again before every move |
+| What it lists | Only the reviewed list, by address (R9), plain and wrapped. Read by Pouch from X Layer, never from the wallet |
+| Fee | The fee for every move is worked out first and compared with the wallet's OKB. Too little: say how much is needed, move nothing |
+| Each move | Simulated from Pouch's own node first. Then one `transfer(person's Pouch address, amount)`, no value attached. Amounts are the whole balance in raw units (R1) |
+| Landed | Only a successful receipt, read by Pouch, whose `Transfer` event matches the token, the sender, the recipient and the amount (as R22). A hash from the wallet proves nothing |
+| The wallet changes account or network | Stop, and read everything again |
+| Afterwards | `wallet_revokePermissions` where supported; otherwise say where to remove Pouch in OKX Wallet. Nothing about the wallet is stored, and nothing is sent to Pouch's server |
+
+**Kept apart from the keys.** `/bring` never imports the vault, the signing code or the session. A flaw in how it talks to a wallet can't reach the Pouch account's key. The build stops if the scripts of `/bring` or the public page hold any key code, and it first proves that the same check finds key code in Send.
+
+**On a phone** the link is `https://web3.okx.com/download?deeplink=<okx://wallet/dapp/url?dappUrl=…>`, which opens OKX Wallet, or its download page. ⚠ That the fragment survives on both iPhone and Android is checked on real devices (T13).
+
+**What the code does and doesn't stop.** Someone could send a link that names their own account. The page shows the whole destination, says to close it if someone sent it, and won't go on without the code. A thief who also talks the person into typing a code they supply still wins, as with any transfer; the full address in OKX Wallet's own confirmation is the last check.
 
 ---
 
@@ -1066,7 +1091,7 @@ All services are TypeScript running in **one Cloudflare Worker** (routes for the
 
 - **Inputs, in one batch:** the Chainlink feed, the sequencer feed, the wrapper's rate, pause state, the pool's `slot0` and `observe`, the issuer's price and halt flag, the session calendar.
 - **Depth:** `maxSafeSizeUsd` is computed by the five-minute cron (§12.11) and stored (`pool_depth`). A depth older than 15 minutes counts as missing.
-- **Output:** the per-stock record in §7.6. The one-minute cron writes a `price_point` row when a feed's round changes, so chart history builds up.
+- **Output:** the per-stock record in §7.6.
 - **Liquidity tier:** Tier 1 if there is a Chainlink feed and `maxSafeSizeUsd ≥ $1,000`; Tier 2 if convertible below that or with the issuer's price only; Tier 3 otherwise.
 - **Failure mode:** if the reads fail or time out, the stock is PAUSED for conversions. Stale data is never served as LIVE.
 
@@ -1156,16 +1181,20 @@ Address screening sends only the wallet address to the provider (R25).
 
 See §15.
 
-### 12.9 Market data service
+### 12.9 Market data
 
-| Data | Source | Storage / where computed |
+**Decision (31 December 2026): charts are read from X Layer by the wallet.** It replaces stored Chainlink rounds, GeckoTerminal's candles and a history endpoint. Measured on the public node: 97 moments of eight prices, eight rates and nineteen balances in about 4 seconds, with no refusals, for a day or a month.
+
+| Data | Source | Where computed |
 |---|---|---|
-| Reference prices | Chainlink rounds: the one-minute cron records each new round (§12.1). History before launch: a one-off script walks `getRoundData` back and imports the result into D1 | `price_point` (token, round ID, price, `updatedAt`). Feeds move on 0.05%, so the cron keeps one point a minute at most |
-| Trading candles | GeckoTerminal's free candles for each pool, fetched on request and cached (5 min) | Not stored; checked against the pool's live price before display |
-| Balance timeline | `Transfer` logs for the address, recorded by the indexer from the account's first use | **Computed on the user's device**, cached in the browser (IndexedDB) |
-| Portfolio value | Σ raw balance × reference price at t + cash | Computed on the user's device |
-| Today's change | Last reference price vs the previous session close (calendar) | API, from `price_point` |
-| FX | `GET https://open.er-api.com/v6/latest/USD`, once a day | Cache, plus one daily row in `fx_rate` for chart history |
+| Prices, shares per token and balances at a past moment | One `aggregate3` call at that block: each pool's `slot0`, each wrapper's `convertToAssets`, the account's `balanceOf` for every listed token, and the block's own time | On the device (`apps/web/src/lib/history.ts`), kept in memory only |
+| Home's line, dollars and percent moved | The rules in product §5.8 | On the device, `bigint` throughout; numbers are used only to place pixels |
+| FX | `GET https://open.er-api.com/v6/latest/USD`, once a day | API: cache, plus one daily row in `fx_rate` |
+
+- **Moments.** 97 a range, on fixed block multiples, so switching ranges or refreshing asks only for blocks not yet read. The first 25 draw the line; the rest fill it in. At most 16 requests at once, and a refused one waits and tries again.
+- **Blocks are seconds** on X Layer (§4.2), so a moment is a block number. The time shown comes from the block itself.
+- **Pool prices, not the feed:** they move at weekends, exist for all eight stocks, and match every other figure on the screen. They are for looking at; conversions keep to §7.
+- **Where a stock's history starts:** `poolBlock` in the reviewed list.
 
 ### 12.10 Notifications
 
@@ -1222,15 +1251,12 @@ Base URL `https://api.usepouch.xyz/v1`. JSON, UTF-8. Amounts are decimal strings
 | GET | `/holdings/{address}` | Public (onchain data) | Supported balances (raw + shares + value), Spendable now |
 | GET | `/receive-preference/{address}` | Public | Signed preference or cash default |
 | GET | `/names/{name}` | Public | Address + signature |
-| GET | `/stocks/{token}/history` | Public | `series=reference\|trading`, `range=1D\|1W\|1M\|1Y\|ALL` |
-| GET | `/stocks/{token}/change` | Public | Today's change and the close it compares with |
-| GET | `/stocks/sparklines?tokens=…` | Public | 1-day reference points for many stocks in one response |
 | GET | `/fx?currency=NGN` | Public | Rate, source, time |
 | POST | `/quotes` | Session or API key | Plan a payment (§12.2) |
 | POST | `/requests` | Session or API key | Store a recipient-signed request |
 | GET | `/requests/{id}` | Public | Signed request + status |
 
-Portfolio history is **not a server endpoint** (L9): the wallet, and the SDK's `getPortfolioHistory`, build it on the client (§12.9).
+Price and portfolio history are **not server endpoints** (L9): the wallet reads them from X Layer (§12.9).
 
 - **API keys** (built): `Authorization: Bearer pouch_live_…`, one for each business. A key makes and reads checkouts and does nothing else; a new one ends the old one. Shown once. Kept as a SHA-256: it is 256 random bits, so the hash can't be guessed back and a server secret would add nothing.
 - **Idempotency:** `POST` endpoints accept `Idempotency-Key`; repeats within 24 h return the first response. Relayed payments need none: the account accepts each once. Checkouts need none either: the same terms and salt are the same checkout.
@@ -1253,7 +1279,7 @@ Portfolio history is **not a server endpoint** (L9): the wallet, and the SDK's `
 **Planned**, once the server prices payments (§12.2):
 
 
-- Methods: `getStocks`, `getHoldings`, `getSpendable`, `getMarketState`, `getReceivePreference`, `getPriceHistory`, `getPortfolioHistory`, `resolveName`, `quote`, `pay`, `send`, `swap`, `createRequest`, `getRequest`, `getPayment`, plus `verifyRequest` and `describeInstruction` (the same code the wallet uses, so integrators can render honest previews).
+- Methods: `getStocks`, `getHoldings`, `getSpendable`, `getMarketState`, `getReceivePreference`, `resolveName`, `quote`, `pay`, `send`, `swap`, `createRequest`, `getRequest`, `getPayment`, plus `verifyRequest` and `describeInstruction` (the same code the wallet uses, so integrators can render honest previews).
 - `pay(quote, { account })` asks the user's Pouch account to sign, and delivers through the relayer or any other sender.
 - The SDK never holds keys and never signs by itself. It depends only on viem and X Layer's post-quantum library.
 - React components: `<StockAmount raw token />` (multiplier-aware), `<MarketChip token />`.
@@ -1286,10 +1312,10 @@ Anyone can deliver a signed instruction by calling the account or the factory di
 
 | Store | Holds | Notes |
 |---|---|---|
-| **Cloudflare D1** (SQLite) | Accounts, settings, requests, payments, incoming transfers, names, preferences, apps, webhooks, notifications, sign-in nonces (5 min), idempotency keys (24 h), `price_point`, `pool_depth`, `fx_rate`, `cursor` | System of record for offchain data; onchain data is always re-derivable. Free limits: 5 GB, 100k row writes/day |
-| Workers Cache API | Prices (10 s), stock list (5 min), FX (1 day), trading candles (5 min) | Per data centre; never the only copy of anything |
+| **Cloudflare D1** (SQLite) | Accounts, settings, requests, payments, incoming transfers, names, preferences, apps, webhooks, notifications, sign-in nonces (5 min), idempotency keys (24 h), `pool_depth`, `fx_rate`, `cursor` | System of record for offchain data; onchain data is always re-derivable. Free limits: 5 GB, 100k row writes/day |
+| Workers Cache API | Prices (10 s), stock list (5 min), FX (1 day) | Per data centre; never the only copy of anything |
 | Browser `localStorage` | The account record: address, key hashes, and either the passkey's ID or the sealed key | Never a key in the clear (§10.2) |
-| Browser IndexedDB | The user's balance timeline and chart cache | Rebuilt from the API at any time |
+| Browser memory | Chart history and the activity feed | Never written to disk; read again from X Layer |
 
 ### 14.2 Schema rules
 
@@ -1365,6 +1391,8 @@ Unknown tokens are never fetched or notified (product §10.5).
 | Wrong or stale reference price | Two sources and the pool must agree; freshness, sequencer and continuity checks |
 | Look-alike tokens, address poisoning | Address-only list; hidden unknown tokens; look-alike address warnings (product §10.5) |
 | Phishing | Passkeys work only on Pouch's domain; the key signs only known messages (§10.9) |
+| A false `/bring` link that names a thief's account | The full destination is shown; the code from the person's own Pouch; 15-minute links; OKX Wallet shows the recipient again (§10.12) |
+| A hostile or faulty connected wallet | It is asked for transfers only; every fact comes from Pouch's own node; the page never holds a Pouch key (§10.12) |
 | Stolen device | The key is sealed; every payment needs the passkey or password |
 | Stolen recovery code | 3-day delay, notification, cancel and replace both keys |
 | Lost device and lost code | Not recoverable by anyone; said plainly at onboarding |
@@ -1387,7 +1415,11 @@ Unknown tokens are never fetched or notified (product §10.5).
 
 > **Decision: build-time hashes.** A Next.js static export puts inline scripts in every page, which `script-src 'self'` blocks. `apps/web/scripts/postbuild.mjs` hashes each page's inline scripts into that page's CSP in `_headers`; `/*` carries the CSP of the home and 404 pages and every other page's rule detaches it (`! Content-Security-Policy`), because two CSP values on one response would both be enforced. The home page can't have its own rule: Workers applies rules sorted by path, so `/` would run before `/*`. Cloudflare allows 100 rules and 2,000 characters a line: the step fails the build past either, and fails it if a page has a style attribute, an inline event handler or a `javascript:` URL. Paths with an id (`/pay/:id`, `/stocks/:token`) are rewritten to one static page each, which keeps the rule count down.
 >
-> **Trusted Types.** Turbopack's runtime loads route chunks by setting `script.src` to a plain string. The `default` policy (`apps/web/src/lib/trustedTypes.ts`) accepts only same-origin `/_next/static/…js` URLs without a query, and defines no HTML or script-text rules, so `innerHTML`, script text and every other script URL stay blocked. The `pouch-sw` policy allows `/sw.js` alone. No other policy may be created.
+> **Trusted Types.** Turbopack's runtime loads route chunks by setting `script.src` to a plain string. The `default` policy (`trustChunks` in `apps/web/scripts/shell.mjs`) accepts only same-origin `/_next/static/…js` URLs without a query, and defines no HTML or script-text rules, so `innerHTML`, script text and every other script URL stay blocked. The `pouch-sw` policy allows `/sw.js` alone. No other policy may be created.
+>
+> **The recovery key** is made, checked and used in a worker (`apps/web/src/lib/recovery.worker.ts`): SLH-DSA takes long enough to freeze a phone's screen. `worker-src 'self'` allows only Pouch's own file. Where a worker can't start, the page does the same work itself.
+>
+> The build writes the `default` policy at the top of the runtime's own files, for pages and workers, and renames them. A page's scripts arrive in any order, so a policy made in any other script can come after the first load, which the browser then blocks: the page stays blank. The build fails if Turbopack puts its runtime anywhere else.
 
 ### 16.3 Secrets and keys
 
@@ -1564,6 +1596,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 | T9 | Which sanctions-screening provider covers X Layer addresses at no or low cost? | Vendor comparison | §12.5 |
 | T10 | **Answered 30 December 2026.** Is there a USDC/USDG pool deep enough for the middle step? | Yes: `0xbb9a35f790ea6ea9763b99e885f33bcf95860d40`, fee 0.01%, with about $870K USDG and $2.1M USDC. USDC/USDT0 is `0xeeeb3c1f61dc3070c675c2670a3f2188a060012d`, fee 0.01%, about $1.4M | n/a |
 | T11 | Free-tier fit: does every route stay under 10 ms CPU, and do the free plans allow commercial use? | Measure in staging; read terms | §18.2 |
+| T13 | Does the `/bring` link, with its fragment, open correctly in OKX Wallet on iPhone and Android? | A real device of each | §10.12 on phones |
 | T12 | Can money sent to a Pouch address on another network be recovered? | Assume no. The factory's address could exist elsewhere, but the verifiers don't | Support process |
 
 ---
@@ -1659,16 +1692,12 @@ Plain: ERC-20 plus `multiplier()`, `getCurrentMultiplier()`, `newMultiplier()`, 
 | Endpoint | Notes |
 |---|---|
 | `GET /assets`, `GET /assets/{symbol}` | Name, symbol, ISIN, addresses per network, and `trading`: `tradingHoursMode` (`TwentyFourFive`), `currentPeriod`, `nextChangeAt`, `isTradingHalted` |
-| `GET /assets/{symbol}/price-data` | `{ "quote": … }`: dollars per share, a JSON number. Read it from the text (R1) |
+| `GET /assets/{symbol}/price-data` | `{ "quote": … }`: dollars per share, a JSON number. Read it from the text (R1). `null` while the market is shut (seen on the 1 January holiday), which means no price, never zero |
 | `GET /assets/{symbol}/multiplier?network=XLayer` | Current and next multiplier, and its activation time |
 | `GET /assets/{symbol}/multiplier/history?network=XLayer` | Past changes with reasons |
 | `GET https://api.xstocks.fi/api/v1/token` | The full token list, with `wrapperAddressV2` |
 
 There is no wallet or balance endpoint: holdings come from the chain.
-
-### C.2 GeckoTerminal
-
-`GET https://api.geckoterminal.com/api/v2/networks/x-layer/pools/{pool}/ohlcv/hour`: candles for one pool. Free plan, rate limited.
 
 ### C.3 Exchange rates
 

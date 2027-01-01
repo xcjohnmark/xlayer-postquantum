@@ -1,9 +1,8 @@
-import { CASH, STOCKS } from "@app/shared";
+import { CASH, STOCKS, WAD } from "@app/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { HelpScreen } from "../src/components/HelpScreen";
-import { HoldingRow } from "../src/components/HoldingsScreen";
-import type { Asset } from "../src/lib/chain";
+import { StockRow } from "../src/components/HoldingsScreen";
 import { forgetPerson, savedPeople, savePerson } from "../src/lib/saved";
 
 const kept = new Map<string, string>();
@@ -42,22 +41,19 @@ it("never offers a saved address that would swallow the money, or a damaged list
   expect(savedPeople()).toEqual([]);
 });
 
-it("lists each form of a stock, and says so when a price is missing", () => {
-  const s = STOCKS[0] as (typeof STOCKS)[number];
-  const wrapped: Asset = {
-    token: s.token,
-    kind: "stock",
-    ticker: s.ticker,
-    note: "wrapped",
-    stock: s.token,
-    raw: 10n ** 18n,
-    multiplierWad: 2n * 10n ** 18n,
-    valueUsdcRaw: null,
-  };
-  const html = renderToStaticMarkup(<HoldingRow asset={wrapped} />);
-  expect(html).toContain("2 shares, wrapped");
-  expect(html).toContain("Price unavailable");
-  expect(html).toContain(`/stocks/${s.token}`);
+it("a stock's row says what it costs, how that moved and what is held, and says so when a price is missing", () => {
+  const stock = STOCKS[0] as (typeof STOCKS)[number];
+  const row = (p: Omit<Parameters<typeof StockRow>[0], "stock">) =>
+    renderToStaticMarkup(<StockRow stock={stock} {...p} />);
+  const up = row({ shares: 2n * WAD, move: { e8: 340_12_000_000n, growthWad: (WAD * 1_012n) / 1_000n } });
+  expect(up).toContain(`href="/stocks/${stock.token}"`);
+  expect(up.replace(/<[^>]+>/g, "")).toContain(", 2 shares");
+  expect(up).toContain("$340.12");
+  expect(up).toContain("1.20%");
+  expect(up).toContain(">Up <");
+  expect(row({ move: { e8: 1n, growthWad: WAD - WAD / 100n } })).toContain(">Down <");
+  expect(row({ move: null })).toContain("Price unavailable");
+  expect(row({ move: { e8: 340_00_000_000n, growthWad: null } })).not.toContain("%");
 });
 
 it("help states the limit the code enforces", () => {

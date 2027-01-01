@@ -6,15 +6,13 @@ import {
   checkAddress,
   FACTORY_ADDRESS,
   IMPLEMENTATION_ADDRESS,
-  keyHash,
   PouchApiError,
-  recoveryFromSeed,
 } from "@app/shared";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import type { Hex } from "viem";
-import { iconPasskey } from "../icons/generated";
 import { type KeyState, readKeys } from "../lib/chain";
+import { recoveryHashOf } from "../lib/recoveryKey";
 import { finishRecovery, startRecovery } from "../lib/relay";
 import {
   finishRecovering,
@@ -26,11 +24,14 @@ import {
   saveAccount,
   VaultError,
 } from "../lib/vault";
-import { when } from "./ActivityScreen";
+import { when } from "./ActivityList";
 import { Button } from "./Button";
+import { ErrorNote } from "./ErrorNote";
 import { Field } from "./Field";
 import { Address } from "./Recipient";
-import { ErrorNote, MIN_PASSWORD } from "./WelcomeScreen";
+import { SetupStep } from "./SetupStep";
+import { Wait } from "./Status";
+import { MIN_PASSWORD } from "./WelcomeScreen";
 
 class Problem extends Error {}
 
@@ -43,13 +44,13 @@ interface Found {
 }
 
 /** Checks a saved code against the account before asking the person to do anything else. */
-export function matchKit(
+export async function matchKit(
   kit: { seed: Uint8Array | null; address: Addr | null; signerHash: Hex | null },
   keys: Pick<KeyState, "recoveryHash"> | null,
-): Found {
+): Promise<Found> {
   if (!kit.seed) throw new Problem("That recovery code isn't complete. It has 24 groups of four letters and numbers.");
   if (!kit.address) throw new Problem("Add your account address too.");
-  const recoveryHash = keyHash(recoveryFromSeed(kit.seed).publicKey);
+  const recoveryHash = await recoveryHashOf(kit.seed);
   const wrong = "That code doesn't belong to this account. Check both.";
   if (keys) {
     if (keys.recoveryHash !== recoveryHash) throw new Problem(wrong);
@@ -101,7 +102,7 @@ export function RecoverScreen() {
   };
 
   const check = (account: StoredAccount) =>
-    run("Checking X Layer…", async () => {
+    run("Checking X Layer", async () => {
       setKeys(await readKeys(account.address));
       setNext(account);
     });
@@ -116,18 +117,18 @@ export function RecoverScreen() {
   const kit = parseRecoveryKit(saved);
   const typed = checkAddress(address);
   const find = () =>
-    run("Checking your code…", async () => {
+    run("Checking your code", async () => {
       const at = kit.address ?? (typed.ok ? typed.address : null);
       const current = loadAccount();
       if (current && at && current.address !== at) {
         throw new Problem("This browser already holds a different account. Recover this one in another browser.");
       }
-      setFound(matchKit({ ...kit, address: at }, at ? await readKeys(at) : null));
+      setFound(await matchKit({ ...kit, address: at }, at ? await readKeys(at) : null));
       setSaved("");
     });
 
   const begin = () =>
-    run("Signing with your recovery code. This takes about 15 seconds…", async () => {
+    run("Signing with your recovery code. This takes about 15 seconds", async () => {
       if (!found) return;
       // After a failed attempt, reuse the key already made: the first attempt may still arrive.
       const key =
@@ -147,7 +148,7 @@ export function RecoverScreen() {
     });
 
   const complete = () =>
-    run("Finishing…", async () => {
+    run("Finishing", async () => {
       if (!next) return;
       let now = await readKeys(next.address);
       if (progress(next, now) !== "done") now = await finishRecovery(next.address);
@@ -159,36 +160,52 @@ export function RecoverScreen() {
   const note = (
     <>
       {error ? <ErrorNote text={error} /> : null}
-      <p className="muted" role="status">
-        {busy}
-      </p>
+      {busy ? <Wait text={busy} /> : null}
     </>
   );
 
   if (next === undefined) {
     return (
-      <div className="flow stack-panels">
-        <h1 className="title">Recover your account</h1>
+      <SetupStep
+        title="Recover your account"
+        foot={
+          error ? (
+            <Button size="lg" block onClick={() => window.location.reload()}>
+              Try again
+            </Button>
+          ) : null
+        }
+      >
         {note}
-        {error ? (
-          <Button block onClick={() => window.location.reload()}>
-            Try again
-          </Button>
-        ) : null}
-      </div>
+      </SetupStep>
     );
   }
 
   const state = next && !found ? progress(next, keys) : "none";
   if (next && state !== "none") {
     return (
-      <div className="flow stack-panels">
-        <h1 className="title">{state === "waiting" ? "Your recovery has started" : "Your new key is ready"}</h1>
-        <p className="muted">
-          {state === "waiting"
+      <SetupStep
+        title={state === "waiting" ? "Your recovery has started" : "Your new key is ready"}
+        detail={
+          state === "waiting"
             ? `You can finish on ${when(keys?.recoveryReadyAt ?? 0n)}. The wait gives the owner time to stop a recovery they didn't ask for.`
-            : "The 3-day wait is over. Finish now to open your account with your new key."}
-        </p>
+            : "The 3-day wait is over. Finish now to open your account with your new key."
+        }
+        foot={
+          <>
+            {note}
+            {state === "waiting" ? (
+              <Button size="lg" block busy={!!busy} onClick={() => check(next)}>
+                Check again
+              </Button>
+            ) : (
+              <Button variant="primary" size="lg" block busy={!!busy} onClick={complete}>
+                Finish recovery
+              </Button>
+            )}
+          </>
+        }
+      >
         <section className="card card-pad stack-panels">
           <Address address={next.address} />
           <p className="muted">
@@ -197,17 +214,7 @@ export function RecoverScreen() {
               : "Your new key is in this browser only. Come back here to finish, and don't clear its data."}
           </p>
         </section>
-        {note}
-        {state === "waiting" ? (
-          <Button block busy={!!busy} onClick={() => check(next)}>
-            Check again
-          </Button>
-        ) : (
-          <Button variant="primary" size="lg" block busy={!!busy} onClick={complete}>
-            Finish recovery
-          </Button>
-        )}
-      </div>
+      </SetupStep>
     );
   }
 
@@ -215,12 +222,31 @@ export function RecoverScreen() {
     const made = next?.address === found.address;
     const weak = password.length < MIN_PASSWORD;
     return (
-      <div className="flow stack-panels">
-        <h1 className="title">Choose your new key</h1>
-        <p className="muted">
-          Your code is right. This new quantum-safe key replaces the lost one after 3 days. Until then your money stays
-          where it is.
-        </p>
+      <SetupStep
+        {...(made ? {} : { back: () => setFound(undefined) })}
+        title="Choose your new key"
+        detail="Your code is right. This new quantum-safe key replaces the lost one after 3 days. Until then your money stays where it is."
+        foot={
+          <>
+            {note}
+            <Button
+              variant="primary"
+              size="lg"
+              block
+              disabled={usePassword && !made && weak}
+              busy={!!busy}
+              onClick={begin}
+            >
+              {made ? "Try again" : usePassword ? "Start recovery" : "Start with a new passkey"}
+            </Button>
+            {made ? null : (
+              <Button variant="ghost" block disabled={!!busy} onClick={() => setUsePassword(!usePassword)}>
+                {usePassword ? "Use a passkey instead" : "Use a password instead"}
+              </Button>
+            )}
+          </>
+        }
+      >
         <section className="card card-pad">
           <Address address={found.address} />
         </section>
@@ -234,33 +260,31 @@ export function RecoverScreen() {
             hint={`At least ${MIN_PASSWORD} characters. It locks your key in this browser only.`}
           />
         ) : null}
-        {note}
-        <Button
-          variant="primary"
-          size="lg"
-          block
-          {...(usePassword || made ? {} : { icon: iconPasskey })}
-          disabled={usePassword && !made && weak}
-          busy={!!busy}
-          onClick={begin}
-        >
-          {made ? "Try again" : usePassword ? "Start recovery" : "Start recovery with a new passkey"}
-        </Button>
-        {made ? null : (
-          <Button block disabled={!!busy} onClick={() => setUsePassword(!usePassword)}>
-            {usePassword ? "Use a passkey instead" : "Use a password instead"}
-          </Button>
-        )}
-      </div>
+      </SetupStep>
     );
   }
 
   return (
-    <div className="flow stack-panels">
-      <h1 className="title">Recover your account</h1>
-      <p className="muted">
-        Lost your passkey or password? Your recovery code gives your account a new key after a 3-day wait.
-      </p>
+    <SetupStep
+      back={() => router.push(loadAccount() ? "/settings/security" : "/welcome")}
+      title="Recover your account"
+      detail="Your recovery code gives your account a new key after a 3-day wait."
+      foot={
+        <>
+          {note}
+          <Button
+            variant="primary"
+            size="lg"
+            block
+            disabled={!kit.seed || !(kit.address || typed.ok)}
+            busy={!!busy}
+            onClick={find}
+          >
+            Continue
+          </Button>
+        </>
+      }
+    >
       {next ? (
         <div className="banner banner-warning" role="status">
           <span>The recovery you started here isn't under way. It was stopped, or it never reached X Layer.</span>
@@ -308,21 +332,7 @@ export function RecoverScreen() {
           error={address && !typed.ok ? "That isn't an X Layer address." : undefined}
         />
       )}
-      <p className="muted">Pouch will never ask you for this code in a message or a call.</p>
-      {note}
-      <Button
-        variant="primary"
-        size="lg"
-        block
-        disabled={!kit.seed || !(kit.address || typed.ok)}
-        busy={!!busy}
-        onClick={find}
-      >
-        Continue
-      </Button>
-      <Button variant="ghost" block onClick={() => router.push(loadAccount() ? "/settings/security" : "/welcome")}>
-        Back
-      </Button>
-    </div>
+      <p className="muted small">Pouch will never ask you for this code in a message or a call.</p>
+    </SetupStep>
   );
 }

@@ -26,9 +26,9 @@ import { RequestSummary } from "../src/app/pay-link/PayLink";
 import { qrLayout } from "../src/components/QrCode";
 import { standing } from "../src/components/RequestsScreen";
 import { destination } from "../src/components/ScanScreen";
-import { fromHash } from "../src/components/SendScreen";
 import * as chain from "../src/lib/chain";
 import type { Order } from "../src/lib/order";
+import { fromHash } from "../src/lib/paying";
 import { forRequest, readRequest, stillOpen } from "../src/lib/requests";
 
 const key = signerFromSeed(new Uint8Array(32).fill(7));
@@ -123,7 +123,8 @@ describe("paying a request", () => {
 
   it("shows the amount, the note as plain text, and who is paid", () => {
     const html = renderToStaticMarkup(<RequestSummary stored={stored} />);
-    expect(html).toContain("Pay $5.00");
+    expect(html).toMatch(/<h1[^>]*>\$5\.00<\/h1>/);
+    expect(html).toContain("asks for");
     expect(html).toContain("Tea &lt;b&gt;");
     expect(html.replace(/<[^>]+>/g, "")).toContain(getAddress(recipient));
   });

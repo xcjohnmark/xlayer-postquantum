@@ -3,7 +3,7 @@ export type Appearance = "device" | "light" | "dark";
 
 const KEY = "pouch-appearance";
 const META_ID = "pouch-theme-color";
-const THEME_COLOR = { light: "#F3F6F9", dark: "#0A1015" } as const;
+const THEME_COLOR = { light: "#F4F4F4", dark: "#000000" } as const;
 
 export function currentAppearance(): Appearance {
   const t = document.documentElement.dataset.theme;

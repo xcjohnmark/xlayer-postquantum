@@ -36,9 +36,10 @@ which is a small fraction of a cent. Businesses take payments the same way, in p
 ## What was made during the event
 
 New: the account contract and its factory, the post-quantum keys, signing and recovery, the relayer, xStocks support,
-paying, selling, swapping and buying, requests and pay links, activity read from the chain, and the checks before signing.
-**Reused** from an earlier project by the same author that never launched: the brand, the interface components and some
-unit maths.
+paying, selling, swapping and buying, requests and pay links, activity and charts read from the chain, bringing stocks in
+from OKX Wallet, the checks before signing, and the whole current design.
+**Reused** from an earlier project by the same author that never launched: the name, the logo, the first version of the
+interface components and some unit maths.
 
 ## Links
 

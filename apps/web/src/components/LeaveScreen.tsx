@@ -9,7 +9,7 @@ import { remembered } from "../lib/pending";
 import { useAccount } from "../lib/queries";
 import type { StoredAccount } from "../lib/vault";
 import { Button } from "./Button";
-import { ScreenCap } from "./ScreenCap";
+import { Page } from "./Page";
 import { Sheet } from "./Sheet";
 
 /** How this person gets back in, in words. */
@@ -70,44 +70,37 @@ export function DeleteScreen() {
   const [sure, setSure] = useState(false);
   const waiting = account ? remembered(account.address).filter((p) => !p.refused).length : 0;
   return (
-    <>
-      <ScreenCap path="/settings/delete" />
-      <div className="content">
-        <div className="content-in">
-          <div className="flow stack-panels">
-            <p>
-              This removes everything Pouch keeps in this browser: your account's key, your country, your settings and
-              the payments and requests it is following. Payments already made stay on X Layer, where they're public.
-            </p>
-            {account ? (
-              <div className="banner banner-danger" role="alert">
-                <span>{wayBack(account.method)}</span>
-              </div>
-            ) : null}
-            {waiting ? (
-              <div className="banner banner-warning" role="alert">
-                <span>A payment is still being confirmed. Wait for its result first, so you don't pay twice.</span>
-              </div>
-            ) : null}
-            <label className="check-line">
-              <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
-              <span>I can get back into my account, or I have no money in it</span>
-            </label>
-            <Button
-              variant="danger"
-              size="lg"
-              block
-              disabled={!sure || waiting > 0}
-              onClick={() => {
-                forgetEverything();
-                void leave();
-              }}
-            >
-              Delete my data
-            </Button>
-          </div>
+    <Page path="/settings/delete">
+      <p>
+        This removes everything Pouch keeps in this browser: your account's key, your country, your settings and the
+        payments and requests it is following. Payments already made stay on X Layer, where they're public.
+      </p>
+      {account ? (
+        <div className="banner banner-danger" role="alert">
+          <span>{wayBack(account.method)}</span>
         </div>
-      </div>
-    </>
+      ) : null}
+      {waiting ? (
+        <div className="banner banner-warning" role="alert">
+          <span>A payment is still being confirmed. Wait for its result first, so you don't pay twice.</span>
+        </div>
+      ) : null}
+      <label className="check-line">
+        <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
+        <span>I can get back into my account, or I have no money in it</span>
+      </label>
+      <Button
+        variant="danger"
+        size="lg"
+        block
+        disabled={!sure || waiting > 0}
+        onClick={() => {
+          forgetEverything();
+          void leave();
+        }}
+      >
+        Delete my data
+      </Button>
+    </Page>
   );
 }

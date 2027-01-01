@@ -3,11 +3,11 @@
 import type { MarketNow } from "../lib/market";
 import { useMarket } from "../lib/useMarket";
 
-/** "US market open" / "Closed · prices from Fri 4:00 PM ET": the disc shows the sky, the words carry the meaning. */
+/** "US market open": a full, half or empty disc, and the words that carry the meaning (brand.md §9). */
 export function MarketChip({ market }: { market?: MarketNow }) {
   const live = useMarket();
   const m = market ?? live;
-  if (!m) return <span className="market skeleton skeleton-text" aria-hidden="true" />;
+  if (!m) return <span className="market" aria-hidden="true" />;
   return (
     <span className="market" data-state={m.state}>
       <i />

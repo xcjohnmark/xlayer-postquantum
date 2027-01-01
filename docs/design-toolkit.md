@@ -65,7 +65,7 @@ What works, per the research: **simple geometric marks written as SVG code**, ma
 
 1. Write 3–4 concept *ideas* in words first (what the mark means), tied to §2 references.
 2. Draw 8–12 marks as hand-written SVG on a construction grid (geometry, not freehand curves). Our brief already favors this: a heavy, one-color, few-piece monogram.
-3. Show them on a comparison page: at 16px, 32px, 64px and 256px, on the grainy sky gradients, white on dark and dark on light.
+3. Show them on a comparison page: at 16px, 32px, 64px and 256px, white on black, black on white and black on lime.
 4. Pick 2–3 → build a **tuning playground** (sliders for stroke weight, gap width, corner radius, proportions) so you choose by eye and Claude reads back the exact values.
 5. Final pass: optimize with SVGO, check pixel-snapping at favicon size, export the full set (§4.8).
 6. Honest limit: if a direction needs organic curves or a custom-drawn wordmark, a human vector pass in Figma or Illustrator may still be the fastest finish.
@@ -123,7 +123,7 @@ The five domain skills were added 11 Dec 2026 so that `better-interface` covers 
 | Dropdown duration | 150–250ms | 250ms |
 | Modal duration | 200–500ms | 350–450ms |
 
-Both skills follow the project's own convention when one exists. So once we pick Pouch's motion tokens (brand.md §6 Foundations), those tokens settle every conflict. Until then: `better-motion` for exact values, and Emil for deciding *whether* something animates and for choreography.
+Both skills follow the project's own convention when one exists. Pouch's motion tokens are set (brand.md §6.5: beats of 120 ms, press to 96%), and they settle every conflict. Where they say nothing: `better-motion` for exact values, and Emil for deciding *whether* something animates and for choreography.
 
 **Not copied:** Jakub's `afk` and `upskill` (they run unattended work and read past sessions), his `scripts/lint.mjs` (a linter for his own repo; no skill calls it), and the `agents/openai.yaml` files (Codex metadata).
 
@@ -217,6 +217,8 @@ Licenses were checked on 10 Dec 2026 where marked; the rest is noted as unverifi
 | Font | Role | License | Note |
 |---|---|---|---|
 | Inter (v4, Display) | UI | OFL | Has `tnum`. **But it's the #1 "AI default"**: use only if chosen deliberately |
+| **Instrument Sans** | Headlines, large amounts | OFL | **Pouch's display face** (brand.md §5). No ₦ ₵ ₫ ₹ ₱ ₺, so Inter stands behind it |
+| **Inter** | Everything else | OFL | **Pouch's text face.** Has every sign Instrument Sans lacks |
 | Geist Sans / Mono / Serif | UI / numbers / display | OFL | Load via the `geist` npm package for full features. Also a known Claude fallback default |
 | Satoshi, General Sans, Switzer, Cabinet Grotesk | UI / display | ITF Free Font License (Fontshare) | Commercial use OK, **no public redistribution** of files; host via `next/font/local` |
 | Mona Sans / Hubot Sans | UI / display | OFL | Variable width axis, strong for wordmarks |
@@ -249,7 +251,9 @@ Licenses were checked on 10 Dec 2026 where marked; the rest is noted as unverifi
 - **GSAP**: free but not open source (Webflow license); marketing site only.
 - Lottie (MIT players), Rive (free exports show a splash).
 
-### 4.5 Gradients, grain, backgrounds (the "sky")
+### 4.5 Gradients, grain, backgrounds
+
+**Not used in Pouch** since version 2 (brand.md §4). Kept for reference.
 
 - **Paper Shaders** (`@paper-design/shaders-react`), Apache-2.0: `GrainGradient` and `MeshGradient` with grain; speed 0 renders a still image. Closest match to the logo-reference skies. Version 0.0.x, so **pin the exact version**.
 - **SVG `feTurbulence` grain over a CSS `linear-gradient(in oklch, …)`**: zero dependencies; the fallback for the app.

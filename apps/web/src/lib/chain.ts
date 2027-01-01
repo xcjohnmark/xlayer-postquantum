@@ -68,6 +68,8 @@ export interface Asset {
   ticker: string;
   /** Tells apart the plain and wrapped forms of one stock. */
   note?: "wrapped";
+  /** The plain form is held too, so a list has to tell them apart. */
+  both?: boolean;
   /** The wrapped token this stock is listed under. */
   stock?: Address;
   raw: bigint;
@@ -123,8 +125,17 @@ export async function readAssets(account: Address): Promise<Asset[]> {
     const common = { kind: "stock", ticker: s.ticker, stock: s.token, shareE8: share } as const;
     const p = plain[i] as bigint;
     const w = wrapped[i] as bigint;
+    const both = p > 0n && w > 0n;
     out.push({ ...common, token: s.xStock, raw: p, multiplierWad: WAD, valueUsdcRaw: worth(p, share) });
-    out.push({ ...common, token: s.token, note: "wrapped", raw: w, multiplierWad, valueUsdcRaw: worth(w, price) });
+    out.push({
+      ...common,
+      token: s.token,
+      note: "wrapped",
+      both,
+      raw: w,
+      multiplierWad,
+      valueUsdcRaw: worth(w, price),
+    });
   });
   return out;
 }
@@ -174,6 +185,7 @@ export function homeStocks(assets: readonly Asset[]) {
       ticker: s.ticker,
       sharesAmount: held.reduce((n, a) => n + sharesFromRaw(a.raw, a.multiplierWad), 0n),
       valueUsdcRaw: priced ? held.reduce((n, a) => n + (a.valueUsdcRaw ?? 0n), 0n) : null,
+      shareE8: held[0]?.shareE8 ?? null,
     };
   }).filter((s) => s.sharesAmount > 0n);
 }

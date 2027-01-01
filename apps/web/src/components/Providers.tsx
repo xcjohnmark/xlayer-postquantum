@@ -3,10 +3,8 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
-import { makeQueryClient } from "../lib/queries";
-import { installDefaultPolicy, serviceWorkerUrl } from "../lib/trustedTypes";
-
-installDefaultPolicy();
+import { makeQueryClient } from "../lib/queryClient";
+import { serviceWorkerUrl } from "../lib/trustedTypes";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(makeQueryClient);

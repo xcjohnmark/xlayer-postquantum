@@ -1,8 +1,7 @@
-/** The page's sections, linked from the header and the footer. */
+/** The parts of the page people look for. */
 export const SECTIONS = [
   { href: "#how", label: "How it works" },
-  { href: "#try", label: "Try it" },
-  { href: "#quantum", label: "Quantum-safe" },
-  { href: "#business", label: "Get paid" },
-  { href: "#faq", label: "FAQ" },
+  { href: "#price", label: "Pricing" },
+  { href: "#business", label: "For business" },
+  { href: "#help", label: "Help" },
 ] as const;

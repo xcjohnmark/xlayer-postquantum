@@ -6,7 +6,6 @@ import {
   type AmountInput,
   amountValue,
   CASH,
-  canReceive,
   checkAddress,
   findLookalike,
   formatShares,
@@ -14,122 +13,115 @@ import {
   formatUsd,
   type PaymentRequest,
   pouchFee,
-  rawFromShares,
-  stockByToken,
+  WAD,
 } from "@app/shared";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { Hex } from "viem";
-import { iconPay, iconSell, iconSend } from "../icons/generated";
+import { iconScan } from "../icons/generated";
 import type { Asset } from "../lib/chain";
-import { reach } from "../lib/convert";
 import { displayTicker } from "../lib/display";
+import { useHidden } from "../lib/hidden";
+import {
+  cashFor,
+  fromHash,
+  type MoveScreen,
+  maxFrom,
+  maxFromAll,
+  maxSendable,
+  recipientError,
+  typedRaw,
+  usable,
+} from "../lib/paying";
 import { useAccount, useAssets, useLive } from "../lib/queries";
 import { prepareFromSeveral, preparePayment, prepareSale } from "../lib/relay";
 import { forRequest, reportPaid, stillOpen } from "../lib/requests";
-import { MAX_NAME, savedPeople, savePerson } from "../lib/saved";
+import { MAX_NAME, type Saved, savedPeople, savePerson } from "../lib/saved";
 import { useMarket } from "../lib/useMarket";
 import type { StoredAccount } from "../lib/vault";
 import { AfterHoursConsent } from "./AfterHoursConsent";
-import { AmountEntry } from "./AmountEntry";
+import { AmountEntry, Pick } from "./AmountEntry";
 import { Button } from "./Button";
+import { ErrorNote } from "./ErrorNote";
 import { Field } from "./Field";
+import { NoAccount, NotLive } from "./Gate";
+import { Icon } from "./Icon";
+import { Have, Mine } from "./Mine";
 import { ConfirmSheet, SentView, useOrder } from "./OrderFlow";
-import { NoAccount, NotLive } from "./ReceiveScreen";
-import { ScreenCap } from "./ScreenCap";
-import { ErrorNote } from "./WelcomeScreen";
+import { Page } from "./Page";
+import { Address, Avatar } from "./Recipient";
+import { Wait } from "./Status";
+import { CashDisc, StockTile } from "./StockTile";
 
-const name = (a: Asset) => (a.kind === "cash" ? a.ticker : `${displayTicker(a.ticker)}${a.note ? " (wrapped)" : ""}`);
+const name = (a: Asset) => (a.kind === "cash" ? a.ticker : `${displayTicker(a.ticker)}${a.both ? " (wrapped)" : ""}`);
 /** An amount of this asset in words people use: dollars for cash, shares for stock. */
 const shown = (a: Asset, raw: bigint, decimals = 6) =>
   a.kind === "cash" ? `${formatUsd(raw)} ${a.ticker}` : `${formatShares(raw, a.multiplierWad, decimals)} ${name(a)}`;
 
-/**
- * One form, three jobs. "/pay": the other person always gets dollars, from cash or by selling just enough stock.
- * "/send": they get the holding itself. "/sell": stock becomes your own cash.
- */
-export type MoveScreen = "/pay" | "/send" | "/sell";
 const COPY = {
-  "/pay": { from: "Pay from", empty: "There's nothing to pay with yet.", again: "Pay someone else", icon: iconPay },
-  "/send": { from: "Send from", empty: "There's nothing to send yet.", again: "Send another", icon: iconSend },
-  "/sell": { from: "Sell", empty: "You have no stock to sell yet.", again: "Sell more", icon: iconSell },
+  "/pay": { from: "Pay from", empty: "There's nothing to pay with yet.", again: "Pay someone else" },
+  "/send": { from: "Send from", empty: "There's nothing to send yet.", again: "Send another" },
+  "/sell": { from: "Sell", empty: "You have no stock to sell yet.", again: "Sell more" },
 } as const;
-
-/** Leaves out what would be listed as "0": less than a cent, or less than a millionth of a stock. */
-export const worthListing = (a: Pick<Asset, "kind" | "raw">) => a.raw >= (a.kind === "cash" ? 10_000n : 10n ** 12n);
-export const usable = (screen: MoveScreen, a: Asset): boolean =>
-  worthListing(a) && (screen !== "/sell" || a.kind === "stock");
-
-/** The dollars one stock is sold for: whichever its pool holds. */
-const cashFor = (a: Asset): Addr =>
-  a.kind === "cash" ? a.token : CASH[stockByToken(a.stock as Addr)?.poolCash ?? "usdc"];
-/** The most dollars a holding can deliver after the sale's tolerance and the fee. */
-export const maxFrom = (a: Asset): bigint => maxSendable(reach(a, cashFor(a)));
 
 /** "Pay from everything" always pays in USDC: every other holding is at most one exchange away from it. */
 const EVERYTHING = "everything";
-export const maxFromAll = (held: readonly Asset[]): bigint =>
-  maxSendable(held.reduce((n, a) => n + reach(a, CASH.usdc), 0n));
 
-/** The most that can be sent and still leave the fee. */
-export function maxSendable(raw: bigint): bigint {
-  let x = (raw * 10_000n) / 10_050n;
-  while (x > 0n && x + pouchFee(x) > raw) x -= 1n;
-  return x;
+interface Asked {
+  id: Hex;
+  request: PaymentRequest;
+  /** For a business's checkout, which is kept and settled in its own place. */
+  before?: () => Promise<void>;
+  paid?: (txHash: Hex) => void;
 }
 
-/** Raw units for what was typed. Shares round up, so the recipient is never short. */
-export function typedRaw(input: AmountInput, a: Pick<Asset, "kind" | "multiplierWad">): bigint {
-  const { value } = amountValue(input);
-  return a.kind === "cash" ? value : rawFromShares(value, a.multiplierWad);
+/** One step of a payment, handed to whatever holds it: a screen, the panel beside Home, or a request's page. */
+interface Part {
+  title?: ReactNode;
+  onBack?: () => void;
+  end?: ReactNode;
+  body: ReactNode;
 }
-
-/** Why this address can't be paid, in words, or undefined when it can (or nothing is typed yet). */
-export function recipientError(to: string, self: string): string | undefined {
-  if (!to) return undefined;
-  const r = checkAddress(to);
-  if (!r.ok) {
-    return r.reason === "BAD_CHECKSUM" ? "This address has a typo. Copy it again." : "That isn't an X Layer address.";
-  }
-  if (r.address === self) return "This is your own account.";
-  return canReceive(r.address)
-    ? undefined
-    : "This is a token or system contract, not a person. Money sent here would be lost.";
-}
+type Frame = (part: Part) => ReactNode;
 
 export function SendScreen({ path }: { path: MoveScreen }) {
   const account = useAccount();
   const live = useLive();
   const assets = useAssets(account?.address);
   const held = assets.data?.filter((a) => usable(path, a));
+  if (account && live.data && held?.length) {
+    return (
+      <SendForm
+        path={path}
+        account={account}
+        held={held}
+        frame={(p) => (
+          <Page path={path} title={p.title} onBack={p.onBack} end={p.end}>
+            {p.body}
+          </Page>
+        )}
+      />
+    );
+  }
   return (
-    <>
-      <ScreenCap path={path} />
-      <div className="content">
-        <div className="content-in">
-          <div className="flow stack-panels">
-            {account === null ? <NoAccount /> : null}
-            {account && !live.data ? <NotLive checking={live.isPending} failed={!!live.error} /> : null}
-            {account && live.data ? (
-              held?.length ? (
-                <SendForm path={path} account={account} held={held} />
-              ) : assets.isPending ? (
-                <p className="muted">Loading your balance…</p>
-              ) : assets.error ? (
-                <ErrorNote text="We can't load your balance right now. Nothing has been sent." />
-              ) : (
-                <section className="card card-pad empty">
-                  <p>{COPY[path].empty}</p>
-                  <Link className="btn btn-primary btn-lg" href="/receive">
-                    Receive money
-                  </Link>
-                </section>
-              )
-            ) : null}
-          </div>
-        </div>
-      </div>
-    </>
+    <Page path={path}>
+      {account === null ? <NoAccount /> : null}
+      {account && !live.data ? <NotLive checking={live.isPending} failed={!!live.error} /> : null}
+      {account && live.data ? <Nothing path={path} assets={assets} /> : null}
+    </Page>
+  );
+}
+
+function Nothing({ path, assets }: { path: MoveScreen; assets: { isPending: boolean; error: unknown } }) {
+  if (assets.isPending) return <Wait text="Loading your balance" />;
+  if (assets.error) return <ErrorNote text="We can't load your balance right now. Nothing has been sent." />;
+  return (
+    <section className="empty">
+      <p>{COPY[path].empty}</p>
+      <Link className="btn btn-primary btn-lg" href="/bring">
+        Add your stocks
+      </Link>
+    </section>
   );
 }
 
@@ -137,60 +129,92 @@ export function SendScreen({ path }: { path: MoveScreen }) {
 export function PayRequest({ account, ...asked }: { account: StoredAccount } & Asked) {
   const assets = useAssets(account.address);
   const held = assets.data?.filter((a) => usable("/pay", a));
-  if (held?.length) return <SendForm path="/pay" account={account} held={held} asked={asked} />;
-  if (assets.isPending) return <p className="muted">Loading your balance…</p>;
-  if (assets.error) return <ErrorNote text="We can't load your balance right now. Nothing has been sent." />;
+  if (!held?.length) return <Nothing path="/pay" assets={assets} />;
+  return <SendForm path="/pay" account={account} held={held} asked={asked} frame={(p) => p.body} />;
+}
+
+/** Pay, beside Home on the widest screens: who, how much and what is left, all at once. */
+export function PayPanel({ account, held }: { account: StoredAccount; held: readonly Asset[] }) {
   return (
-    <section className="card card-pad empty">
-      <p>{COPY["/pay"].empty}</p>
-      <Link className="btn btn-primary btn-lg" href="/add-money">
-        Add money
-      </Link>
-    </section>
+    <SendForm
+      path="/pay"
+      account={account}
+      held={held}
+      panel
+      frame={(p) => (
+        <section className="aside" aria-labelledby="h-pay">
+          <h2 className="h2" id="h-pay">
+            Pay
+          </h2>
+          {p.body}
+        </section>
+      )}
+    />
   );
 }
+
 /** Who to pay: someone saved, or an address. Warns when it only looks like someone saved (product.md §10.5.3). */
-function PersonField({ to, onTo, error }: { to: string; onTo: (to: string) => void; error: string | undefined }) {
-  const [people] = useState(savedPeople);
-  const checked = checkAddress(to);
-  const known = checked.ok ? people.find((p) => p.address === checked.address) : undefined;
+function People({
+  people,
+  text,
+  onText,
+  self,
+  onPick,
+  list,
+}: {
+  people: readonly Saved[];
+  text: string;
+  onText: (text: string) => void;
+  self: string;
+  /** Someone was chosen, by name or by a whole address. */
+  onPick?: (to: string) => void;
+  /** Shows everyone saved, to choose from. */
+  list: boolean;
+}) {
+  const checked = checkAddress(text);
+  const q = text.trim().toLowerCase();
+  const found = people.filter((p) => !q || p.name.toLowerCase().includes(q) || p.address.startsWith(q));
+  const known = checked.ok && people.some((p) => p.address === checked.address);
   const twin = checked.ok
     ? findLookalike(
         checked.address,
         people.map((p) => p.address),
       )
     : undefined;
-  const mimics = people.find((p) => p.address === twin);
+  const mimics = known ? undefined : people.find((p) => p.address === twin);
+  // A name being typed isn't a bad address yet.
+  const error = q.startsWith("0x") || !found.length ? recipientError(text.trim(), self) : undefined;
   return (
     <>
-      {people.length ? (
-        <div className="field">
-          <label htmlFor="send-person">Pay someone you saved</label>
-          <div className="input">
-            <select id="send-person" value={known?.address ?? ""} onChange={(e) => onTo(e.target.value)}>
-              <option value="">Someone else</option>
-              {people.map((p) => (
-                <option key={p.address} value={p.address}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      ) : null}
       <Field
-        label="To"
-        placeholder="0x…"
+        label={people.length ? "Name or address" : "Address"}
+        placeholder={people.length ? "Name or 0x…" : "0x…"}
         autoComplete="off"
+        autoCapitalize="none"
         spellCheck={false}
-        value={to}
-        onChange={(e) => onTo(e.target.value)}
+        value={text}
+        onChange={(e) => onText(e.target.value)}
         error={error}
       />
       {mimics ? (
         <ErrorNote
           text={`Stop and check. This address starts and ends like ${mimics.name}'s, but it's a different one. Thieves make addresses like this.`}
         />
+      ) : null}
+      {list && found.length && onPick ? (
+        <section className="card" aria-label="People you saved">
+          {found.map((p) => (
+            <button key={p.address} type="button" className="row" onClick={() => onPick(p.address)}>
+              <Avatar name={p.name} />
+              <span className="row-main">
+                <b>{p.name}</b>
+                <small>
+                  <Address address={p.address} short />
+                </small>
+              </span>
+            </button>
+          ))}
+        </section>
       ) : null}
     </>
   );
@@ -200,8 +224,7 @@ function PersonField({ to, onTo, error }: { to: string; onTo: (to: string) => vo
 function SaveThem({ address }: { address: Addr }) {
   const [name, setName] = useState("");
   const [people, setPeople] = useState(savedPeople);
-  const known = people.find((p) => p.address === address);
-  if (known) return <p className="muted">Saved as {known.name}</p>;
+  if (people.some((p) => p.address === address)) return null;
   return (
     <form
       className="stack-panels"
@@ -212,34 +235,20 @@ function SaveThem({ address }: { address: Addr }) {
       }}
     >
       <Field
-        label="Save this person for next time"
+        label="Save them for next time"
         placeholder="Their name"
         value={name}
         maxLength={MAX_NAME}
         autoComplete="off"
         onChange={(e) => setName(e.target.value)}
       />
-      <Button type="submit" block disabled={!name.trim()}>
-        Save
-      </Button>
+      {name.trim() ? (
+        <Button type="submit" block>
+          Save
+        </Button>
+      ) : null}
     </form>
   );
-}
-
-interface Asked {
-  id: Hex;
-  request: PaymentRequest;
-  /** For a business's checkout, which is kept and settled in its own place. */
-  before?: () => Promise<void>;
-  paid?: (txHash: Hex) => void;
-}
-
-/** What a scanned code asked for, passed after the # so it never leaves this device. */
-export function fromHash(hash: string): { to: string; amount: string } {
-  const p = new URLSearchParams(hash.replace(/^#/, ""));
-  const to = checkAddress(p.get("to") ?? "");
-  const amount = p.get("usd") ?? "";
-  return { to: to.ok ? to.checksummed : "", amount: /^\d{1,9}(\.\d{1,6})?$/.test(amount) ? amount : "" };
 }
 
 function SendForm({
@@ -247,14 +256,20 @@ function SendForm({
   account,
   held,
   asked,
+  panel,
+  frame,
 }: {
   path: MoveScreen;
   account: StoredAccount;
   held: readonly Asset[];
   asked?: Asked;
+  /** Everything at once, typed instead of tapped. */
+  panel?: boolean;
+  frame: Frame;
 }) {
   const flow = useOrder(
     account,
+    held,
     asked && {
       before: asked.before ?? (() => stillOpen(asked.id)),
       paid: asked.paid ?? ((tx) => void reportPaid(asked.id, tx)),
@@ -264,23 +279,34 @@ function SendForm({
   const [token, setToken] = useState<string>(held[0]?.token as Addr);
   const everything = path === "/pay" && held.length > 1 && token === EVERYTHING;
   const asset = held.find((a) => a.token === token) ?? (held[0] as Asset);
+  const [people, setPeople] = useState<Saved[]>([]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again after a payment, when someone may have been saved
+  useEffect(() => setPeople(savedPeople()), [flow.sent]);
   const [to, setTo] = useState<string>(asked?.request.recipient ?? "");
+  /** Whether the person is settled, and the amount comes next. */
+  const [chosen, setChosen] = useState(false);
   const unitFor = (a: Asset) => (a.kind === "cash" || path !== "/send" ? "usd" : "shares");
   const [amount, setAmount] = useState<AmountInput>({
     unit: unitFor(asset),
     text: fixed === undefined ? "" : formatUnits(fixed, 6),
   });
   useEffect(() => {
-    if (asked || path === "/sell") return;
+    if (asked || panel) return;
     const scanned = fromHash(window.location.hash);
-    if (scanned.to) setTo(scanned.to);
+    const from = new URLSearchParams(window.location.hash.slice(1)).get("from");
+    if (from) setToken(from);
+    if (scanned.to && path !== "/sell") {
+      setTo(scanned.to);
+      setChosen(true);
+    }
     if (scanned.amount && path === "/pay") setAmount({ unit: "usd", text: scanned.amount });
-  }, [asked, path]);
+  }, [asked, panel, path]);
   const [consent, setConsent] = useState(false);
   const market = useMarket();
+  const hidden = useHidden();
 
-  const recipient = checkAddress(to);
-  const toError = recipientError(to, account.address);
+  const recipient = checkAddress(to.trim());
+  const toError = recipientError(to.trim(), account.address);
   const sources = everything ? held : [asset];
   const selling = path !== "/send" && sources.some((a) => a.kind === "stock");
   const raw = selling || everything ? amountValue(amount).value : typedRaw(amount, asset);
@@ -288,13 +314,21 @@ function SendForm({
   const available = selling || everything ? formatUsd(max) : shown(asset, max);
   const afterHours = selling && market?.state !== "open";
   const target = path === "/sell" ? account.address : recipient.ok && !toError ? recipient.address : undefined;
-  const ready = !!target && raw > 0n && raw <= max && (!afterHours || consent);
+  const over = raw > max;
+  const ready = !!target && raw > 0n && !over && (!afterHours || consent);
+  const person = people.find((p) => p.address === target);
 
-  const openReview = () =>
-    flow.prepare(async () => {
-      const order = await makeOrder();
-      return asked ? forRequest(order, asked.id, asked.request, account.address) : order;
-    });
+  /** What stays, near enough to decide by. The sheet that follows works it out from the exact instruction. */
+  const keep = useMemo(() => {
+    if (everything || raw === 0n || over) return undefined;
+    const cost = raw + pouchFee(raw);
+    if (!selling) return shown(asset, asset.raw > cost ? asset.raw - cost : 0n, 4);
+    if (!asset.shareE8) return undefined;
+    const has = (asset.raw * asset.multiplierWad) / WAD;
+    const sold = (cost * 10n ** 20n) / asset.shareE8;
+    return `${formatShares(has > sold ? has - sold : 0n, WAD, 4)} ${displayTicker(asset.ticker)}`;
+  }, [everything, raw, over, selling, asset]);
+
   const makeOrder = () => {
     const [self, who] = [account.address, target as Addr];
     if (everything) return prepareFromSeveral(self, held, CASH.usdc, who, raw);
@@ -304,64 +338,139 @@ function SendForm({
       ? prepareSale(self, asset.token, asset.raw, who, raw)
       : prepareFromSeveral(self, [asset], cashFor(asset), who, raw);
   };
+  const openReview = () =>
+    flow.prepare(async () => {
+      const order = await makeOrder();
+      return asked ? forRequest(order, asked.id, asked.request, account.address) : order;
+    });
+  const startAgain = () => {
+    flow.setSent(undefined);
+    setTo("");
+    setChosen(false);
+    setAmount({ unit: amount.unit, text: "" });
+    setConsent(false);
+  };
 
-  if (flow.sent) {
-    return (
-      <>
+  const { sent } = flow;
+  if (sent) {
+    const paid = target && target !== account.address && sent.state === "paid";
+    return frame({
+      ...(asked ? {} : { title: path === "/sell" ? "Sell" : path === "/send" ? "Send" : "Pay" }),
+      body: (
         <SentView
-          sent={flow.sent}
-          self={account.address}
+          flow={flow}
+          name={person?.name}
           again={COPY[path].again}
-          assets={held}
-          {...(asked ? {} : { onAgain: () => flow.setSent(undefined) })}
-        />
-        {flow.sent.state === "paid" && target && target !== account.address ? <SaveThem address={target} /> : null}
-      </>
-    );
+          {...(asked ? {} : { onAgain: startAgain })}
+          {...(panel ? { onDone: startAgain } : {})}
+        >
+          {paid ? <SaveThem address={target} /> : null}
+        </SentView>
+      ),
+    });
   }
 
-  return (
-    <>
-      <div className="field">
-        <label htmlFor="send-asset">{COPY[path].from}</label>
-        <div className="input">
-          <select
-            id="send-asset"
-            value={everything ? EVERYTHING : asset.token}
-            onChange={(e) => {
-              const next = held.find((a) => a.token === e.target.value);
-              setToken(e.target.value);
-              if (fixed === undefined) setAmount({ unit: next ? unitFor(next) : "usd", text: "" });
-              setConsent(false);
-            }}
-          >
-            {held.map((a) => (
-              <option key={a.token} value={a.token}>
-                {shown(a, a.raw)}
-              </option>
-            ))}
-            {path === "/pay" && held.length > 1 ? (
-              <option value={EVERYTHING}>Everything I have, cash first</option>
-            ) : null}
-          </select>
+  const needsPerson = path !== "/sell" && !asked;
+  const who = (list: boolean) => (
+    <People
+      people={people}
+      text={person && panel ? person.name : to}
+      onText={(t) => {
+        const named = people.find((p) => p.name.toLowerCase() === t.trim().toLowerCase());
+        setTo(named ? named.address : t);
+      }}
+      self={account.address}
+      onPick={(address) => {
+        setTo(address);
+        setChosen(true);
+      }}
+      list={list}
+    />
+  );
+  if (needsPerson && !chosen && !panel) {
+    return frame({
+      end: (
+        <Link className="btn btn-icon" href="/scan" aria-label="Scan a code">
+          <Icon icon={iconScan} />
+        </Link>
+      ),
+      body: (
+        <div className="fill">
+          {who(true)}
+          <div className="grow" />
+          <Button variant="primary" size="lg" block disabled={!target} onClick={() => setChosen(true)}>
+            Continue
+          </Button>
         </div>
-      </div>
-      {path === "/sell" || asked ? null : <PersonField to={to} onTo={setTo} error={toError} />}
+      ),
+    });
+  }
+
+  const options = [
+    ...held.map((a) => ({ value: a.token as string, label: hidden ? name(a) : shown(a, a.raw, 4) })),
+    ...(path === "/pay" && held.length > 1 ? [{ value: EVERYTHING, label: "Everything I have, cash first" }] : []),
+  ];
+  const pick = (
+    <Pick
+      label={COPY[path].from}
+      mark={
+        everything ? null : asset.kind === "cash" ? <CashDisc size="sm" /> : <StockTile token={asset.token} size="sm" />
+      }
+      text={everything ? "From everything" : `From ${name(asset)}`}
+      value={everything ? EVERYTHING : asset.token}
+      options={options}
+      onValue={(value) => {
+        const next = held.find((a) => a.token === value);
+        setToken(value);
+        const unit = next ? unitFor(next) : "usd";
+        if (fixed === undefined && unit !== amount.unit) setAmount({ unit, text: "" });
+        setConsent(false);
+      }}
+    />
+  );
+  const hint = (
+    <Have>
+      {over ? (
+        <>
+          You can {path === "/sell" ? "get" : "spend"} up to <Mine>{available}</Mine>
+        </>
+      ) : keep ? (
+        <>
+          You keep about <Mine>{keep}</Mine>
+        </>
+      ) : (
+        <>
+          <Mine>{available}</Mine> available
+        </>
+      )}
+    </Have>
+  );
+  const body = (
+    <div className={panel ? "stack-panels" : "fill"}>
+      {panel ? who(false) : null}
+      {panel && people.length && !target ? (
+        <div className="people">
+          {people.slice(0, 4).map((p) => (
+            <button key={p.address} type="button" className="chip" onClick={() => setTo(p.address)}>
+              {p.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {fixed === undefined ? (
         <AmountEntry
           input={amount}
           onInput={setAmount}
           ticker={displayTicker(asset.ticker)}
-          hint={
-            raw > max ? `The most you can move is ${available} after the fee` : `${available} available after the fee`
-          }
+          over={over}
+          pick={pick}
+          hint={hint}
         />
       ) : (
-        <p className="muted">
-          {raw > max
-            ? `This isn't enough: it can pay ${available} after the fee.`
-            : `${available} available after the fee`}
-        </p>
+        <div className="amount-big" data-over={over ? "" : undefined}>
+          {pick}
+          <p className="hint muted">{hint}</p>
+        </div>
       )}
       {afterHours ? (
         <AfterHoursConsent
@@ -372,18 +481,21 @@ function SendForm({
         />
       ) : null}
       {flow.error && !flow.review ? <ErrorNote text={flow.error} /> : null}
-      <Button
-        variant="primary"
-        size="lg"
-        block
-        icon={COPY[path].icon}
-        disabled={!ready}
-        busy={flow.busy && !flow.review}
-        onClick={openReview}
-      >
-        Review
+      <Button variant="primary" size="lg" block disabled={!ready} busy={flow.busy && !flow.review} onClick={openReview}>
+        {fixed === undefined ? "Continue" : `Pay ${formatUsd(fixed)}`}
       </Button>
-      <ConfirmSheet flow={flow} title={path === "/sell" ? "Confirm sale" : "Confirm payment"} assets={held} />
-    </>
+      <ConfirmSheet flow={flow} title={path === "/sell" ? "Check this sale" : "Check this payment"} />
+    </div>
   );
+  if (!needsPerson) return frame({ body });
+  return frame({
+    title: (
+      <>
+        <Avatar name={person?.name} size="md" />
+        {person ? person.name : target ? <Address address={target} short /> : null}
+      </>
+    ),
+    onBack: () => setChosen(false),
+    body,
+  });
 }

@@ -1,12 +1,12 @@
 import { CASH, hashPayment, keyHash, pouchFee, STOCKS, signDigest, signerFromSeed, WAD } from "@app/shared";
 import fc from "fast-check";
 import { hexToBytes } from "viem";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import * as mlDsa from "xlayer-pqc/ml-dsa";
 import { matchKit, progress } from "../src/components/RecoverScreen";
 import { keyAlert } from "../src/components/SecurityScreen";
-import { maxSendable, recipientError, typedRaw, usable } from "../src/components/SendScreen";
 import { type Asset, homeStocks, poolPriceE8 } from "../src/lib/chain";
+import { maxSendable, recipientError, typedRaw, usable } from "../src/lib/paying";
 import { quoteSale } from "../src/lib/sale";
 import {
   createWithPassword,
@@ -15,6 +15,7 @@ import {
   newRecovery,
   parseRecoveryCode,
   parseRecoveryKit,
+  type Recovery,
   recoveryFile,
   seedFromPrf,
   unlock,
@@ -24,7 +25,7 @@ const ZERO = `0x${"00".repeat(32)}` as const;
 
 describe("key vault", () => {
   it("a password account unlocks to the same key, signs, and refuses a wrong password", async () => {
-    const recovery = newRecovery();
+    const recovery = await newRecovery();
     const account = await createWithPassword(recovery.hash, "correct horse battery");
     expect(JSON.stringify(account)).not.toContain(recovery.code.replaceAll(" ", "").toLowerCase());
     const key = await unlock(account, "correct horse battery");
@@ -61,18 +62,19 @@ describe("key vault", () => {
 });
 
 describe("recovery", () => {
-  const recovery = newRecovery();
+  let recovery: Recovery;
+  beforeAll(async () => {
+    recovery = await newRecovery();
+  });
   const file = async () => {
     const account = await createWithPassword(recovery.hash, "correct horse battery");
     return { account, text: recoveryFile(account, recovery.code) };
   };
-  const problem = (work: () => unknown) => {
-    try {
-      work();
-    } catch (e) {
-      return (e as Error).message;
-    }
-  };
+  const problem = (work: Promise<unknown>) =>
+    work.then(
+      () => undefined,
+      (e: Error) => e.message,
+    );
 
   it("reads the whole saved file, or a code typed by hand", async () => {
     const { account, text } = await file();
@@ -91,11 +93,11 @@ describe("recovery", () => {
   it("accepts only the code that belongs to the account, whether or not it is onchain yet", async () => {
     const { account, text } = await file();
     const kit = parseRecoveryKit(text);
-    expect(matchKit(kit, { recoveryHash: recovery.hash })).toMatchObject({ lostSignerHash: null });
-    expect(matchKit(kit, null)).toMatchObject({ address: account.address, lostSignerHash: account.signerHash });
-    expect(problem(() => matchKit(kit, { recoveryHash: account.signerHash }))).toMatch("doesn't belong");
-    expect(problem(() => matchKit({ ...kit, address: CASH.usdc }, null))).toMatch("doesn't belong");
-    expect(problem(() => matchKit({ ...kit, signerHash: null }, null))).toMatch("key ID");
+    expect(await matchKit(kit, { recoveryHash: recovery.hash })).toMatchObject({ lostSignerHash: null });
+    expect(await matchKit(kit, null)).toMatchObject({ address: account.address, lostSignerHash: account.signerHash });
+    expect(await problem(matchKit(kit, { recoveryHash: account.signerHash }))).toMatch("doesn't belong");
+    expect(await problem(matchKit({ ...kit, address: CASH.usdc }, null))).toMatch("doesn't belong");
+    expect(await problem(matchKit({ ...kit, signerHash: null }, null))).toMatch("key ID");
   });
 
   it("follows a recovery by what the account says, and warns the owner about it", async () => {
@@ -220,7 +222,7 @@ describe("prices and balances shown", () => {
     });
     const both = [asset({}), asset({ token: s.xStock, multiplierWad: 2n * WAD, valueUsdcRaw: 200_000_000n })];
     expect(homeStocks(both)).toEqual([
-      { token: s.token, ticker: s.ticker, sharesAmount: 3n * WAD, valueUsdcRaw: 300_000_000n },
+      { token: s.token, ticker: s.ticker, sharesAmount: 3n * WAD, valueUsdcRaw: 300_000_000n, shareE8: null },
     ]);
     expect(homeStocks([asset({ valueUsdcRaw: null })])[0]?.valueUsdcRaw).toBeNull();
     expect(homeStocks([asset({ raw: 0n })])).toEqual([]);

@@ -15,10 +15,10 @@ import {
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { buyableNow, searchStocks } from "../src/components/BuyScreen";
-import { reviewRows } from "../src/components/OrderReview";
-import { maxFromAll } from "../src/components/SendScreen";
+import { keeps, reviewRows } from "../src/components/OrderReview";
 import type { Asset } from "../src/lib/chain";
 import { inOrder, planPayment, planSwap, type Quote, reach } from "../src/lib/convert";
+import { maxFromAll } from "../src/lib/paying";
 
 const E20 = 10n ** 20n;
 const me: Address = "0x00000000000000000000000000000000000000aa";
@@ -259,7 +259,7 @@ describe("buying", () => {
     const row = (label: string) => reviewRows(order, me, assets).find((r) => r.label === label)?.value;
     expect(row("You spend")).toBe("$100.00 USDC");
     expect(row("You get about")).toMatch(/^0\.39\d+ AAPL/);
-    expect(row("Cash after")).toBe("$57.00");
+    expect(keeps(order, assets)).toEqual({ label: "Cash after", value: "$57.00" });
     expect(row("Above market price")).toContain("fee included");
     expect(row("Pouch fee (0.5%)")).toMatch(/AAPL/);
   });

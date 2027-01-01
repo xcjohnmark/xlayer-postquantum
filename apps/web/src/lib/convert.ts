@@ -49,7 +49,8 @@ export interface Given {
   most: bigint;
 }
 
-type Source = Pick<Asset, "token" | "kind" | "stock" | "raw" | "valueUsdcRaw">;
+/** A holding, or what one was at an earlier moment. */
+export type Source = Pick<Asset, "token" | "kind" | "raw" | "valueUsdcRaw"> & { stock?: Address | undefined };
 
 const dollarPool = (a: Address, b: Address) =>
   DOLLAR_POOLS.find((p) => {

@@ -5,7 +5,6 @@
 import { PouchApiError } from "@app/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { iconNotifications } from "../icons/generated";
 import {
   type Choices,
   canNotify,
@@ -20,26 +19,20 @@ import {
 import { useAccount } from "../lib/queries";
 import { type StoredAccount, unlock, VaultError } from "../lib/vault";
 import { Button } from "./Button";
+import { ErrorNote } from "./ErrorNote";
 import { Field } from "./Field";
+import { NoAccount } from "./Gate";
+import { Page } from "./Page";
 import { PasskeySheet } from "./PasskeySheet";
-import { NoAccount } from "./ReceiveScreen";
-import { ScreenCap } from "./ScreenCap";
-import { ErrorNote } from "./WelcomeScreen";
+import { Wait } from "./Status";
 
 export function NoticesScreen() {
   const account = useAccount();
   return (
-    <>
-      <ScreenCap path="/settings/notifications" />
-      <div className="content">
-        <div className="content-in">
-          <div className="flow stack-panels">
-            {account === null ? <NoAccount /> : null}
-            {account ? <Notices account={account} /> : null}
-          </div>
-        </div>
-      </div>
-    </>
+    <Page path="/settings/notifications">
+      {account === null ? <NoAccount /> : null}
+      {account ? <Notices account={account} /> : null}
+    </Page>
   );
 }
 
@@ -130,12 +123,13 @@ function Notices({ account }: { account: StoredAccount }) {
             Turn off on this device
           </Button>
         </>
+      ) : offered.isPending ? (
+        <Wait text="Checking this device" />
       ) : offered.data ? (
         <Button
           variant="primary"
           size="lg"
           block
-          icon={iconNotifications}
           busy={busy && !waiting}
           onClick={() => ask({ incoming: true, outgoing: true })}
         >
@@ -143,9 +137,7 @@ function Notices({ account }: { account: StoredAccount }) {
         </Button>
       ) : (
         <p className="muted">
-          {offered.isPending
-            ? "Checking…"
-            : "Notices aren't available yet. Until they are, open Pouch now and then: it warns you if a recovery has started."}
+          Notices aren't available yet. Until they are, open Pouch now and then: it warns you if a recovery has started.
         </p>
       )}
       {error && !waiting ? <ErrorNote text={error} /> : null}
@@ -158,7 +150,8 @@ function Notices({ account }: { account: StoredAccount }) {
           { label: "It can't", value: "Move your money" },
         ]}
         busy={busy}
-        confirmLabel={account.method === "passkey" ? "Sign with passkey" : "Sign in"}
+        confirmLabel="Sign in"
+        passkey={account.method === "passkey"}
         onClose={() => {
           if (!busy) setWaiting(undefined);
         }}
@@ -193,9 +186,17 @@ function Notices({ account }: { account: StoredAccount }) {
 
 function Switch(p: { label: string; on: boolean; busy: boolean; onChange: (on: boolean) => void }) {
   return (
-    <label className="check-line">
-      <input type="checkbox" checked={p.on} disabled={p.busy} onChange={(e) => p.onChange(e.target.checked)} />
+    <label className="switch-line">
       <span>{p.label}</span>
+      <input
+        type="checkbox"
+        // biome-ignore lint/a11y/useAriaPropsForRole: a real checkbox already says whether it is checked
+        role="switch"
+        className="switch"
+        checked={p.on}
+        disabled={p.busy}
+        onChange={(e) => p.onChange(e.target.checked)}
+      />
     </label>
   );
 }

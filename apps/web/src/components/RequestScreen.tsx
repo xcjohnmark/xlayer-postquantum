@@ -13,20 +13,18 @@ import {
 } from "@app/shared";
 import Link from "next/link";
 import { useId, useState } from "react";
-import { iconRequest, iconShare } from "../icons/generated";
 import { useAccount, useLive } from "../lib/queries";
 import { createRequest, draftRequest, type Mine, requestLink } from "../lib/requests";
 import { type StoredAccount, unlock, VaultError } from "../lib/vault";
 import { AmountEntry, Segmented } from "./AmountEntry";
 import { Button } from "./Button";
-import { CopyButton } from "./CopyButton";
+import { ErrorNote } from "./ErrorNote";
 import { Field } from "./Field";
+import { NoAccount, NotLive } from "./Gate";
+import { Page } from "./Page";
 import { type KeyValue, PasskeySheet } from "./PasskeySheet";
-import { QrCode } from "./QrCode";
-import { NoAccount, NotLive } from "./ReceiveScreen";
 import { Address } from "./Recipient";
-import { ScreenCap } from "./ScreenCap";
-import { ErrorNote } from "./WelcomeScreen";
+import { RequestReady } from "./RequestReady";
 
 export const day = (seconds: bigint | string) =>
   new Date(Number(seconds) * 1_000).toLocaleDateString("en-GB", { day: "numeric", month: "long" }); // r1-ok: a time
@@ -35,18 +33,11 @@ export function RequestScreen() {
   const account = useAccount();
   const live = useLive();
   return (
-    <>
-      <ScreenCap path="/request" />
-      <div className="content">
-        <div className="content-in">
-          <div className="flow stack-panels">
-            {account === null ? <NoAccount /> : null}
-            {account && !live.data ? <NotLive checking={live.isPending} failed={!!live.error} /> : null}
-            {account && live.data ? <RequestForm account={account} /> : null}
-          </div>
-        </div>
-      </div>
-    </>
+    <Page path="/request">
+      {account === null ? <NoAccount /> : null}
+      {account && !live.data ? <NotLive checking={live.isPending} failed={!!live.error} /> : null}
+      {account && live.data ? <RequestForm account={account} /> : null}
+    </Page>
   );
 }
 
@@ -87,15 +78,10 @@ function RequestForm({ account }: { account: StoredAccount }) {
   const text = note.trim();
 
   if (made) {
-    const link = requestLink(made.id);
-    const ask = `${made.usd ? `${formatUsd(BigInt(made.usd))} ` : ""}${made.note ? `for ${made.note}` : ""}`.trim();
     return (
       <>
-        <h2 className="h2">{made.usd ? `Ask for ${formatUsd(BigInt(made.usd))}` : "Ask for any amount"}</h2>
-        <QrCode value={link} label="QR code for your payment request" />
-        <ShareButton link={link} text={ask ? `Please pay me ${ask}` : "Please pay me"} />
-        <CopyButton text={link} label="Copy link" />
-        <p className="muted">
+        <RequestReady usdcRaw={made.usd ? BigInt(made.usd) : null} note={made.note} link={requestLink(made.id)} />
+        <p className="muted small center">
           Open until {day(made.expiry)}. Anyone with the link can see the amount, the note and your address.
         </p>
         <Link className="btn btn-ghost btn-block" href="/requests">
@@ -120,6 +106,7 @@ function RequestForm({ account }: { account: StoredAccount }) {
         <AmountEntry
           input={amount}
           onInput={setAmount}
+          over={usd > MAX_ORDER_USDC}
           hint={
             usd > MAX_ORDER_USDC
               ? `The most is ${formatUsd(MAX_ORDER_USDC)} for now`
@@ -154,7 +141,6 @@ function RequestForm({ account }: { account: StoredAccount }) {
         variant="primary"
         size="lg"
         block
-        icon={iconRequest}
         busy={busy && !review}
         disabled={!open && (usd === 0n || usd > MAX_ORDER_USDC)}
         onClick={() =>
@@ -165,17 +151,18 @@ function RequestForm({ account }: { account: StoredAccount }) {
           )
         }
       >
-        Review
+        Continue
       </Button>
       <Link className="btn btn-ghost btn-block" href="/requests">
         My requests
       </Link>
       <PasskeySheet
         open={!!review}
-        title="Confirm request"
+        title="Check this request"
         rows={review ? requestRows(review, text) : []}
         busy={busy}
-        confirmLabel={account.method === "passkey" ? "Sign with passkey" : "Sign request"}
+        confirmLabel="Sign request"
+        passkey={account.method === "passkey"}
         onClose={() => {
           if (!busy) setReview(undefined);
         }}
@@ -205,21 +192,5 @@ function RequestForm({ account }: { account: StoredAccount }) {
         {error ? <ErrorNote text={error} /> : null}
       </PasskeySheet>
     </>
-  );
-}
-
-/** The phone's own share sheet, where there is one. */
-function ShareButton({ link, text }: { link: string; text: string }) {
-  if (typeof navigator.share !== "function") return null;
-  return (
-    <Button
-      variant="primary"
-      size="lg"
-      block
-      icon={iconShare}
-      onClick={() => navigator.share({ title: "Pouch", text, url: link }).catch(() => undefined)}
-    >
-      Share link
-    </Button>
   );
 }

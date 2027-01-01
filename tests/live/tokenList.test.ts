@@ -3,6 +3,7 @@ import { CASH, STOCKS, valueUsdcRaw, WAD } from "@app/shared";
 import { createPublicClient, erc20Abi, http, parseAbi } from "viem";
 import { xLayer } from "viem/chains";
 import { describe, expect, it } from "vitest";
+import { issuerPriceE8 } from "./issuer";
 
 const client = createPublicClient({ chain: xLayer, transport: http(process.env.XLAYER_RPC_URL, { batch: true }) });
 const wrapperAbi = parseAbi([
@@ -13,6 +14,7 @@ const poolAbi = parseAbi([
   "function token0() view returns (address)",
   "function token1() view returns (address)",
   "function fee() view returns (uint24)",
+  "function slot0() view returns (uint160, int24, uint16, uint16, uint16, uint8, bool)",
 ]);
 const feedAbi = parseAbi([
   "function description() view returns (string)",
@@ -52,11 +54,21 @@ describe("the token list on X Layer mainnet", () => {
     expect(description).toContain(ticker);
     expect(decimals).toBe(8);
     // The feed prices one wrapped token; the issuer prices one share (R5). They must agree within 5%.
-    const res = await fetch(`https://api.backed.fi/api/v2/public/assets/${ticker}/price-data`);
-    const { quote } = (await res.json()) as { quote: number };
-    const expected = valueUsdcRaw(rate, BigInt(Math.round(quote * 1e8))); // r1-ok: an outside quote, for comparison only
     const got = valueUsdcRaw(WAD, round[1]);
+    const issuer = await issuerPriceE8(ticker);
+    if (issuer === null) return;
+    const expected = valueUsdcRaw(rate, issuer);
     const gap = got > expected ? got - expected : expected - got;
     expect(gap * 20n, `${ticker}: feed ${got}, issuer ${expected}`).toBeLessThan(expected);
+  });
+
+  // "All" charts start here (technical.md §12.9), so the pool must already have had a price.
+  it.each(STOCKS.map((s) => [s.ticker, s] as const))("%s: its pool had a price at its poolBlock", async (_, s) => {
+    const [sqrtPrice] = await client.readContract({
+      ...read(s.pool, poolAbi),
+      functionName: "slot0",
+      blockNumber: s.poolBlock,
+    });
+    expect(sqrtPrice).toBeGreaterThan(0n);
   });
 });

@@ -36,7 +36,7 @@ None of them needs a card on the free plan. If one asks for a card, stop and tel
 | 0.2 | **Cloudflare** (dash.cloudflare.com) | Done: the free plan. If you haven't yet, turn on two-factor sign-in: whoever controls this account controls the website | n/a |
 | 0.3 | **An RPC provider for X Layer** | I'll compare free plans and give you one name (technical.md T8). Create an app for X Layer mainnet | Tell me when done; the URL contains a key, so keep it to yourself |
 
-You don't need a wallet-connection or email-login service: a Pouch account is made on the user's device, by the user.
+You don't need a wallet-connection or email-login service: a Pouch account is made on the user's device, by the user, and OKX Wallet is reached directly when someone brings their stocks in. There is nothing to sign up for.
 
 ## Phase 1 · Domain (you, with my instructions)
 
