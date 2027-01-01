@@ -212,7 +212,7 @@ describe("the simulator on the page (plan W2.3)", () => {
   });
 
   it("starts with the after-hours box unticked, and Pay waits for it", async () => {
-    await click("Weekend");
+    await click("Overnight");
     await click("Pay Café Mila");
     const tick = box.querySelector<HTMLInputElement>(".consent input");
     expect(tick?.checked).toBe(false);

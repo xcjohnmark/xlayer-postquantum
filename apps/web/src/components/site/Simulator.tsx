@@ -53,9 +53,9 @@ const MARKETS: { value: SimMarket; label: string; chip: MarketNow; close: string
   { value: "after", label: "After hours", chip: { state: "after", label: "After hours" }, close: "the 4:00 PM close" },
   {
     value: "closed",
-    label: "Weekend",
+    label: "Overnight",
     chip: { state: "closed", label: "Market closed" },
-    close: "Friday’s 4:00 PM price",
+    close: "the 4:00 PM close",
   },
 ];
 const TASKS: { task: Task; title: string; text: string }[] = [

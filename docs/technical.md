@@ -156,19 +156,20 @@ The design rule: **offchain plans and explains; the account enforces.** Every nu
 
 ### 2.3 Component map
 
-| Component | Runs where | Section | State on 30 December 2026 |
+| Component | Runs where | Section | State |
 |---|---|---|---|
-| `QuantumAccount`, `QuantumAccountFactory` | X Layer mainnet | §9 | Built and tested; not deployed |
+| `QuantumAccount`, `QuantumAccountFactory` | X Layer mainnet | §9 | Built, reviewed and tagged `account-v1`; not deployed |
 | Key vault (passkey, password, recovery code) | User's device | §10 | Built |
-| Relayer (pay, sell) | Cloudflare Worker | §12.1 | Built; not deployed |
-| Price engine | Worker, on demand | §7, §12.1 | Issuer's price passed on; the rest planned |
-| Quote service + spend planner | Worker + shared library | §12.2, §12.3 | Planner built as a library; service planned |
-| Compliance | Worker | §12.5 | Planned |
-| Requests, receive preferences, Pouch names | Worker + signed typed data | §12.4, §12.6, §12.7 | Planned |
-| Indexer | Cron Worker + receipt reports | §15 | Planned |
+| Relayer (pay, sell, convert, recover) | Cloudflare Worker and Durable Objects | §12.1 | Built; not deployed |
+| Price engine | Worker, on demand | §7, §12.1 | Issuer's price passed on, and compared with the pool and Chainlink on the device; the rest planned |
+| Quote service + spend planner | Worker + shared library | §12.2, §12.3 | Planner built as a library, and quotes made on the device; service planned |
+| Compliance | Worker + device | §12.5 | Country check, the issuer's sanctions list and pauses built; another screening provider planned |
+| Requests | Durable Objects + signed typed data | §12.4 | Built for dollars; requests for a stock planned |
+| Receive preferences, Pouch names | Worker + signed typed data | §12.6, §12.7 | Planned |
+| Indexer | One-minute cron + receipt reports | §15 | Built for accounts, requests and checkouts; feed prices and daily reconciliation planned |
 | Market data | Worker | §12.9 | Planned |
-| Webhooks and push | Worker | §12.10, §13.4 | Planned |
-| SDK, REST API, React components | npm packages + Worker | §13 | Planned |
+| Webhooks and push | The one-minute cron | §12.10, §13.4 | Built |
+| SDK, REST API, React components | npm packages + Worker | §13 | Business payments built; reading and quoting methods planned |
 
 ---
 
@@ -210,8 +211,8 @@ There is no wallet-connection library: the wallet **is** the account.
 | **Cloudflare D1** (SQLite) | System of record for offchain data (§14) | Free: 5 GB, 5M row reads and 100k row writes per day |
 | **Plain SQL migrations** (`wrangler d1 migrations`) with small typed query helpers | D1 schema and queries | **Decision:** no ORM. Every amount column must stay TEXT (R1) and a schema lint test reads the SQL directly |
 | **Workers Cache API** | Short-lived prices, the stock list, FX | Per data centre; never the only copy of anything |
-| **Cloudflare Queues** | Webhook deliveries with retries, push sends | Free: 10,000 operations/day |
-| **Cron Triggers** | One-minute indexer, five-minute depth and FX, daily jobs (§12.11) | Free: 5 schedules per account |
+| **Cloudflare Durable Objects** | The API's work and the timed jobs (`Desk`, `Clock`), the one sender, and one object for each payment request (§12.1, §12.4) | Free: 100,000 requests and 13,000 GB-s a day |
+| **Cron Triggers** | Two: every minute (indexer, notices, webhooks with their retries) and once a day (§12.11) | Free: 5 schedules per account |
 | viem (HTTP transport, batching) | RPC: many reads in one outbound request | |
 
 **Rule:** heavy computation runs on the user's device, not in a Worker. Workers fetch, verify and store; the wallet builds charts and balance timelines from the data the API returns (§12.9). Post-quantum signatures are checked by calling X Layer's verifiers, not in JavaScript, so they cost no Worker CPU.
@@ -222,7 +223,7 @@ There is no wallet-connection library: the wallet **is** the account.
 |---|---|---|
 | **X Layer public RPC** (`rpc.xlayer.tech`, `xlayerrpc.okx.com`) | Reads, simulation, sending | Free, best effort. `eth_getLogs` covers at most 100 blocks a call; `eth_simulateV1` isn't offered |
 | **A keyed RPC provider for X Layer** | Second RPC for launch | ⚠ To be chosen by the owner (T8) |
-| **Cloudflare (free plan)** | Workers, D1, Queues, DNS for `usepouch.xyz` (L9) | $0. First upgrade: Workers Paid $5/month (§18.2) |
+| **Cloudflare (free plan)** | Workers, Durable Objects, D1, DNS for `usepouch.xyz` (L9) | $0. First upgrade: Workers Paid $5/month (§18.2) |
 | **Pxxl** (pxxl.app) | Domain registrar for `usepouch.xyz` only (L6) | Domain renewal only |
 | **xStocks API** | Tokens, share price, multipliers, halts, trading hours | Free, no key, **no CORS** (server-side only) |
 | **Chainlink** | Price feeds and the sequencer feed on X Layer | Free to read |
@@ -501,7 +502,7 @@ Pouch uses two independent sources, plus the pool itself.
 | Covers | AAPL, CRCL, GOOGL, INTC, MSTR, NVDA, QQQ, SPCX, SPY, TSLA | Every xStock |
 | Updates | On a 0.05% move, or every 24 hours. Seen moving about every 100 seconds during US trading | On request |
 | Read from | The chain, by the wallet and the API | The API only (no CORS), so the wallet gets it through Pouch |
-| Outside US sessions | ⚠ Not yet known (T1) | ⚠ Not yet known (T1) |
+| Outside US sessions | Weeknights: still updated. On the 1 January holiday: no new answer after 20:00 ET the evening before, and the last one stays. ⚠ Weekends not yet seen (T1) | Weeknights: given. On the 1 January holiday: **no price at all**. ⚠ Weekends not yet seen (T1) |
 
 **META and MSFT have no Chainlink feed**, so the issuer's price is their only reference and they stay Tier 2.
 
@@ -948,7 +949,7 @@ Every action is one signed instruction and one transaction, however many steps i
 
 ### 10.6 Network fees: Pouch pays (L8)
 
-1. The wallet sends the signed instruction to `POST /v1/relay/pay` or `/v1/relay/sell`.
+1. The wallet sends the signed instruction to `POST /v1/relay/pay`, `/v1/relay/sell` or `/v1/relay/convert`.
 2. The relayer checks the token list, the fee and its recipient, then simulates the exact call, signature check included.
 3. It sends the transaction from its own wallet and returns the hash. The first payment goes through the factory, which creates the account.
 
@@ -1064,13 +1065,15 @@ Identical, except: the reference price is the last one before the close, so the 
 | Signed maximum | Reference + 1% | Reference + the accepted gap + 0.5% |
 | Pool against its 30-minute average | Not needed | 1% |
 
-If the recipient accepts it, the quote also offers to send the stock itself (`pay`), worth the requested dollars at the last reference price, rounded up. **After-hours selling stays off until the feeds have been watched over a weekend (T1).**
+If the recipient accepts it, the quote also offers to send the stock itself (`pay`), worth the requested dollars at the last reference price, rounded up. **Selling while CLOSED stays off until the feeds have been watched over a weekend (T1).**
+
+**Today (built, `waitsToTrade` in `apps/web/src/lib/relay.ts`):** on weekends and US market holidays the app buys, sells and swaps nothing, and pays only from dollars. On weekdays outside regular hours, a stock with a Chainlink feed trades under the LIVE column above once the user ticks the box; the screen says the market isn't open, without the exact gap yet. META and MSFT, which have no feed, trade only from 9:30 to 16:00 ET. At any hour, no issuer's price means no trade.
 
 ---
 
 ## 12. Offchain services
 
-All services are TypeScript running in **one Cloudflare Worker** (routes for the API and relayer, a `scheduled` handler for cron, a `queue` handler for deliveries), sharing one D1 database. Nothing runs between requests (L9). §2.3 says which exist today.
+All services are TypeScript running in **one Cloudflare Worker** (routes for the API and relayer, a `scheduled` handler for cron) and the Durable Objects behind it (§12.1), sharing one D1 database. Nothing runs between requests (L9). §2.3 says which exist today.
 
 ### 12.1 Relayer and price engine
 
@@ -1083,8 +1086,8 @@ All services are TypeScript running in **one Cloudflare Worker** (routes for the
 **Price engine:** today it passes on the issuer's share price (`GET /v1/relay/price/{ticker}`). The full version, run inside a price or quote request:
 
 - **Inputs, in one batch:** the Chainlink feed, the sequencer feed, the wrapper's rate, pause state, the pool's `slot0` and `observe`, the issuer's price and halt flag, the session calendar.
-- **Depth:** `maxSafeSizeUsd` is computed by the five-minute cron (§12.11) and stored (`pool_depth`). A depth older than 15 minutes counts as missing.
-- **Output:** the per-stock record in §7.6. The one-minute cron writes a `price_point` row when a feed's round changes, so chart history builds up.
+- **Depth:** `maxSafeSizeUsd` will be computed by a five-minute cron (§12.11) and stored (`pool_depth`). A depth older than 15 minutes counts as missing.
+- **Output:** the per-stock record in §7.6. The one-minute cron will write a `price_point` row when a feed's round changes, so chart history builds up.
 - **Liquidity tier:** Tier 1 if there is a Chainlink feed and `maxSafeSizeUsd ≥ $1,000`; Tier 2 if convertible below that or with the issuer's price only; Tier 3 otherwise.
 - **Failure mode:** if the reads fail or time out, the stock is PAUSED for conversions. Stale data is never served as LIVE.
 
@@ -1112,7 +1115,7 @@ plan(amountUsd, user, delivery):
   if remaining > 0: return INSUFFICIENT_SPENDABLE with the most that is possible
 ```
 
-"Spendable now" on Home is the same function with an unlimited amount, so it never shows more than the planner can raise. The planner is built (`packages/shared/src/planner.ts`). Until the account supports several sources (§9.6), a payment uses one.
+"Spendable now" on Home is the same function with an unlimited amount, so it never shows more than the planner can raise. The planner is built (`packages/shared/src/planner.ts`). Today a payment uses one stock the user picks, or everything they hold with cash first (`apps/web/src/lib/convert.ts`); the two will be joined with the quote service (§12.2).
 
 ### 12.4 Requests
 
@@ -1198,9 +1201,9 @@ See §15.
 
 | Schedule | Job | Budget per run |
 |---|---|---|
-| Every minute | Copy new activity and settle requests (§15.2), then send notices (§12.10; built). Later: record new feed rounds, and send webhooks | A few outbound requests; about 7 to 10 ms of computing with nothing new to copy, and more on a first run, so it runs in `Clock` (§12.1) |
-| Every 5 minutes | Pool depth; the relayer's OKB balance | ≤ 10 outbound requests |
-| Daily 00:10 UTC | The issuer's list, multipliers and halts; FX; reconciliation (§15.4); cleanup of expired nonces and idempotency keys | Split across runs if needed |
+| Every minute | **Built.** Copy new activity, settle requests and checkouts (§15.2), send notices (§12.10), then send webhooks and their retries (§13.4). Later: record new feed rounds | A few outbound requests; about 7 to 10 ms of computing with nothing new to copy, and more on a first run, so it runs in `Clock` (§12.1) |
+| Every 5 minutes | Planned: pool depth | ≤ 10 outbound requests |
+| Daily 00:10 UTC | **Built:** delete expired nonces, sessions, requests, unpaid checkouts and old webhook records. Later: the issuer's list, multipliers and halts; FX; reconciliation (§15.4) | Split across runs if needed |
 
 A cron run that fails is simply retried by the next run, because every job works from a checkpoint stored in D1 (`cursor` table).
 
@@ -1220,6 +1223,7 @@ Base URL `https://api.usepouch.xyz/v1`. JSON, UTF-8. Amounts are decimal strings
 | POST | `/sign-out`, `/sign-out/everywhere` | Session | End this session, or all of them |
 | GET | `/activity?before=` | Session (own account) | The account's history, 50 at a time, and which blocks it covers |
 | GET | `/payments/{id}` | Public | Every payment with this `paymentId`. Anyone can use a request's ID, so compare the terms |
+| GET | `/health` | Public | Whether the contract, X Layer, the stored history and the relayer's OKB are fine; 503 when not (§18.4) |
 | GET | `/relay` | Public | Whether payments are on, and the fee address |
 | GET | `/relay/price/{ticker}` | Public | The issuer's price for one share |
 | POST | `/business` | Session, and the account's signature | Save the business profile (§13.2) |
@@ -1228,8 +1232,16 @@ Base URL `https://api.usepouch.xyz/v1`. JSON, UTF-8. Amounts are decimal strings
 | POST, GET | `/checkouts` | API key or session | Make a checkout; list the last 50 |
 | GET | `/checkouts/{id}` | Public | A checkout, its signed profile and its payment |
 | POST | `/checkouts/{id}/paid` | X Layer's record of the payment | Say which transaction paid it |
+| GET | `/push` | Public | The key browsers need to receive notices |
+| POST | `/push`, `/push/off` | Session to turn on; the device's own push address to turn off | Notices on this device |
+| POST | `/requests` | The request's own signature | Store a signed request. The app makes and pays requests for dollars only, for now |
+| GET | `/requests/{id}` | Public | The signed request, whether it was cancelled, and its latest 100 payments |
+| POST | `/requests/{id}/cancel` | The secret made with the request | Cancel it |
+| POST | `/requests/{id}/paid` | X Layer's record of the payment | Say which transaction paid it |
 | POST | `/relay/pay` | The payment's own signature | Deliver a signed payment |
 | POST | `/relay/sell` | The sale's own signature | Deliver a signed sale |
+| POST | `/relay/convert` | The instruction's own signature | Deliver a purchase, a swap or a payment from several sources |
+| POST | `/relay/recovery/start`, `/relay/recovery/finish`, `/relay/recovery/key` | The recovery key's signature to start, none to finish once the wait is over, the everyday key's to replace the recovery key | Recovery (§10) |
 
 **Planned:**
 
@@ -1245,13 +1257,11 @@ Base URL `https://api.usepouch.xyz/v1`. JSON, UTF-8. Amounts are decimal strings
 | GET | `/stocks/sparklines?tokens=…` | Public | 1-day reference points for many stocks in one response |
 | GET | `/fx?currency=NGN` | Public | Rate, source, time |
 | POST | `/quotes` | Session or API key | Plan a payment (§12.2) |
-| POST | `/requests` | Session or API key | Store a recipient-signed request |
-| GET | `/requests/{id}` | Public | Signed request + status |
 
 Portfolio history is **not a server endpoint** (L9): the wallet, and the SDK's `getPortfolioHistory`, build it on the client (§12.9).
 
 - **API keys** (built): `Authorization: Bearer pouch_live_…`, one for each business. A key makes and reads checkouts and does nothing else; a new one ends the old one. Shown once. Kept as a SHA-256: it is 256 random bits, so the hash can't be guessed back and a server secret would add nothing.
-- **Idempotency:** `POST` endpoints accept `Idempotency-Key`; repeats within 24 h return the first response. Relayed payments need none: the account accepts each once. Checkouts need none either: the same terms and salt are the same checkout.
+- **Idempotency:** planned for the quote routes: `Idempotency-Key`, with repeats within 24 h returning the first response. Relayed payments need none: the account accepts each once. Checkouts need none either: the same terms and salt are the same checkout.
 - **Rate limits:** 10 deliveries a minute per IP (built); public reads 60 a minute per IP; 300 checkouts a minute for each business (built). `429` with a clear message.
 - **CORS:** the wallet's own origin; public GETs and SDK origins registered with an API key.
 - **Errors:** `{ "error": { "code": "PRICE_MOVED", "message": "..." } }` with the codes in product §6.3.
@@ -1346,7 +1356,7 @@ Anyone can deliver a signed instruction by calling the account or the factory di
 
 There is no WebSocket subscription and no full-chain indexer.
 
-1. **Receipt report (instant, not built yet).** After delivery, the wallet posts `{ paymentId, txHash }`. The API fetches the receipt, decodes `Paid` itself (it never trusts the client's numbers) and records the payment as `unsafe`. Requests turn "paid" and webhooks are queued at once.
+1. **Receipt report (instant; built for requests and checkouts).** After delivery, the wallet posts `{ txHash }` to `/requests/{id}/paid` or `/checkouts/{id}/paid`. The API fetches the receipt, decodes `Paid` itself (it never trusts the client's numbers) and records the payment as `unsafe`. Requests turn "paid" and webhooks are queued at once.
 2. **One-minute cron (built, `apps/api/src/indexer.ts`).** `eth_getLogs` from the last safe block to two blocks behind the head, in steps of 100 blocks and at most 500 a run. Each step is two searches: the accounts' own events, and listed tokens arriving. It starts at `INDEX_FROM`, the factory's block, so every account is known from its creation. An account's history before that, or before it signed in, isn't in the database; the API says which blocks it covers, and the wallet reads older ones from X Layer.
    - It also marks requests paid when the payer's app closed before saying so.
 3. **Money arriving from outside Pouch.** The same cron reads `Transfer` logs of the listed tokens with Pouch addresses as the topic filter, in groups. This works for the first few thousand accounts; past that, a provider with address webhooks for X Layer is needed (T8). Between runs, the wallet reads balances from the chain itself, so new money shows on screen without waiting for the indexer.
@@ -1416,8 +1426,8 @@ Unknown tokens are never fetched or notified (product §10.5).
 | Fee wallet key | The owner's own wallet; never on a server | When a device is lost |
 | Deployer key | The owner's own wallet; used once; holds no permissions afterwards | n/a |
 | RPC and screening API keys | Worker secrets; backend only | Quarterly |
-| Webhook signing secrets | Never stored: derived as HMAC-SHA256(`WEBHOOK_KEY`, endpoint id and version), shown once when the endpoint is set | Replace the endpoint |
-| `WEBHOOK_KEY` | Worker secret (32 random bytes) | Rotating it changes every endpoint's secret, so apps re-register |
+| Webhook signing secrets | Never stored: derived as HMAC-SHA256(`WEBHOOK_SECRET`, the account's address and a random salt), shown once when the endpoint is set | Replace the endpoint |
+| `WEBHOOK_SECRET` | Worker secret (32 random bytes) | Rotating it changes every endpoint's secret, so businesses set theirs again |
 | VAPID private key | Worker secret | Yearly |
 | Cloudflare and domain accounts | The owner, with a hardware key or authenticator app. **Whoever controls these controls the website**, which is the most valuable target | n/a |
 
@@ -1436,7 +1446,7 @@ Unknown tokens are never fetched or notified (product §10.5).
 | Layer | Tool | What | State |
 |---|---|---|---|
 | Unit and fuzz (contracts) | `npm run test:contracts` (`forge test`) | Every branch of paying, selling, key changes and recovery; pools and wrappers that cheat; too little gas; stand-in verifiers | See `plan.md` |
-| **Live state** | `npm run test:live` | The compiled contracts with **real post-quantum signatures**, X Layer's real verifiers, real tokens and real pools, inside one `eth_call`. Nothing is sent and it costs nothing | See `plan.md` |
+| **Live state** | `npm run test:live` | The compiled contracts with **real post-quantum signatures**, X Layer's real verifiers, real tokens and real pools, inside one `eth_call`. Nothing is sent and it costs nothing. The issuer's price is compared only when the issuer gives one: while US markets are closed, no price isn't a failure | See `plan.md` |
 | TypeScript unit | `npm test` (Vitest) | Units, planner, market state, typed data, relayer, key vault, components, accessibility, the built site | See `plan.md` |
 | Integration | Local Worker + a local chain copy | Prepare → sign → relay → index → webhook | Planned |
 | End-to-end | Playwright, then real devices (iPhone, Android) | Passkey creation and sync, push, QR scanning | Planned |
@@ -1488,12 +1498,12 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 | Part | Free service | Notes |
 |---|---|---|
 | PWA and pay page (`usepouch.xyz`) | **Cloudflare Worker** that only serves files (`wrangler.toml` at the root) | Static export; security headers (§16.2) in a `_headers` file (max 100 rules); rewrites in `_redirects`. Cloudflare builds and deploys every push to `main` |
-| API and relayer (`api.usepouch.xyz`) | **Cloudflare Worker** (one Worker) | 100,000 requests/day; 10 ms CPU; 50 outbound requests per invocation |
-| Scheduled jobs | **Cron Triggers** on the same Worker | 3 of the 5 free schedules used (§12.11) |
+| API and relayer (`api.usepouch.xyz`) | **Cloudflare Worker** and its **Durable Objects** (§12.1) | 100,000 requests/day to each; 10 ms CPU in the Worker; 50 outbound requests per invocation |
+| Scheduled jobs | **Cron Triggers** on the same Worker | 2 of the 5 free schedules used (§12.11) |
 | Database | **Cloudflare D1** | 5 GB; location hint **Western Europe** (`weur`), the closest to Africa, Europe, the Middle East and South Asia |
-| Delivery retries | **Cloudflare Queues** | 10,000 operations/day |
+| Webhook retries, notices | The one-minute job, from D1 | No queue: the first try is within about a minute, then webhooks are tried again with longer waits for 24 hours |
 | Secrets | Worker secrets | §16.3 |
-| DNS | Cloudflare (free zone) | `usepouch.xyz` nameservers changed at Pxxl to Cloudflare's. ⚠ If Pxxl doesn't allow nameserver changes, the app moves to `app.usepouch.xyz` (CNAME) and the apex redirects. Decide this **before** the first passkey is made (§10.11) |
+| DNS | Cloudflare (free zone) | `usepouch.xyz` is active there, with its nameservers changed at Pxxl. The address must not change once people have made passkeys (§10.11) |
 
 **Free-tier budget and what happens at the limit**
 
@@ -1512,7 +1522,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 
 ### 18.3 CI/CD
 
-- On every pull request: lint, typecheck, unit tests, contract tests, the web build with its bundle secret scan, dependency audit. The live tests run on contract changes and daily.
+- On every pull request: lint, typecheck, unit tests, contract tests, the web build with its bundle secret scan, dependency audit. The live tests run each time too, and daily.
 - The contract deployment is manual, by the owner, from a script, checked against a written checklist (one operator, L2).
 - Releases tag the factory address and ABI hash. The app refuses to give out an address until the factory exists onchain.
 
@@ -1554,7 +1564,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 | 5 | **Two forms of every stock** | Plain ones rebase and don't trade; wrapped ones trade | Show them as one; sign in wrapped units; wrap inside the payment (§9.6) |
 | 6 | **Two dollars split the pools** | AAPL sells for USDC, SPY for USDG | Requests list the dollars they accept; a third pool step for swaps |
 | 7 | **No feed for META and MSFT** | Only one reference source | Tier 2: small amounts while LIVE, never after hours |
-| 8 | **Feed behaviour outside sessions is unknown** | After-hours selling depends on it | Watch it over New Year's Day and a weekend first (T1); after-hours stays off until then |
+| 8 | **No fresh reference while US markets are closed** | Selling then depends on it. On the 1 January holiday the feeds stood still and the issuer gave no price | No trading on weekends and holidays until they have been watched over a weekend (T1, §11.6) |
 | 9 | **Thin pools** | AAPL has $92K of dollars; a large sale moves the price | Depth model, per-payment limits, splitting across stocks, tiers |
 | 10 | **Foundry can't run X Layer's verifiers** | Ordinary fork tests can't check a real signature | The live test harness (§17.1) |
 | 11 | **Public RPC limits** | 100-block log ranges, no `eth_simulateV1`, rate limits | Small log steps; simulate with `eth_call`; a second RPC before launch |
@@ -1563,7 +1573,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 | 14 | **Recovery signing is slow in a browser** | SLH-DSA takes about 8 seconds | Progress screen; it is needed once |
 | 15 | **No xStocks on the testnet** | Nothing real to test there | Live tests, then tiny mainnet amounts |
 | 16 | **One operator (L2)** | Every alert and incident lands on one person | No admin keys to manage; alerts to phone; written runbooks |
-| 17 | **Free-tier limits (L9)** | 100k requests/day, 10 ms CPU, 50 outbound requests; no long-running processes | On-demand design; batching; heavy work on the client; usage alerts at 70% |
+| 17 | **Free-tier limits (L9)** | 100k requests/day, 10 ms CPU, 50 outbound requests; no long-running processes | On-demand design; heavier work in Durable Objects (§12.1); batching; heavy work on the client; usage alerts at 70% |
 | 18 | **Fee in stocks** | Sending or buying a stock charges the fee in that stock, so many small balances build up | The owner converts them periodically |
 
 ---
@@ -1572,7 +1582,7 @@ Pouch's hosting budget is **$0 a month**. Everything runs on Cloudflare's free p
 
 | # | Question | How to resolve | Blocks |
 |---|---|---|---|
-| T1 | What do the Chainlink feeds and the issuer's price do outside US sessions? | Record both, and the pools, over 1 January and the 2–3 January 2027 weekend | After-hours selling |
+| T1 | What do the Chainlink feeds and the issuer's price do outside US sessions? | **Seen on the 1 January 2027 holiday:** the six feeds wrote their last answers between 18:28 and 20:00 ET on 31 December and nothing for at least 21 hours after; the issuer gave no price, though it had during the night before. **Left:** the same over a weekend, with the pools, using `scripts/checks/price_watch.mjs` | Selling on weekends and holidays |
 | T2 | **Answered 30 December 2026.** Can anyone wrap and unwrap any amount, and when can it be paused? | Yes: `deposit` and `redeem` worked from a brand-new account for all eight stocks in a live test, with no fee and at most two of the smallest units lost to rounding. The issuer can pause either form at any time (`isPaused()`), which stops wrapping as it stops every transfer | n/a |
 | T3 | How deep is each pool at 1% price impact? *The 30-minute average part is answered: all eight pools support it (§7.5)* | Compute depth per pool from its liquidity | Limits per stock |
 | T4 | Which phones and browsers support passkey PRF, including in an installed iOS web app? | Device tests | Onboarding |

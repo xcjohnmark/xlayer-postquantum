@@ -36,7 +36,8 @@ which is a small fraction of a cent. Businesses take payments the same way, in p
 ## What was made during the event
 
 New: the account contract and its factory, the post-quantum keys, signing and recovery, the relayer, xStocks support,
-paying, selling, swapping and buying, requests and pay links, activity read from the chain, and the checks before signing.
+paying, selling, swapping and buying, requests and pay links, activity read from the chain, the checks before signing,
+notices, and business payments: signed profiles, checkouts, webhooks and an SDK.
 **Reused** from an earlier project by the same author that never launched: the brand, the interface components and some
 unit maths.
 
@@ -60,15 +61,19 @@ unit maths.
 
 ## What isn't done
 
-No independent audit. Payments are limited to $250. Names come next.
+No independent audit. Payments are limited to $250. On weekends and US market holidays, or whenever the issuer gives no
+price, stock can't be bought, sold or swapped; paying from dollars and sending a stock as it is still work. Pouch names,
+connecting another wallet to bring stocks in, and price charts come next.
 
 ## Video script (2 to 3 minutes, on a phone, live app and real money)
+
+Record it while the US market is open (9:30 to 16:00 in New York): shot 3 sells stock.
 
 | Shot | Show | Say |
 |---|---|---|
 | 1 | Home with a stock and its value | "This is Apple stock on X Layer. I want to buy lunch with it, not sell it first." |
 | 2 | A friend's pay link opens: amount, note, address | "My friend sent a request. Their account signed it with a post-quantum key, and my phone just checked that signature." |
-| 3 | Pay from Apple, the confirm sheet, passkey | "They get exactly five dollars. I sign the most stock that can be sold. One passkey, no network fee." |
+| 3 | Pay from Apple, the confirm sheet, passkey | "They get the exact dollars they asked for. I sign the most stock that can be sold. One passkey, no network fee." |
 | 4 | Paid, then the transaction on OKLink | "That's one transaction. X Layer's own verifier checked the ML-DSA signature inside it." |
 | 5 | The friend's screen: Paid | "They have dollars, and never needed to know it was stock." |
 | 6 | Security, then the recovery check | "If I lose my phone, a second kind of post-quantum key brings the account back after three days." |

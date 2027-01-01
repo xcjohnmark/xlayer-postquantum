@@ -78,8 +78,8 @@ export default function Page() {
                 Markets close. <em>Your money doesn’t.</em>
               </h2>
               <p className="lede">
-                Every payment is priced against a fair reference. When the US market is shut, you see the gap before you
-                agree to it.
+                Every sale is checked against a fair price. On weeknights you agree to after-hours pricing first. On
+                weekends and US market holidays, you pay from your dollars.
               </p>
             </div>
             <SkyCards />

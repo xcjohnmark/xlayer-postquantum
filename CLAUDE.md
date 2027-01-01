@@ -5,7 +5,7 @@ signatures can move. Four parts: Solidity contracts, a wallet app, an API, and a
 years, which is why the key has to outlast today's cryptography. Read before changing anything:
 
 - What and why: `docs/product.md`. How: `docs/technical.md` (its §6 hard rules are law). Build order: `docs/plan.md`.
-- Owner steps (accounts, keys, money): `docs/setup-plan.md`. Brand: `docs/brand.md`.
+- Owner steps (accounts, keys, money): `docs/setup-plan.md`. Brand: `docs/brand.md`. Hackathon form: `docs/submission.md`.
 
 ## Commands
 
@@ -28,8 +28,10 @@ Toolchain: Node 22+, Foundry 1.10.1 (`~/.foundry/bin`), Solidity 0.8.39 with via
 ## Layout
 
 `contracts/` the account and its factory (Foundry) · `packages/shared` addresses, ABI, signing, unit maths and domain
-rules used by everything · `packages/sdk` what a business's server installs · `apps/api` the relayer, a Cloudflare Worker · `apps/web` the wallet and the website ·
-`tests/live` checks against mainnet · `vendor/xlayer-sdk` OKX's post-quantum library.
+rules used by everything · `packages/sdk` what a business's server installs · `apps/api` the relayer: a light
+Cloudflare Worker in front of Durable Objects that do the work (technical.md §12.1) · `apps/web` the wallet and the
+website · `tests/live` checks against mainnet · `scripts/` checks of the deployment, prices and usage, key making and
+lint rules · `vendor/xlayer-sdk` OKX's post-quantum library.
 
 ## Hard rules (technical.md §6), the short version
 

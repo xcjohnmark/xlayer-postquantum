@@ -20,9 +20,9 @@
 | Hosting, database, API, scheduled jobs (Cloudflare free) | $0/month |
 | RPC (X Layer's public one, plus a free provider plan) | $0/month |
 | Domain `usepouch.xyz` | Already paid; yearly renewal at Pxxl |
-| **OKB for deploying the contracts** | **Cents, once.** At today's price the deployment costs well under $0.10. Keep about $1 to be safe |
-| **OKB for the relayer** | Pouch pays users' network fees: about **$0.001 a payment**. $5 covers thousands of payments |
-| **Small real amounts for your own first payments** | **About $10–20** of xStocks and USDG or USDC. It stays yours: it moves between your own accounts, minus fees and a few cents of trading cost |
+| **OKB for deploying the contracts** | **Cents, once.** At today's price the deployment costs about a cent. $0.50 leaves plenty to spare |
+| **OKB for the relayer** | Pouch pays users' network fees: about **$0.001 a payment**. Start with $1, which covers about a thousand, and top it up |
+| **Small real amounts for your own first payments** | **About $3** of USDG or USDC. The smallest purchase is $1.00. It stays yours: it moves between your own accounts, minus fees and a few cents of trading cost |
 
 ---
 
@@ -56,9 +56,9 @@ Pouch's contracts have no admin, so there is no admin key to protect. You need t
 | Wallet | What it does | What to put in it |
 |---|---|---|
 | **Fee wallet** | Receives Pouch's 0.5%. Its address is public. Its key never goes near a server | Nothing. Send me the **address** |
-| **Relayer wallet** | Pays the network fee for every payment. **Make a new wallet only for this**: its private key goes into Cloudflare as a secret | About $5 of OKB on X Layer, topped up as needed |
+| **Relayer wallet** | Pays the network fee for every payment. **Make a new wallet only for this**: its private key goes into Cloudflare as a secret | About $1 of OKB on X Layer, topped up as needed |
 
-You also need **a wallet to deploy the contracts from**, with about $1 of OKB on X Layer. It has no special rights afterwards, so any wallet you have will do.
+You also need **a wallet to deploy the contracts from**, with about $0.50 of OKB on X Layer. It has no special rights afterwards, so any wallet you have will do.
 
 **Never** paste a recovery phrase or a private key into a website, a chat (including this one) or a file.
 
@@ -68,7 +68,7 @@ Done: the repository, the shared library, the contracts, the relayer, the app an
 
 ## Phase 4 · The contracts (I build and test; you deploy)
 
-1. I finish the account contract, review it (both done) and freeze it (plan 1.9). **Nothing is deployed before that**: accounts can't be upgraded, so a missing feature stays missing.
+1. **Done:** the account contract is finished, reviewed, approved by you and frozen as the tag `account-v1` (plan 1.9). Accounts can't be upgraded, so nothing in it changes from here. [contracts/DEPLOY.md](../contracts/DEPLOY.md) is the checklist for the next steps.
 2. You store your deploying wallet's key in Foundry's encrypted keystore, once. It asks for the key and for a password, in your own terminal:
 
    ```powershell
@@ -88,7 +88,7 @@ Done: the repository, the shared library, the contracts, the relayer, the app an
    forge script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer --broadcast
    ```
 
-5. I check the code on the chain, verify the source on OKLink and run the live tests against it.
+5. I check the deployed code against this repository, prepare its source for OKLink and run the live tests again.
 
 **You see:** Pouch's factory on OKLink, with its source.
 
@@ -100,7 +100,7 @@ Done: the repository, the shared library, the contracts, the relayer, the app an
    npx wrangler login
    ```
 
-2. I set the public settings in `apps/api/wrangler.toml`: `APP_ORIGIN = "https://usepouch.xyz"`, `RPC_URL`, and `FEE_TO` = your fee wallet's address.
+2. I set the public settings in `apps/api/wrangler.toml`: `APP_ORIGIN = "https://usepouch.xyz"`, `RPC_URL`, `FEE_TO` = your fee wallet's address, and `INDEX_FROM` = the block the contract was deployed in. The same fee address goes into the app, as `FEE_TO_ADDRESS` in `packages/shared/src/addresses.ts`: the app signs nothing until it is there, and refuses a server that names another.
 3. **You** enter the relayer wallet's private key. It goes straight into Cloudflare and is never shown:
 
    ```powershell
@@ -138,9 +138,9 @@ Done: the repository, the shared library, the contracts, the relayer, the app an
 With low limits and only your own accounts:
 
 1. Create your account on your phone with a passkey. **Write the recovery code down.**
-2. Send it about $5 of USDG or USDC and a little AAPLx, TSLAx or SPYx, from OKX Wallet or an exchange that supports X Layer.
+2. Send it about $3 of USDG or USDC from OKX Wallet or an exchange that supports X Layer, and buy a little stock with it in Pouch. **Never send OKB to a Pouch account:** the app can't send it out yet.
 3. Make a second account on your laptop, with a password.
-4. Run each flow once between them:
+4. Run each flow once between them. Buying, selling, swapping and paying from a stock need a US trading day, and are surest while the US market is open (9:30 to 16:00 in New York): on weekends and US market holidays the app trades no stock.
    - send dollars;
    - pay dollars from a stock;
    - send a stock as it is;

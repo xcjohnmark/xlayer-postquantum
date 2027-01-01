@@ -4,7 +4,7 @@ import { type PointerEvent, useEffect, useRef } from "react";
 import { useMarket } from "../../lib/useMarket";
 import { MOTION_OK } from "../../lib/useMedia";
 
-const LATE = { price: "Last close, in a band", ok: "You tick to accept", limits: "After-hours limits" };
+const LATE = { price: "Within 2% of the issuer’s", ok: "You tick to accept", limits: "Normal" };
 const CARDS = [
   {
     sky: "pre",
@@ -30,7 +30,7 @@ const CARDS = [
     sky: "after",
     when: "After hours",
     title: "After the close",
-    what: "Dinner at 7, the gap shown first.",
+    what: "Dinner at 7, your limit shown first.",
     from: "4:00",
     to: "to 8:00 PM ET",
     ...LATE,
@@ -39,7 +39,7 @@ const CARDS = [
     sky: "closed",
     when: "Market closed",
     title: "Nights and weekends",
-    what: "Saturday rent, still on time.",
+    what: "Stocks on weeknights, dollars at weekends.",
     from: "8:00",
     to: "PM to 4:00 AM ET",
     ...LATE,

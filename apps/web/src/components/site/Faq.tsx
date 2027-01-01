@@ -21,7 +21,7 @@ const ITEMS = [
   },
   {
     q: "What happens at night and at weekends?",
-    a: "You can still pay. The price comes from the last close, kept inside a band around the live trading price. You see the gap and tick to accept it, and limits are lower until the market opens.",
+    a: "On weeknights you can still pay from most stocks: you tick to accept that the US market is shut, and Pouch refuses if the trading price is more than 2% from the issuer’s. On weekends and US market holidays stocks can’t be sold yet, so you pay from your dollars.",
   },
   {
     q: "Does the person I pay need Pouch?",

@@ -62,7 +62,7 @@ A person holds xStocks (for example AAPLx or NVDAx on X Layer) in an account onl
 - **send and pay** anyone or any business from cash or from any stock they hold. **The recipient gets what they want** (cash by default, or a stock they chose), and Pouch converts in between, so neither side has to agree on anything;
 - **swap** one stock for another, or **sell** a stock for cash, in one step;
 
-and they can do all of this **at any hour, including nights, weekends and US market holidays**.
+and they can do all of this **at any hour, including nights, weekends and US market holidays**. *(The goal. For now, stocks can't be traded on weekends and US market holidays; paying from dollars and sending a stock as it is always work. See technical.md §11.6.)*
 
 People keep savings in Pouch for years. So the account that holds them is **quantum-safe from the first day**: only post-quantum signatures, checked by X Layer itself, can move money out (§1.9).
 
@@ -1122,6 +1122,8 @@ Converting stock is usually a sale for tax purposes. Receipts show the shares so
 Tokenized stocks trade around the clock, but the reference price follows US sessions and stops being a fair guide when the market closes. Emergencies, weekends and holidays are exactly when people most need to pay. Pouch keeps stocks spendable at every hour **without exposing users to unfair prices**, and without requiring users to keep cash on the side.
 
 ### 8.2 What works in each market state
+
+> **Today:** every conversion in the CLOSED column is switched off until prices have been watched over a weekend (technical.md §11.6, T1). The rest of this section describes the finished product.
 
 | Action | LIVE | CLOSED (nights not covered, weekends, holidays) | PAUSED | UNPRICED |
 |---|---|---|---|---|

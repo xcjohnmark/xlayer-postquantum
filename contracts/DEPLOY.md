@@ -37,7 +37,8 @@ forge script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer --bro
 
 1. `forge build` in `contracts`, then `node scripts/checks/deployed.mjs` at the root. Every line must say `ok`.
 2. Publish the source on OKLink for both addresses: Solidity 0.8.39, via-IR, optimizer 200 runs, EVM `prague`, no metadata hash.
-3. `npm run test:live` again. The tests now use the deployed factory.
+3. `npm run test:live` again. These tests build their own copy of the contract, so they show that X Layer still accepts this
+   code. Step 1 is what checks the deployed one.
 4. Write the transaction into the README and technical.md Appendix A.5.
 5. Put the transaction's block number in `INDEX_FROM` in `apps/api/wrangler.toml`, so the server copies every account from the start.
 
