@@ -24,7 +24,7 @@ import { quoteSale } from "../../lib/sale";
 import type { Found } from "../BringParts";
 import type { HomeData } from "../HomeView";
 
-export interface SampleStock {
+interface SampleStock {
   token: Address;
   ticker: string;
   raw: bigint;
@@ -39,10 +39,10 @@ function sample(ticker: string, whole: bigint, dollars: bigint): SampleStock {
 
 export const AAPL = sample("AAPLx", 10n, 340n);
 export const NVDA = sample("NVDAx", 12n, 190n);
-export const SPY = sample("SPYx", 3n, 680n);
+const SPY = sample("SPYx", 3n, 680n);
 /** What the sample account holds. One sample token is one share. */
 export const HELD = [AAPL, NVDA, SPY];
-export const CASH_RAW = 640_000_000n;
+const CASH_RAW = 640_000_000n;
 
 /** What rises out of the pouch at the top of the page: an example, shown with real prices. */
 export const RISING = (
@@ -170,7 +170,7 @@ function path(range: RangeKey, which: number): bigint[] {
 }
 
 const COFFEE = 24_000_000n;
-export const paidAt = (now: number) => now - 7 * HOUR;
+const paidAt = (now: number) => now - 7 * HOUR;
 
 export function sampleHistory(range: RangeKey, now: number): History {
   const step = (SPAN[range] * HOUR) / STEPS;

@@ -1,7 +1,7 @@
 # Pouch: Brand & Design Guidelines
 
 > **Version:** 2.0 · 31 December 2026 · **Status:** approved by the owner
-> **See it:** [`docs/brand/v2/index.html`](brand/v2/index.html) shows every colour, screen and interaction, live. [`app.html`](brand/v2/app.html) is the wallet, [`site.html`](brand/v2/site.html) the website.
+> **See it:** [`docs/brand/v2/index.html`](brand/v2/index.html) shows every colour, screen and interaction, live. [`app.html`](brand/v2/app.html) is the wallet, [`site.html`](brand/v2/site.html) the website, in pictures.
 > **Use it:** `docs/brand/system/` holds the tokens and components the app imports directly.
 > **Companion docs:** [[product]] (what we build) · [[technical]] (how we build it) · [[design-toolkit]] (how we design)
 > **Before this:** [version 1](brand/v1/brand.md), with its research and explorations.

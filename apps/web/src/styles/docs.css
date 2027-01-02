@@ -22,7 +22,7 @@
     gap: var(--space-4);
     height: 4.5rem;
   }
-  & header > a:not(.btn) {
+  & header > :where(a:not(.btn)) {
     display: grid;
     align-items: center;
     min-height: var(--tap-min);

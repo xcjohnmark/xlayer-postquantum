@@ -34,7 +34,12 @@ html:has(.site) {
     padding-inline: var(--edge);
   }
   & .room {
-    padding-block: clamp(5rem, 9vw, 9rem);
+    padding-block: 5rem;
+
+    /* Less room in a low window, so that the section still fits in it. */
+    @media (min-width: 900px) {
+      padding-block: clamp(2.75rem, 22vh - 5.75rem, 9rem);
+    }
   }
 
   /* A sentence of a heading stays on one line where it can. */
@@ -401,8 +406,9 @@ html:has(.site) {
 
     & ul {
       flex: 1;
-      flex-wrap: wrap;
-      gap: var(--space-5) var(--gap);
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+      gap: var(--space-5);
       padding: 0;
     }
   }
@@ -1081,7 +1087,7 @@ html:has(.site) {
   display: grid;
   place-items: center;
   height: 100svh;
-  min-height: 40rem;
+  min-height: 37.5rem;
   max-height: 62.5rem;
   overflow: hidden;
   text-align: center;

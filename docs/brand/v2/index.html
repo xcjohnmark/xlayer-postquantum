@@ -121,7 +121,7 @@ h3.s{font-size:20px;font-weight:600;letter-spacing:-.02em}
 <section class="part"><h2>Everything else</h2><ol class="shots g" id="rest"></ol></section>
 
 <section class="part"><div class="hd"><div><h2>Try the app</h2><p>Everything works: pay, send, swap, scan, ask for money. On a phone it starts at setup.</p></div><div class="act"><div class="seg" role="group" aria-label="App size" id="as"><button data-v="1280">Desktop</button><button data-v="390">Phone</button></div><a class="btn btn-1 btn-s" href="app.html" target="_blank" rel="noopener">Open full size</a></div></div><div class="frm" id="av"></div></section>
-<section class="part"><div class="hd"><div><h2>The website</h2><p>Plasma’s order of sections, with our content. Scroll inside the frame.</p></div><div class="act"><div class="seg" role="group" aria-label="Website size" id="ws"><button data-v="1440">Desktop</button><button data-v="390">Phone</button></div><a class="btn btn-1 btn-s" href="site.html" target="_blank" rel="noopener">Open full size</a></div></div><div class="frm" id="wv"></div></section>
+<section class="part"><div class="hd"><div><h2>The website</h2><p>Pictures of every section as it is built. Scroll inside the frame.</p></div><div class="act"><div class="seg" role="group" aria-label="Website size" id="ws"><button data-v="1210">Desktop</button><button data-v="390">Phone</button></div><a class="btn btn-1 btn-s" href="site.html" target="_blank" rel="noopener">Open full size</a></div></div><div class="frm" id="wv"></div></section>
 
 <section class="part"><h2>What your links gave us</h2><p>Most of that list is for making films. These are the ideas that suit a wallet. Nothing was installed and no code or artwork was copied.</p><table class="tbl links g"><thead><tr><td></td><th>What it’s for</th><th>What we used</th></tr></thead><tbody>
 <tr><th>Opus Video Prompts</th><td>Prompts for coded films</td><td>One shape, never cut: the Pay button becomes the loader, then the money. Pills whose front edge leaves first.</td></tr>
@@ -179,10 +179,10 @@ function screens(){const t=b.dataset.t;apps.forEach((a,p)=>{if(p.closest('.duo .
 async function sweep(e){const c=e.querySelector('[data-ch]');if(!c)return;const b=c.getBoundingClientRect(),f=(t,x)=>c.dispatchEvent(new PointerEvent(t,{pointerType:'mouse',clientX:b.left+b.width*x,clientY:b.top+30}));for(let i=0;i<=70;i++){f('pointermove',.06+.84*(1-Math.cos(Math.PI*i/70))/2);await M.wait(38)}await M.wait(700);f('pointerleave',.9)}
 live0($('#ch1'),{start:'home',state:{hr:'1W'}});live0($('#ch2'),{start:'stock',state:{rng:'1W'}});
 $('#tiles').innerHTML=Object.entries(P.S).map(([t,x])=>`<div>${P.disc(t)}<b>${t}</b><span class="sec sm">Tracks ${x.co}</span></div>`).join('');
-const live={av:{seg:'#as',src:()=>`app.html#${live.av.w>800?'home':'welcome'}-${b.dataset.t}`,h:800,t:'Pouch app prototype'},wv:{seg:'#ws',src:()=>`site.html`,h:900,t:'Pouch website prototype'}};
+const live={av:{seg:'#as',src:()=>`app.html#${live.av.w>800?'home':'welcome'}-${b.dataset.t}`,h:800,t:'Pouch app prototype'},wv:{seg:'#ws',src:()=>`site.html`,h:800,t:'The Pouch website, section by section'}};
 function frame(id,w){const v=$('#'+id),L=live[id];if(w)L.w=w;M.thumb($(L.seg),L.w<800?1:0,!!v.firstChild);const f=document.createElement('iframe');f.title=L.t;f.loading='lazy';f.src=L.src();v.replaceChildren(f);fit(id)}
 function fit(id){const v=$('#'+id),L=live[id],f=v.firstChild;if(!f)return;const small=L.w<800,h=small?844:L.h,k=Math.min(1,(v.clientWidth-(small?24:0))/L.w),pad=small?24:0;f.style.cssText=`width:${L.w}px;height:${h}px;transform:scale(${k});left:${(v.clientWidth-L.w*k)/2}px;top:${pad}px;${small?'border-radius:40px':''}`;v.style.height=h*k+pad*2+'px'}
-for(const id in live){$(live[id].seg).onclick=e=>{const x=e.target.closest('button');if(x)frame(id,+x.dataset.v)};live[id].w=innerWidth<760?390:id==='av'?1280:1440;new ResizeObserver(()=>fit(id)).observe($('#'+id))}
+for(const id in live){$(live[id].seg).onclick=e=>{const x=e.target.closest('button');if(x)frame(id,+x.dataset.v)};live[id].w=innerWidth<760?390:id==='av'?1280:1210;new ResizeObserver(()=>fit(id)).observe($('#'+id))}
 let ready=false;
 function theme(t){b.dataset.t=t;M.thumb($('#th'),t==='dark'?1:0,ready);screens();frame('av')}
 $('#th').onclick=e=>{const x=e.target.closest('button');if(x)theme(x.dataset.v)};

@@ -1,262 +1,32 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pouch website prototype</title>
-<meta name="claude:search" content="Responsive prototype of the Pouch website, version 2, with its motion. Black and off-white sections, a square halftone of the Pouch logo, an hours-of-the-week grid, pricing, questions and a closing call to action. Sample money only.">
+<title>Pouch website, section by section</title>
 <link rel="stylesheet" href="ui.css">
 <style>
-html{scroll-behavior:smooth;background:#000;scrollbar-color:#5e5e5e #000}
-body{margin:0;overflow-x:clip}
-.site{--gut:clamp(20px,4.4vw,64px);font-size:17px}
-.site section,.site footer{margin-top:-1px}
-.site section{position:relative;background:var(--page);color:var(--text)}
-.wrap{max-width:1312px;margin-inline:auto;padding-inline:var(--gut)}
-.sec-y{padding-block:clamp(88px,12vw,176px)}
-.d1,.d2,.d3,.facts b,.keepnum,.prices .big,.site .ledger li{font-family:var(--display)}.d1,.d2,.d3{font-weight:500;text-wrap:balance}
-.d1{font-size:clamp(50px,7.4vw,112px);line-height:.96;letter-spacing:-.045em}
-.d2{font-size:clamp(40px,5.4vw,80px);line-height:1;letter-spacing:-.04em}
-.d3{font-size:clamp(24px,2.2vw,32px);line-height:1.12;letter-spacing:-.025em}
-.body{font-size:clamp(17px,1.4vw,20px);line-height:1.45;color:var(--sec);text-wrap:pretty;max-width:34em}
-.site .btn{width:auto;padding-inline:28px;text-decoration:none;white-space:nowrap}
-.site .btn-1{color:var(--on-act)}.site .btn-2{color:var(--text)}
-.ctas{display:flex;gap:10px;flex-wrap:wrap}
-.z{zoom:var(--z,1)}
-
-/* Nav */
-.top{position:fixed;inset:0 0 auto;z-index:20;color:var(--text);transition:translate .3s var(--ease)}
-.top.away{translate:0 -101%}.top:focus-within{translate:0 0}
-.top .wrap{display:flex;align-items:center;justify-content:space-between;height:80px;max-width:none}
-.top nav{display:flex;gap:4px}
-.top nav a{color:inherit;text-decoration:none;font-weight:500;font-size:15px;padding:12px 16px;border-radius:99px}
-.top nav a:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
-.top a.home{color:inherit;display:grid;min-height:44px;align-items:center}
-.top .btn{min-height:44px;font-size:15px;padding-inline:20px;transition:background-color .2s,color .2s,scale .12s}
-@media(max-width:820px){.top nav{display:none}.top .wrap{height:68px}}
-
-/* Hero */
-.hero{height:100svh;min-height:680px;max-height:1100px;overflow:hidden;text-align:center}
-.hero .wrap{padding-top:clamp(116px,17vh,176px);display:grid;justify-items:center;gap:24px;position:relative;z-index:2}
-.hero .ctas{justify-content:center;margin-top:8px}@media(max-width:480px){.hero .ctas .btn{padding-inline:18px;font-size:16px}}
-.hero canvas{display:block;touch-action:pan-y;width:min(1000px,128vw,100vh);margin:-3% 0 0 50%;translate:-50% 0;aspect-ratio:1}
-.spent{position:absolute;z-index:3;left:calc(50% + min(330px,20vw));bottom:30%;background:#fff;color:#000;border-radius:99px;padding:14px 20px;box-shadow:0 0 0 6px #000;display:flex;gap:20px;font-weight:600;font-variant-numeric:tabular-nums;opacity:0;scale:.9;transition:opacity .2s ease-out,scale .2s ease-out;pointer-events:none}
-.spent.on{opacity:1;scale:1;transition-duration:.35s}
-.spent span:last-child{font-weight:500}
-.hero h1 span{display:inline-block}
-@media(prefers-reduced-motion:no-preference){.hero .wrap>*{animation:up .6s var(--ease) both}.hero .body{animation-delay:.08s}.hero .ctas{animation-delay:.14s}@keyframes up{from{opacity:0;transform:translateY(16px)}}}
-@media(max-width:820px){.hero canvas{width:128vw;margin-top:-16px}.spent{left:auto;right:20px;bottom:24%}}
-.from{border-top:1px solid var(--line)}
-.from .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px 32px;padding-block:32px;flex-wrap:wrap;font-weight:600;font-size:clamp(17px,1.6vw,22px);letter-spacing:-.03em}
-.from .co{display:flex;align-items:center;gap:10px}.from .disc{width:36px;height:36px}
-.from .wrap>:first-child{font-weight:400;color:var(--sec);font-size:16px;letter-spacing:-.01em}
-@media(max-width:820px){.from .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 8px}.from .co{flex-direction:column;gap:8px;font-size:15px;letter-spacing:-.01em}.from .disc{width:44px;height:44px}.from .wrap>:first-child{grid-column:1/-1}}
-
-/* Phones */
-.site .phone{--frame:#0000001a;flex:none}
-[data-t=dark] .phone{--frame:#ffffff2e}
-.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(48px,6vw,96px);align-items:center}
-.pics{--z:.78;display:flex;gap:24px;justify-content:flex-end;height:660px;overflow:hidden;align-items:flex-start}
-.pics>:first-child{margin-top:72px}
-.facts{display:grid;gap:0;margin-top:clamp(40px,5vw,72px)}
-.facts div{display:grid;grid-template-columns:132px 1fr;align-items:baseline;gap:16px;padding:20px 0;border-top:1px solid var(--line)}
-.facts b{font-size:36px;font-weight:500;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}.pics{justify-content:center;height:auto;--z:.66;padding-bottom:8px}}
-@media(max-width:560px){.pics{--z:.44;gap:18px}.facts div{grid-template-columns:104px 1fr}}
-
-/* Week */
-.week-h{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px clamp(40px,8vw,140px);align-items:end;margin-bottom:clamp(48px,6vw,88px)}
-.week{display:grid;grid-template-columns:44px repeat(24,1fr);gap:clamp(2px,.42vw,6px);align-items:center;font-size:14px;color:var(--sec);font-variant-numeric:tabular-nums}
-.week i{aspect-ratio:1;background:#262626;display:block;transition:background-color .24s ease-out,scale .24s var(--ease);transition-delay:calc(var(--d)*9ms);scale:.4}.week.on i{scale:1}
-.week.on i{background:var(--signal)}
-.week i.now{animation:blink 1.4s steps(2,jump-none) infinite}
-.week i.m,.week.on i.m{background:#fff}.week i.h,.week.on i.h{background:linear-gradient(90deg,var(--hc,#262626) 50%,#fff 50%)}.week.on i.h{--hc:var(--signal)}
-.week i:hover{outline:2px solid #fff;outline-offset:2px}@media(prefers-reduced-motion:reduce){.week i{scale:1;transition:none}.week i.now{animation:none}}
-.week .hr{grid-row:1;white-space:nowrap;padding-bottom:6px}
-.key{display:flex;gap:28px;margin-top:28px;flex-wrap:wrap;color:var(--sec)}
-.key span{display:flex;align-items:center;gap:10px}.key span::before{content:"";width:14px;height:14px;background:var(--c)}
-.tip{position:absolute;z-index:5;background:#fff;color:#000;padding:8px 12px;border-radius:12px;font-size:14px;font-weight:500;pointer-events:none;translate:-50% -130%;white-space:nowrap}
-@media(max-width:820px){.week-h{grid-template-columns:minmax(0,1fr)}.week{grid-template-columns:repeat(24,1fr)}.week .day{grid-column:1/-1;padding-top:8px}.week .hr{display:none}}
-
-/* Keep */
-.keepnum{font-size:clamp(56px,11.6vw,176px);font-weight:500;letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ledger{list-style:none;display:grid;border-top:1px solid var(--line)}
-.ledger li{display:flex;justify-content:space-between;padding:20px 0;border-bottom:1px solid var(--line);font-size:clamp(18px,1.7vw,24px);font-weight:500;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
-.ledger li:nth-child(2){color:#4a4a4a}.ledger li:nth-child(3){color:#5e5e5e}.ledger li:nth-child(4){color:#757575}
-.ledger{overflow:clip}
-
-/* Panels */
-.panel{border-radius:clamp(28px,3.4vw,48px);overflow:hidden;display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:clamp(28px,5vw,80px);padding-bottom:0;min-height:600px}
-.panel .txt{display:flex;flex-direction:column;gap:24px;align-items:flex-start;padding-bottom:clamp(28px,5vw,80px)}
-.panel .txt>:last-child{margin-top:auto}
-.panel .z{justify-self:center;align-self:end;margin-bottom:-40px;--z:.8}
-.lime{background:var(--signal);color:var(--on-signal)}.lime .body{color:inherit}
-.lime .txt .seg{background:rgb(0 0 0/.12);width:260px}.lime .txt .seg button{color:inherit}.lime .txt .seg button.on{background:var(--on-signal);color:var(--signal)}
-.shop{position:relative;overflow:hidden;background:#fff;color:#000;border-radius:28px;padding:28px;width:min(380px,100%);justify-self:center;align-self:center;display:grid;gap:18px;margin-bottom:clamp(28px,5vw,80px)}
-.shop .btn{width:100%}
-@media(max-width:820px){.panel{grid-template-columns:minmax(0,1fr);min-height:0}.panel .z{--z:.8}.panel .txt{padding-bottom:20px}.panel .txt>:last-child{margin-top:8px}}
-
-/* Quantum */
-.lattice{height:100svh;min-height:640px;max-height:1000px;display:grid;place-items:center;text-align:center;overflow:hidden}
-.lattice canvas{position:absolute;inset:0;width:100%;height:100%}
-.lattice .wrap{position:relative;display:grid;gap:24px;justify-items:center}
-
-/* Steps */
-.walk{list-style:none;border-top:1px solid var(--line)}
-.walk button{display:grid;grid-template-columns:44px 1fr;width:100%;padding:24px 0;border-bottom:1px solid var(--line);color:var(--sec)}
-.walk button[aria-expanded=true]{color:var(--text)}
-.walk .n{font-variant-numeric:tabular-nums}
-.walk li{position:relative}.walk li::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:100%;background:var(--text);transform-origin:0 50%;scale:0 1}.walk li.run::after{animation:fillx var(--dur) linear both}@keyframes fillx{to{scale:1 1}}
-.walk .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease);grid-column:2}
-.walk .more p{overflow:hidden}.walk .more p span{display:block;padding-top:10px}
-.walk button[aria-expanded=true] .more{grid-template-rows:1fr}
-.shot{display:grid;justify-items:center;background:var(--page);border-radius:40px;padding-top:56px;height:640px;overflow:hidden}
-.shot .z{--z:.92}
-@media(max-width:560px){.shot{height:520px;padding-top:36px}.shot .z{--z:.76}}
-
-/* Prices */
-.prices{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:clamp(40px,5vw,72px)}
-.prices .card{padding:32px;min-height:340px;display:flex;flex-direction:column;justify-content:space-between}
-.prices .big{font-size:clamp(56px,6.6vw,96px);font-weight:500;letter-spacing:-.045em;line-height:1}
-@media(max-width:900px){.prices{grid-template-columns:1fr}.prices .card{min-height:220px}}
-
-.try{margin-top:16px;padding:32px;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:24px clamp(24px,4vw,64px);align-items:end}
-.try label{display:grid;gap:18px;font-weight:500}.try .big{font-size:clamp(32px,3.4vw,48px)}.try div{display:grid;gap:6px;min-width:4.6em}
-.try input{appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(var(--text),var(--text)) left/var(--p) 6px no-repeat,linear-gradient(var(--control),var(--control)) center/100% 6px no-repeat;cursor:grab}
-.try input::-webkit-slider-thumb{appearance:none;width:32px;height:32px;background:var(--text);border:0;transition:scale .12s ease-out}.try input::-moz-range-thumb{width:32px;height:32px;border-radius:0;background:var(--text);border:0}
-.try input:active::-webkit-slider-thumb{scale:.86}
-@media(max-width:900px){.try{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 12px}.try label{grid-column:1/-1}.try div{min-width:0}.try .big{font-size:clamp(22px,6.4vw,40px)}}
-
-/* Questions */
-.qs{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:40px}
-.qs details{border-top:1px solid var(--line)}.qs details:last-child{border-bottom:1px solid var(--line)}
-.qs summary{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 0;cursor:pointer;list-style:none;font-size:clamp(19px,1.7vw,24px);font-weight:500;letter-spacing:-.025em}
-.qs summary::-webkit-details-marker{display:none}
-.qs summary::after{content:"";width:16px;height:16px;flex:none;background:linear-gradient(currentColor,currentColor) center/16px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 16px no-repeat}
-.qs details:is([open]):not(.shut) summary::after{background-size:16px 2px,2px 0}
-.qs details .a{overflow:hidden}.qs summary::after{transition:background-size .24s var(--ease)}.qs details p{padding:0 48px 28px 0;color:var(--sec);max-width:44em}
-@media(max-width:900px){.qs{grid-template-columns:minmax(0,1fr)}}
-
-.last{overflow:hidden;text-align:center}
-.last .wrap{display:grid;justify-items:center;gap:28px;padding-top:clamp(96px,12vw,176px)}
-.last .z{--z:.95;margin:32px 0 -340px}
-footer{background:var(--page);padding-block:72px 40px}
-.cols{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:40px 24px}
-.cols h3{color:var(--sec);margin-bottom:12px}.cols a{display:block;color:inherit;text-decoration:none;padding:8px 0;font-weight:500}.cols a:hover{text-decoration:underline;text-underline-offset:4px}
-.legal{color:var(--sec);font-size:14px;line-height:1.55;border-top:1px solid var(--line);margin-top:64px;padding-top:28px;display:grid;gap:12px;max-width:none}
-.legal p{max-width:78em}
-@media(max-width:820px){.cols{grid-template-columns:1fr 1fr}.cols>:first-child{grid-column:1/-1}}
-
-@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){
-.rise{animation:rise linear both;animation-timeline:view()}.rise.b{animation-name:riseb}
-@keyframes rise{from{transform:translateY(70px)}to{transform:translateY(-70px)}}
-@keyframes riseb{from{transform:translateY(-20px)}to{transform:translateY(20px)}}
-}}
-</style></head>
-<body class="site ui" data-t="dark">
-<header class="top ui" data-t="dark"><div class="wrap"><a class="home" href="#top" aria-label="Pouch, home" id="lk"></a><nav aria-label="Site"><a href="#how">How it works</a><a href="#price">Pricing</a><a href="#business">For business</a><a href="#help">Help</a></nav><a class="btn btn-1" href="app.html">Open app</a></div></header>
-<main id="top">
-<section class="hero" data-t="dark"><div class="wrap"><h1 class="d1">Spend your stocks like cash</h1><p class="body" style="font-size:clamp(18px,1.6vw,22px)">Pay anyone in dollars. Keep the rest in stock.</p><div class="ctas"><a class="btn btn-1" href="app.html">Create account</a><a class="btn btn-2" href="#how">See how it works</a></div></div><canvas id="pouch" aria-hidden="true"></canvas><div class="spent" aria-hidden="true"><span></span><span></span></div></section>
-<section class="from" data-t="dark"><div class="wrap"><span>Spend from</span><!-- filled from the list of stocks --></div></section>
-
-<section class="sec-y" data-t="light" id="how" style="background:#fff"><div class="wrap two"><div><h2 class="d2">One number. All of it spendable.</h2><div class="facts"><div><b>8</b><span class="body">stocks and funds to spend from</span></div><div><b>0.5%</b><span class="body">fee, shown before you pay</span></div><div><b>24/7</b><span class="body">weekends and holidays too</span></div></div></div><div class="pics"><div class="rise"><div class="z" data-phone="home light"></div></div><div class="rise b"><div class="z" data-phone="review dark"></div></div></div></div></section>
-
-<section class="sec-y" data-t="dark"><div class="wrap"><div class="week-h"><h2 class="d2">Wall Street opens 32.5 hours a week. Pouch opens 168.</h2><p class="body">Pay at midnight or on a Sunday. When the market is closed, you see the price gap before you agree to it.</p></div><div class="week" id="week" role="img" aria-label="The 168 hours of a week. The US market is open Monday to Friday from 9:30 am to 4 pm New York time, 32.5 hours. Pouch works in all 168."></div><div class="key"><span style="--c:#fff">US market and Pouch open</span><span style="--c:var(--signal)">Only Pouch open</span><span class="nowk" style="--c:var(--signal)" id="nowk"></span></div></div></section>
-
-<section class="sec-y" data-t="light" style="background:#fff"><div class="wrap" id="keep"><p class="body" style="margin-bottom:12px">You keep</p><p class="keepnum"><span id="kn">9.9288</span> AAPL</p><div class="two" style="margin-top:clamp(56px,7vw,112px);align-items:start"><div style="display:grid;gap:20px;justify-items:start"><h2 class="d2" style="font-size:clamp(36px,4.2vw,60px)">Sell only what the payment needs</h2><p class="body">A coffee costs a sliver of a share. The rest stays where it is.</p></div><ul class="ledger" id="ledger"></ul></div></div></section>
-
-<section data-t="light" style="padding:clamp(12px,1.6vw,24px)"><div class="panel lime"><div class="txt"><h2 class="d2">Get paid in cash or in stock</h2><p class="body">Send a link. They pay in whatever they hold, you receive what you chose.</p><div class="seg" role="group" aria-label="Receive as" id="recv"><button class="on">Cash</button><button>NVDA</button></div></div><div class="z" id="reqphone"></div></div></section>
-
-<section class="lattice" data-t="dark"><canvas id="lat" aria-hidden="true"></canvas><div class="wrap"><h2 class="d2" style="max-width:13em">Only you can move your money</h2><p class="body">Your account accepts quantum-safe signatures and nothing else. We can’t move your money, and neither can anyone who breaks today’s keys.</p></div></section>
-
-<section class="sec-y" data-t="light" style="background:#fff"><div class="wrap two" style="align-items:start"><div><h2 class="d2" style="margin-bottom:clamp(40px,5vw,72px)">Bring the stocks you already hold</h2><ol class="walk" id="walk"></ol></div><div class="shot"><div class="z" id="walkphone"></div></div></div></section>
-
-<section class="sec-y" data-t="light" id="price"><div class="wrap"><h2 class="d2">One fee. That’s it.</h2><div class="prices"><div class="card"><span class="d3">Pay, send, buy, sell, swap</span><div><p class="big">0.5%</p><p class="body">Shown before you confirm</p></div></div><div class="card"><span class="d3">Receive</span><div><p class="big">Free</p><p class="body">In cash or stock</p></div></div><div class="card"><span class="d3">Network fees</span><div><p class="big">$0</p><p class="body">Pouch pays them</p></div></div></div><div class="card try"><label>Drag to try an amount<input type="range" min="5" max="1000" step="5" value="120" id="fee"></label><div><span class="sec">They get</span><p class="big num" id="f1">$120.00</p></div><div><span class="sec">Fee</span><p class="big num" id="f2">$0.60</p></div><div><span class="sec">You keep</span><p class="big num" id="f3">9.6443</p></div></div></div></section>
-
-<section data-t="light" style="padding:clamp(12px,1.6vw,24px)" id="business"><div class="panel ui" data-t="dark" style="background:#000"><div class="txt"><h2 class="d2">Let customers pay with stocks</h2><p class="body">Add one button. They pay from their Pouch, you receive dollars.</p><a class="btn btn-1" href="#business">Read the guide</a></div><div class="shop" data-t="light" id="order" role="img" aria-label="A checkout for $48.00 at Café Mila with a Pay with Pouch button. After paying, Café Mila has the money."><div style="display:flex;justify-content:space-between;align-items:center"><span class="sec">Order 1042</span><span style="display:flex;gap:10px;align-items:center">Café Mila <span class="disc" id="shopdisc">CM</span></span></div><p class="num num-xl">$48.00</p><span class="btn btn-1 paybtn" id="paywith"></span><p class="sec sm" id="paynote" style="text-align:center">Waiting for payment</p></div></div></section>
-
-<section class="sec-y" data-t="light" id="help"><div class="wrap qs"><h2 class="d2" style="font-size:clamp(36px,4.2vw,60px)">Questions</h2><div id="faq"></div></div></section>
-
-<section class="last" data-t="dark"><div class="wrap"><h2 class="d1">Open your Pouch</h2><a class="btn btn-1" href="app.html">Create account</a><div class="z" data-phone="review dark last"></div></div></section>
-</main>
-<footer data-t="light" class="ui"><div class="wrap"><div class="cols"><div id="lk2"></div><div><h3>Product</h3><a href="#how">How it works</a><a href="#price">Pricing</a><a href="app.html">Open app</a></div><div><h3>Business</h3><a href="#business">For business</a><a href="#business">Developers</a></div><div><h3>Help</h3><a href="#help">Questions</a><a href="#help">Terms</a><a href="#help">Privacy</a></div></div><div class="legal"><p>Pouch is software, not a bank or a broker. Stock tokens are xStocks, issued by Backed Assets (JE) Limited. They track the price of a stock and are not shares in the company. Their value can fall. Not available to US persons, or in the UK, Canada, Australia or sanctioned countries.</p><p>Amounts on this page are examples. Built on X Layer.</p></div></div></footer>
-<script src="icons.js"></script><script src="motion.js"></script><script src="samples.js"></script><script src="chart.js"></script><script src="ui.js"></script><script src="app.js"></script>
-<script>{
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],calm=M.calm,{usd,n4}=P;
-$('.from .wrap').insertAdjacentHTML('beforeend',Object.keys(P.S).map(t=>`<span class="co">${P.disc(t)}${t}</span>`).join(''));
-$('#lk').innerHTML=P.lockup(30);$('#lk2').innerHTML=P.lockup(34);
-const seen=(el,fn,t=.35)=>new IntersectionObserver(([e],o)=>{if(e.isIntersecting){fn();o.disconnect()}},{threshold:t}).observe(el);
-const watch=(el,fn,t=.3)=>new IntersectionObserver(([e])=>fn(e.isIntersecting),{threshold:t}).observe(el);
-// A phone that runs the real screens. It starts when you reach it and hands over when you touch it.
-const phone=(el,opt)=>{const p=document.createElement('div');el.replaceChildren(p);return P.app(p,opt)};
-const tours={
- home:[['[data-hrange] button:nth-of-type(3)',1600],['[data-hrange] button:nth-of-type(4)',1300],['[data-hrange] button:nth-of-type(1)',1300],['.nav [data-go=stocks]',1200],['[data-stock=NVDA]',900],['[data-range] button:nth-of-type(3)',1300],['[data-back]',1500]],
- review:[['[data-pay]',1500],['.pair [data-go=home]',2400]],
- last:[['[data-pay]',1600]]};
-$$('[data-phone]').forEach(e=>{const[n,t,k]=e.dataset.phone.split(' ');phone(e,{start:n,theme:t,tour:tours[k??n]})});
-
-// Nav takes the theme of the section under it
-const top=$('header.top'),secs=$$('main>section,footer');
-let last=0;const nav=()=>{const s=secs.find(x=>{const r=x.getBoundingClientRect();return r.top<=40&&r.bottom>40})||secs[0];top.dataset.t=s.dataset.t;top.style.background=scrollY>40?getComputedStyle(s).backgroundColor:'none';const d=scrollY-last;if(Math.abs(d)>6){top.classList.toggle('away',d>0&&scrollY>200);last=scrollY}};
-addEventListener('scroll',nav,{passive:true});nav();
-
-// Hero: the pouch fills once, then payments leave it now and then. It leans toward your pointer.
-const cv=$('#pouch'),hero=P.pouch(cv,{cols:innerWidth<820?46:64}),tag=$('.spent'),pays=[['Café Mila','−$24.00'],['Groceries','−$61.40'],['Kofi','−$40.00'],['Airtime','−$5.00']];let pi=0,hv=true;
-const spend=()=>{const[a,b]=pays[pi++%pays.length];tag.children[0].textContent=a;tag.children[1].textContent=b;const small=innerWidth<820;hero.pay(small?.72:.98,small?.12:.3);setTimeout(()=>tag.classList.add('on'),calm.matches?0:620);if(!calm.matches)setTimeout(()=>tag.classList.remove('on'),3400)};
-hero.fill(3,300).then(()=>{setTimeout(spend,500);if(!calm.matches)setInterval(()=>{if(!document.hidden&&hv)spend()},5200)});
-watch(cv,v=>hv=v,.1);
-$('.hero').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;hero.light(Math.max(-1,Math.min(1,(x-.5)*2.2)));hero.touch(x,y)});
-$('.hero').addEventListener('pointerleave',()=>{hero.light(null);hero.touch()});
-
-// The week fills in the order the hours pass
-const wk=$('#week'),days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],hh=h=>h%12===0?(h?'12 pm':'12 am'):h%12+(h<12?' am':' pm');
-const ny=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',hourCycle:'h23'}).formatToParts(new Date()),nd=ny.find(p=>p.type==='weekday').value,nh=+ny.find(p=>p.type==='hour').value;
-let g='<span class="hr"></span>'+[0,6,12,18].map(h=>`<span class="hr" style="grid-column:${h+2}/span 6">${hh(h)}</span>`).join('');
-days.forEach((d,i)=>{g+=`<span class="day">${d}</span>`;for(let h=0;h<24;h++){const o=i<5&&h>9&&h<16,f=i<5&&h===9,now=d===nd&&h===nh;g+=`<i class="${o?'m':f?'h':''}${now?' now':''}" style="--d:${h+i*10}" data-l="${d} ${hh(h)}: ${o?'market and Pouch open':f?'market opens at 9:30':'only Pouch open'}${now?'. Now in New York':''}"></i>`}});
-wk.innerHTML=g;$('#nowk').textContent=`Now in New York: ${nd} ${hh(nh)}`;
-const tip=document.createElement('div');tip.className='tip';tip.hidden=true;document.body.append(tip);
-wk.addEventListener('pointermove',e=>{const c=e.target.closest('i');tip.hidden=!c;if(c){const r=c.getBoundingClientRect();tip.textContent=c.dataset.l;tip.style.left=Math.min(Math.max(r.left+r.width/2,130),innerWidth-130)+'px';tip.style.top=r.top+scrollY+'px'}});
-wk.addEventListener('pointerleave',()=>tip.hidden=true);
-if(calm.matches)wk.classList.add('on');else seen(wk,()=>wk.classList.add('on'));
-
-// The ledger: a payment lands on top, presses the list down, and what you keep turns to the new number
-const book=[['Café Mila',24],['Groceries',61.4],['Kofi',40],['Airtime',5],['Landlord',350],['Bus fare',2.5],['Lunch',12.8]],led=$('#ledger'),kn=$('#kn');let held=10,bi=0;
-const post=quiet=>{if(bi&&bi%book.length===0)held=10;const[n,a]=book[bi++%book.length];held-=Math.ceil(a*1.005/339.12*1e4)/1e4;if(quiet)kn.textContent=held.toFixed(4);else M.roll(kn,held.toFixed(4),{beats:5});const li=document.createElement('li');li.innerHTML=`<span>${n}</span><span>−$${a.toFixed(2)}</span>`;led.prepend(li);while(led.children.length>4)led.lastChild.remove();if(quiet||calm.matches)return;const h=li.offsetHeight;[...led.children].forEach((r,i)=>r.animate(i?[{transform:`translateY(${-h}px)`},{transform:'translateY(6px)',offset:.7},{transform:'none'}]:[{transform:`translateY(${-h}px)`,opacity:0},{transform:'none',opacity:1}],{duration:M.ms(4),easing:M.EASE}))};
-for(let i=0;i<4;i++)post(true);
-let kv=false;watch($('#keep'),v=>kv=v);
-if(!calm.matches)setInterval(()=>{if(kv&&!document.hidden)post()},2400);
-
-// Get paid: the switch on the page and the one in the phone are the same switch
-const rq=phone($('#reqphone'),{start:'request',theme:'light'}),R0=$('#recv');M.thumb(R0,0,false);
-const pickR=i=>{M.thumb(R0,i);$$('#reqphone [data-recv] button')[i].click()};
-R0.onclick=e=>{const b=e.target.closest('button');if(b)pickR([...R0.querySelectorAll('button')].indexOf(b))};
-$('#reqphone').addEventListener('click',e=>{const b=e.target.closest('[data-recv] button');if(b&&e.isTrusted)M.thumb(R0,b.textContent==='NVDA'?1:0)});
-if(!calm.matches)seen(R0,()=>setTimeout(()=>pickR(1),900),1);
-
-// Steps: each one plays on the phone, then the next begins
-const W=[['Create your account','One passkey and one recovery code.','passkey',[['[data-fp]',900],['.pair [data-copy]:last-child',900],['[data-id=saved]',1300]],8200],['Bring your stocks','From OKX Wallet, another wallet or an exchange.','where',[['[data-go=connect]',900],['[data-connect]',1300],['[data-movebtn]',1100]],13400],['Pay','Type an amount. See what you keep. Confirm.','amount',[['[data-key="2"]',900],['[data-key="4"]',250],['[data-amount]',900],['[data-pay]',1200]],8600]];
-$('#walk').innerHTML=W.map(([t,p,,,d],i)=>`<li style="--dur:${d}ms"><button aria-expanded="${!i}"><span class="n">${i+1}</span><span class="d3">${t}</span><span class="more"><p><span>${p}</span></p></span></button></li>`).join('');
-let wt=0,cur;const step=(i,play=true)=>{clearTimeout(wt);cur?.stop();$$('#walk li').forEach((l,j)=>{l.classList.remove('run');l.firstChild.setAttribute('aria-expanded',j===i)});const auto=play&&!calm.matches;cur=phone($('#walkphone'),{start:W[i][2],theme:'dark',state:{ext:1,amt:auto&&i===2?'':'24'},tour:auto?W[i][3]:undefined,loop:false});if(auto){void $('#walk').offsetWidth;$$('#walk li')[i].classList.add('run');wt=setTimeout(()=>step((i+1)%3),W[i][4])}};
-step(0,false);let wv=false;watch($('#walk').closest('section'),v=>{if(v&&!wv)step(0);if(!v&&wv){clearTimeout(wt);cur?.stop()}wv=v},.35);
-$('#walk').onclick=e=>{const b=e.target.closest('button');if(b)step($$('#walk button').indexOf(b))};
-$('#walkphone').addEventListener('pointerdown',()=>{clearTimeout(wt);$$('#walk li').forEach(l=>l.classList.remove('run'))});
-
-// Try an amount
-const fee=$('#fee'),calc=()=>{const a=+fee.value,f=Math.ceil(a*.5)/100;fee.style.setProperty('--p',(a-5)/995*100+'%');$('#f1').textContent=usd(a);$('#f2').textContent=usd(f);$('#f3').textContent=n4(10-Math.ceil((a+f)/339.12*1e4)/1e4);fee.setAttribute('aria-valuetext',`${usd(a)}, fee ${usd(f)}`)};fee.oninput=calc;calc();
-
-// Pay with Pouch: the same button as in the app, playing while it's on screen
-const pw=$('#paywith'),d0=$('#shopdisc'),note=$('#paynote');pw.innerHTML=`<span class="pl">${P.mark(26)}<span>Pay with Pouch</span></span><span class="dots"><i></i><i></i><i></i></span>`;
-let pv=false,pbusy=false;const checkout=async()=>{if(pbusy)return;pbusy=true;while(pv){await M.wait(1600);if(!pv)break;pw.classList.add('is-press');await M.wait(130);pw.classList.remove('is-press');pw.classList.add('shut');note.textContent='Confirming';await M.wait(1300);pw.classList.add('gone');await M.send($('#order'),pw,d0);d0.innerHTML=P.ic('check',22);d0.classList.add('landed');M.land(d0,4);note.textContent='Café Mila received $48.00';await M.wait(3200);pw.classList.remove('gone','shut');d0.textContent='CM';d0.classList.remove('landed');note.textContent='Waiting for payment'}pbusy=false};
-if(!calm.matches)watch($('#order'),v=>{pv=v;if(v)checkout()},.8);
-
-// Questions open and close at their real height
-$('#faq').innerHTML=[['Is Pouch a bank?','No. Pouch is software. Your stocks and dollars sit in an account only your key controls, and Pouch can’t move them without your signature.'],['What does quantum-safe mean?','A large enough quantum computer could work out the private key behind most wallets. None exists today. Your Pouch account only accepts post-quantum signatures, so that attack can’t move your money. It protects your account, not everything around it, such as the stock issuer.'],['What is a tokenized stock?','A token that tracks a US stock. Pouch uses xStocks on X Layer. The price follows the stock, but it isn’t a share in the company.'],['Who can use Pouch?','People in countries where xStocks are offered. They aren’t available to US persons, or in the UK, Canada, Australia or sanctioned countries.'],['What happens at night and at weekends?','You can still pay. You see how far the price is from the last close and tick to accept it. Limits are lower until the market opens.'],['Does the person I pay need Pouch?','No. They get digital dollars in any X Layer wallet, or open your pay link in a browser.']].map(([q,a],i)=>`<details${i?'':' open'}><summary>${q}</summary><div class="a"><p>${a}</p></div></details>`).join('');
-const fold=(d,open)=>{const a=d.querySelector('.a');a.getAnimations().forEach(x=>x.cancel());if(open){d.classList.remove('shut');d.open=true;if(!calm.matches)a.animate([{height:0,opacity:0},{height:a.scrollHeight+'px',opacity:1}],{duration:M.ms(3),easing:M.EASE})}else if(d.open){if(calm.matches)return void(d.open=false);d.classList.add('shut');a.animate([{height:a.offsetHeight+'px',opacity:1},{height:0,opacity:0}],{duration:M.ms(2),easing:M.EASE}).onfinish=()=>{d.open=false;d.classList.remove('shut')}}};
-$('#faq').onclick=e=>{const s=e.target.closest('summary');if(!s)return;e.preventDefault();const d=s.parentNode,o=!d.open||d.classList.contains('shut');$$('#faq details').forEach(x=>fold(x,x===d&&o))};
-
-// The field behind the signature section. Points shrink away from your pointer: nothing gets to the middle.
-{const c=$('#lat'),x=c.getContext('2d');let w,h,r=0,on=false,mx=-9,my=-9,tx=-9,ty=-9;const dpr=Math.min(devicePixelRatio||1,2);
-const draw=t=>{mx+=(tx-mx)*.14;my+=(ty-my)*.14;x.clearRect(0,0,c.width,c.height);x.fillStyle='#fff';x.beginPath();const s=(w<820?20:26)*dpr,cx=c.width/2,cy=c.height/2,T=calm.matches?0:t/2600;
-for(let j=0,y=s/2;y<c.height;y+=s,j++)for(let i=0,X=s/2;X<c.width;X+=s,i++){const dx=(X-cx)/(c.width*(w<820?.62:.4)),dy=(y-cy)/(c.height*(w<820?.36:.34)),q=Math.min(1,Math.max(0,(Math.sqrt(dx*dx+dy*dy)-.86)*2.4));const clear=q*Math.min(1,Math.max(0,(y/dpr-84)/60));if(clear<=0)continue;const v=.5+.5*Math.sin(i*.34+j*.2+T)*Math.cos(j*.42-i*.12-T*.7),n=Math.min(1,Math.hypot(X/dpr-mx,y/dpr-my)/150),z=s*(.07+.6*v*v)*clear*(.16+.84*n*n);x.rect(X-z/2,y-z/2,z,z)}x.fill()};
-const loop=t=>{draw(t);r=on&&!calm.matches?requestAnimationFrame(loop):0};
-const L=c.closest('section');L.addEventListener('pointermove',e=>{const b=c.getBoundingClientRect();if(tx<0){mx=e.clientX-b.left;my=e.clientY-b.top}tx=e.clientX-b.left;ty=e.clientY-b.top});L.addEventListener('pointerleave',()=>{tx=ty=-999});
-new ResizeObserver(()=>{w=c.clientWidth;h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;draw(performance.now())}).observe(c);
-new IntersectionObserver(([e])=>{on=e.isIntersecting;if(on&&!r)r=requestAnimationFrame(loop)}).observe(c)}
-}</script></body></html>
+body{margin:0;background:#f4f4f4;color:#000;font-family:Inter,system-ui,sans-serif}
+main{max-width:1210px;margin-inline:auto;padding:40px 20px 80px}
+h1,h2{font-family:var(--display);font-weight:500;letter-spacing:-.03em;margin:0}
+h1{font-size:40px;line-height:1.05}h2{font-size:24px;margin-top:56px}
+p{max-width:44em;margin:8px 0 16px;color:#5e5e5e;font-size:17px;line-height:1.45}
+img{display:block;width:100%;height:auto;border-radius:16px;margin-top:12px}
+</style></head><body><main>
+<h1>The website</h1>
+<p>Pictures of the finished page, at 1210 × 623 on a wide screen and at 390 × 844 on a phone. The rules are in brand.md §10.4. To see it move, build the app and open it.</p>
+<script>
+for (const [name, title, text] of [
+  ["hero", "The pouch, closed", "One line, two buttons, and the pouch in squares."],
+  ["hero-open", "The pouch, open", "Scrolling opens it. Stocks rise out with a price read from X Layer. Scrolling back closes it."],
+  ["how", "One number", "One frame for every phone, always whole, with its heading beside it."],
+  ["hours", "The week", "White: any stock. Grey: most stocks. Dark: dollars only. Lime: now."],
+  ["explore", "Explore Pouch", "A list beside one large picture. On a phone it opens in place."],
+  ["paid", "Get paid with a link", "The lime section. Words, switch and phone in one window."],
+  ["safe", "Only you can move your money", "The claim about keys, and no more than that."],
+  ["start", "Start in three steps", "Played one after another, until you choose one."],
+  ["price", "One fee", "Three figures and a slider."],
+  ["business", "For businesses", "Leads to the guide in the docs."],
+  ["help", "Questions", "Six, short."],
+  ["open", "Open your Pouch", "The same phone, dark."],
+  ["foot", "The footer", "Links, and the legal lines."],
+  ["docs", "Docs", "One column of words, built from docs/public."],
+]) document.currentScript.parentNode.insertAdjacentHTML("beforeend", `<h2>${title}</h2><p>${text}</p><picture><source media="(max-width:760px)" srcset="site/${name}-phone.webp"><img src="site/${name}-laptop.webp" alt="${title}" loading="lazy"></picture>`);
+</script></main></body></html>
