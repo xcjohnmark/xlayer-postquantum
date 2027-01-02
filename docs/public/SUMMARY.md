@@ -2,25 +2,25 @@
 
 * [What Pouch is](README.md)
 
-## Use Pouch
+## Start
 
 * [Get started](start.md)
 * [Bring your stocks in](bring.md)
+
+## Use
+
 * [Pay, send and request](pay.md)
 * [Hours and prices](hours.md)
 * [Fees](fees.md)
+* [Questions](questions.md)
 
-## Your account
+## Build
+
+* [Take payments](business.md)
+* [Developer guide](https://usepouch.xyz/developers)
+
+## Trust
 
 * [Security](security.md)
 * [Recovery](recovery.md)
-
-## For businesses
-
-* [Take payments](business.md)
-* [Developer guide](developers.md)
-
-## More
-
-* [Questions](questions.md)
 * [Resources](resources.md)

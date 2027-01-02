@@ -407,11 +407,12 @@ Full-width sections, black then white, one statement each, nothing explained twi
 5. Explore Pouch: what it does, one thing at a time, each with its own screen
 6. Get paid with a link: they pay with whatever they hold, you get dollars (the lime section)
 7. Only you can move your money
-8. Start in three steps, played
-9. One fee
-10. For businesses
-11. Questions
-12. Open your Pouch, and the footer with the legal lines
+8. Built for the post-quantum era: why the key has to last, what is signed with it, and what it doesn't cover (in the navigation as "Quantum-safe")
+9. Start in three steps, played
+10. One fee
+11. For businesses
+12. Questions
+13. Open your Pouch, and the footer with the legal lines
 
 **Phones.** One frame everywhere: a real phone's proportions, one even flat edge, inner and outer corners drawn from the same centre, no maker's hardware copied. A phone is always shown whole, with its heading beside it, and its size comes from the window's height as well as its width. On a small screen there is one phone at a time. Screens are the product's own components on sample money, and say so.
 
@@ -422,6 +423,16 @@ Full-width sections, black then white, one statement each, nothing explained twi
 **Payments.** Until the fee address is set, the line under the hero and the top of every docs page say that payments aren't switched on yet. Both go away by themselves when it is.
 
 **Public docs** are at `/docs`, built from the Markdown in `docs/public`, in the order of its `SUMMARY.md`. One column of words, the list of pages beside it, and nothing that runs. They describe what works. The other files in `docs/` are for building Pouch and are never linked as its documentation.
+
+### 10.5 The developer guide
+
+At `/developers`, linked from the website's navigation. Five short pages, each with one job: Overview, Quickstart, Webhooks, API reference, Security.
+
+- Three columns on a wide screen: the pages, the words, and this page's parts. On a phone, one column, with the pages behind a tap.
+- It follows the device's light or dark. Black, white and grey only; comments in code step back to grey, and nothing else is coloured.
+- Every step says what the reader should see when it worked.
+- Tables stack on a phone. Code scrolls sideways and has a copy button.
+- Until payments are on, every page says so at the top.
 
 ---
 
@@ -508,6 +519,8 @@ Full-width sections, black then white, one statement each, nothing explained twi
 | 2027-01-02 | **Lime in the hours grid means now.** Dollars-only hours have their own shade | Two thirds of the grid was lime, so the current hour was lost, and weekends looked the same as weeknights though no stock can be sold then | §4.3, §10.4 |
 | 2027-01-02 | **"Explore Pouch" replaces "You keep"**: a list beside one large picture | Your request, after Tempo's product section. What you keep is now one line under Pay | §10.4 |
 | 2027-01-02 | **Public docs live on our own site**, at `/docs`, as plain Markdown that GitBook could also read | You asked for docs, with GitBook if possible. GitBook puts its own domain on the free plan, writes back to the repository, and needs another account; our own pages keep the address, the security rules and the design | §10.4 |
+| 2027-01-02 | **The website has a post-quantum section, and the navigation points to it.** Spending stocks stays the main message | Your request: the hackathon is about the post-quantum era. The section ties it to the product: people hold stocks for decades, so the key has to last | §1.7, §10.4 |
+| 2027-01-02 | **The developer guide is five pages inside the website**, not GitBook or another service | Your decision. It costs nothing more, looks like Pouch, and tests can run its code | §10.5 |
 
 ---
 

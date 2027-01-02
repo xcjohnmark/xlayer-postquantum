@@ -165,7 +165,8 @@ The design rule: **offchain plans and explains; the account enforces.** Every nu
 | Quote service + spend planner | Worker + shared library | §12.2, §12.3 | Planner built as a library, and quotes made on the device; service planned |
 | Compliance | Worker + device | §12.5 | Country check, the issuer's sanctions list and pauses built; another screening provider planned |
 | Requests | Durable Objects + signed typed data | §12.4 | Built for dollars; requests for a stock planned |
-| Receive preferences, Pouch names | Worker + signed typed data | §12.6, §12.7 | Planned |
+| Pouch names | Worker + signed typed data | §12.7 | Built |
+| Receive preferences | Worker + signed typed data | §12.6 | Planned |
 | Indexer | One-minute cron + receipt reports | §15 | Built for accounts, requests and checkouts; feed prices and daily reconciliation planned |
 | Market data | Worker | §12.9 | Planned |
 | Webhooks and push | The one-minute cron | §12.10, §13.4 | Built |
@@ -1184,11 +1185,18 @@ Address screening sends only the wallet address to the provider (R25).
 - Table `receive_preference(address, token, accept_stock_when_closed, signature, nonce, updated_at)`. Set by the user in Settings; stored only with the account's signature of `ReceivePreference(address owner, address token, bool acceptStockWhenClosed, uint64 nonce, uint64 issuedAt)`, so the server can't silently change it.
 - Served by `GET /v1/receive-preference/{address}` with the signature, so SDK apps can verify it. Unknown address → cash, `signed: false`.
 
-### 12.7 Pouch names
+### 12.7 Pouch names (`packages/shared/src/names.ts`, `apps/api/src/names.ts`)
 
-- `PouchName(string name, address owner, uint64 nonce, uint64 issuedAt)` signed by the owner's account; stored with the signature; served with it.
-- Rules: 3–20 characters `[a-z0-9-]`, lowercase only, no leading/trailing hyphen; a reserved list (brands, "support", "pouch", "admin", tickers); look-alike check (confusable characters, edit distance ≤ 1 to a name with recent payments triggers review). Names are unique; changing a name frees the old one after 30 days.
-- Resolution `GET /v1/names/{name}` returns address + signature; the wallet verifies the signature before using it.
+**Decided and built.**
+
+- `PouchName(address owner, string name, uint64 issuedAt)`, EIP-712, domain "Pouch" with the account as `verifyingContract`, signed by the account's post-quantum key. It can't move money. An empty name gives the current one up.
+- **Only an account that is on X Layer can have a name,** so after its first payment. Making an address is free, and without this anyone could take thousands of names.
+- **Newest wins.** `issuedAt` does the work of a nonce: it must be within 10 minutes of now and later than anything the account signed before, so an old claim, which is public, can't be sent again.
+- **Rules:** 3 to 20 of `a–z`, `0–9` and single hyphens between them, never starting `0x`. Kept back: anything containing "pouch", "support", "official", "admin" and the like; the names of companies and tokens; every listed ticker.
+- **Look-alikes:** names that read the same share a *shape* ("marni", "mar-ni", "marn1" and "mami" are one), and only one of them can be taken. There is no review by hand. Names one letter apart are allowed, because real names often are, so the app always shows the address beside a name it looked up.
+- **A name given up** is kept for its old owner for 30 days. An account can give up three names in 30 days before it has to wait to change again.
+- **Using one:** `GET /v1/names/{name}` returns the claim, its signature and the public key. The payer's device checks the name, the signature, and that the key is the one the account holds on X Layer now. After a key is replaced the name stops working until its owner signs it again. `GET /v1/names/{address}` answers the other way round.
+- **What this doesn't stop:** a dishonest server could say a name doesn't exist, or serve a claim its owner has since given up. It can't invent one. Only the address is signed in a payment, and the last sheet shows all of it.
 
 ### 12.8 Indexer
 
@@ -1247,6 +1255,8 @@ Base URL `https://api.usepouch.xyz/v1`. JSON, UTF-8. Amounts are decimal strings
 | GET | `/health` | Public | Whether the contract, X Layer, the stored history and the relayer's OKB are fine; 503 when not (§18.4) |
 | GET | `/relay` | Public | Whether payments are on, and the fee address |
 | GET | `/relay/price/{ticker}` | Public | The issuer's price for one share |
+| POST | `/names` | The account's signature | Take, change or give up a Pouch name (§12.7) |
+| GET | `/names/{name or address}` | Public | The signed name |
 | POST | `/business` | Session, and the account's signature | Save the business profile (§13.2) |
 | GET | `/business` | Session | The profile, the end of the API key, the webhook address |
 | POST | `/business/key`, `/business/webhook`, `/business/webhook/test` | Session | Make a new API key; set the webhook address; send a test |
@@ -1272,7 +1282,6 @@ Base URL `https://api.usepouch.xyz/v1`. JSON, UTF-8. Amounts are decimal strings
 | GET | `/market-state` | Public | Per-stock states + calendar status |
 | GET | `/holdings/{address}` | Public (onchain data) | Supported balances (raw + shares + value), Spendable now |
 | GET | `/receive-preference/{address}` | Public | Signed preference or cash default |
-| GET | `/names/{name}` | Public | Address + signature |
 | GET | `/fx?currency=NGN` | Public | Rate, source, time |
 | POST | `/quotes` | Session or API key | Plan a payment (§12.2) |
 
@@ -1324,6 +1333,16 @@ Anyone can deliver a signed instruction by calling the account or the factory di
 - Addresses are public https hosts: no ports, passwords, IP addresses or bare names. Redirects aren't followed.
 - Delivery: at least once; first at once, then retries with exponential backoff for 24 h, 10 a minute; receivers dedupe by `id`. Every webhook carries `txHash` so the business can verify onchain independently.
 
+### 13.5 The developer guide (`apps/web/content/developers`)
+
+**Decided and built.** Five pages at `/developers`, written in Markdown and made into pages when the site is built.
+
+- **One source.** The same file gives the page, its text copy (`/developers/quickstart.md`) and its line in `/llms.txt`, the index that coding tools read (llmstxt.org). So they can't disagree.
+- **A small reader** (`lib/markdown.ts`) knows headings, paragraphs, lists, tables, notes and titled code. Anything else stops the build.
+- **Nothing in it can go stale unnoticed.** Every code sample is run by `apps/web/test-node/guide.test.tsx`. Every JSON sample, every webhook field and every row of the error table is compared with the real server's answers by `apps/api/test-node/guide.test.ts`. A sample that no test checks fails the tests.
+- Its pages load no code that can open an account's key (`KEYLESS`), and don't install the app on a reader's device.
+- **A late payment.** A signed payment can land up to 10 minutes after its checkout expires (R16), so the guide tells businesses to wait 15 minutes before they sell the item to someone else.
+
 ---
 
 ## 14. Data and storage
@@ -1344,7 +1363,7 @@ Anyone can deliver a signed instruction by calling the account or the factory di
 - `bytes32` values (`payment_id`, `reference`, `request_id`): lowercase hex `TEXT` (66 characters).
 - Every row copied from the chain keeps `block_number`, `block_hash`, `block_time_ms`, `tx_hash` and `log_index`. Its finality (`unsafe`, `safe` or `finalized`) isn't stored: it follows from its block and the safe and final blocks in `cursor`, so nothing has to be updated as blocks settle.
 - Timestamps: INTEGER milliseconds since the epoch (safe in 64 bits).
-- The entities are those in product §4.7. A table is added in the migration of the feature that uses it. **Built** (`apps/api/migrations`): `account`, `activity`, `cursor`, `payment_request`, `sign_in_nonce`, `session`, `push_subscription`, `business_profile`, `business`, `checkout`, `webhook_event`.
+- The entities are those in product §4.7. A table is added in the migration of the feature that uses it. **Built** (`apps/api/migrations`): `account`, `activity`, `cursor`, `payment_request`, `sign_in_nonce`, `session`, `push_subscription`, `business_profile`, `business`, `checkout`, `webhook_event`, `pouch_name`.
 - **`activity` is one table**, a row for each thing that happened to an account. The indexer and the wallet turn events into history with the same code (`packages/shared/src/activity.ts`), so they can't tell the same payment differently.
 - Payments never depend on the database. Without it they still go through, and the wallet still reads history from X Layer.
 

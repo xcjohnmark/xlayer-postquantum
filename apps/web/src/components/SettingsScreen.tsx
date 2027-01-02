@@ -12,7 +12,7 @@ import {
   iconSafe,
   iconShop,
 } from "../icons/generated";
-import { useAccount } from "../lib/queries";
+import { useAccount, useOwnName } from "../lib/queries";
 import { AppearancePicker } from "./AppearancePicker";
 import { Door } from "./Door";
 import { NoAccount } from "./Gate";
@@ -35,6 +35,7 @@ const GROUPS = [
     { href: "/settings/saved", title: "Saved people", detail: "Names for the people you pay", icon: iconPerson },
   ],
   [
+    { href: "/settings/profile", title: "Pouch name", detail: "Be paid by name", icon: iconPerson },
     { href: "/receive", title: "Receive", detail: "Your address and QR code", icon: iconReceive },
     { href: "/activity", title: "Activity", detail: "Money in and out", icon: iconActivity },
     { href: "/business", title: "Business", detail: "Take payments in person or on your website", icon: iconShop },
@@ -48,6 +49,7 @@ const GROUPS = [
 
 export function SettingsScreen() {
   const account = useAccount();
+  const name = useOwnName(account?.address).data?.name;
   return (
     <Page path="/settings">
       {account === null ? <NoAccount /> : null}
@@ -55,8 +57,11 @@ export function SettingsScreen() {
         <>
           <SecurityAlert account={account} />
           <div className="whoami">
-            <Avatar size="lg" />
-            <Address address={account.address} short />
+            <Avatar name={name} size="lg" />
+            <span>
+              {name ? <b>@{name} </b> : null}
+              <Address address={account.address} short />
+            </span>
           </div>
           {GROUPS.map((links) => (
             <nav key={links[0].href} className="card" aria-label={links[0].title}>

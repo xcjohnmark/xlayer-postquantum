@@ -18,15 +18,16 @@ You hold stock. The person you pay gets exact dollars. Pouch sells just enough s
 - **Hidden amounts:** one tap puts your balance away on every screen.
 - **Buy:** turns cash into stock.
 - **Request:** a link or QR code, signed by the account it pays. The payer's app checks the signature on their device, so nobody can change who gets paid. Someone without Pouch can pay from any wallet.
-- **Business payments:** checkouts tied to a profile the business signed, taken in person or on a website, with API keys, signed webhooks and [an SDK](packages/sdk/README.md). The guide is at [usepouch.xyz/docs/developers](https://usepouch.xyz/docs/developers).
+- **Names:** be paid as `@ada`. The account signs its name, and the payer's device checks that signature before using it.
+- **Business payments:** checkouts tied to a profile the business signed, taken in person or on a website, with API keys, signed webhooks and [an SDK](packages/sdk/README.md). The guide is at [usepouch.xyz/developers](https://usepouch.xyz/developers).
 - **Notices:** money in and out, and security warnings, on the device and in a list in the app.
 - **Recovery:** a saved code replaces a lost key after 3 days. The owner is warned, and can stop it.
 - **Price protection:** you sign the most stock a sale may take. The app refuses to sell when the pool is more than 2% from the issuer's price, or Chainlink's.
 - **Honest limits:** $250 a payment while Pouch is new. No stock trading in countries where xStocks aren't offered, on weekends or US market holidays, or whenever the issuer gives no price. Paying from dollars, and sending a stock as it is, still work then.
 
-What needs the relayer (payments, requests, notices and business payments) is built and tested, and waits for it to go online.
+What needs the relayer (payments, requests, names, notices and business payments) is built and tested, and waits for it to go online.
 
-Not built yet: names, weekend trading, and bringing stocks in from wallets other than OKX Wallet. [docs/plan.md](docs/plan.md) has the full list.
+Not built yet: weekend trading, and bringing stocks in from wallets other than OKX Wallet. [docs/plan.md](docs/plan.md) has the full list.
 
 ## How post-quantum signing is used
 
@@ -43,6 +44,7 @@ A relayer submits signed payments and pays the network fee. It uses an ordinary 
 | X Layer's own verifier accepts these signatures and refuses altered ones | `npm run test:live`: real signatures, real verifier, real tokens and pools on mainnet's state. It sends nothing and costs nothing |
 | Only the account's key moves money | `npm run test:contracts`, and [contracts/REVIEW.md](contracts/REVIEW.md), which lists each rule beside the test that proves it |
 | Nobody can change a payment request | `packages/shared/test/request.test.ts` |
+| Nobody can point a name at another account | `apps/web/test-node/names.test.ts` |
 | The deployed contract is this code | `node scripts/checks/deployed.mjs`, once it is deployed |
 | The usage numbers are real | [usepouch.xyz/numbers](https://usepouch.xyz/numbers) links every transaction. `scripts/checks/numbers.mjs` rebuilds the page from the chain |
 

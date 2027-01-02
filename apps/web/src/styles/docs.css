@@ -137,7 +137,7 @@
     letter-spacing: -0.02em;
     scroll-margin-top: var(--space-6);
   }
-  & :is(p, ul, ol, table, pre) {
+  & :is(p, ul, ol, table) {
     margin: 0 0 var(--space-4);
   }
   & :is(ul, ol) {

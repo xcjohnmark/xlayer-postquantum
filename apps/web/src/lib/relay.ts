@@ -29,6 +29,7 @@ import {
   RelayResultSchema,
   type RelaySale,
   type SignedBusiness,
+  type SignedName,
   type SignInSchema,
   STOCKS,
   type StockConfig,
@@ -67,6 +68,7 @@ export async function call<S extends v.GenericSchema>(
     | PushOn
     | { endpoint: string }
     | SignedBusiness
+    | SignedName
     | { url: string }
     | { usdMicros: bigint; order: string; expiry: bigint }
     | Record<string, never>,

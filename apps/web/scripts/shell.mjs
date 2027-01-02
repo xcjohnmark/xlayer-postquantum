@@ -204,7 +204,12 @@ export function servedPath(relHtml) {
  * public page has no use for it either.
  */
 const KEY_CODE = { "the key vault": "PASSKEY_UNSUPPORTED", "the signing library": "RejNTTPoly" };
-export const KEYLESS = ["bring.html", "index.html"];
+export const KEYLESS = [
+  "bring.html",
+  "index.html",
+  "developers.html",
+  ...["quickstart", "webhooks", "api", "security"].map((p) => `developers/${p}.html`),
+];
 
 /** What a page loads of it, from its own HTML. `read` gives the text of a file under `out/`. */
 export function keyCodeIn(html, read) {

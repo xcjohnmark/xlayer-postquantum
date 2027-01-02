@@ -36,7 +36,7 @@ export const EXPLORE: readonly Stage[] = [
   {
     title: "Take payments",
     text: "Show a code at the counter, or put a button on your website. You receive dollars and pay no fee.",
-    more: { href: "/docs/developers", label: "Add it to your website" },
+    more: { href: "/developers", label: "Add it to your website" },
     start: "till",
     steps: [],
   },

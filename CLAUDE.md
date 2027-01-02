@@ -8,6 +8,10 @@ years, which is why the key has to outlast today's cryptography. Read before cha
 - What the public reads: `docs/public`, shown at `/docs`. It describes only what works, and links to nothing internal.
 - Owner steps (accounts, keys, money): `docs/setup-plan.md`. Brand: `docs/brand.md`. Hackathon form: `docs/submission.md`.
 
+**The hackathon this is for** (co-hosts: X Layer and Pump.fun): products for the post-quantum era that serve real users and
+deliver real business value. Lead with the product, spending stocks like cash, and make the post-quantum part easy to
+find and true. Rules and deadline: the Hackathon track in `docs/plan.md`.
+
 ## Commands
 
 | What | Command |
@@ -32,7 +36,8 @@ Toolchain: Node 22+, Foundry 1.10.1 (`~/.foundry/bin`), Solidity 0.8.39 with via
 `contracts/` the account and its factory (Foundry) · `packages/shared` addresses, ABI, signing, unit maths and domain
 rules used by everything · `packages/sdk` what a business's server installs · `apps/api` the relayer: a light
 Cloudflare Worker in front of Durable Objects that do the work (technical.md §12.1) · `apps/web` the wallet and the
-website · `tests/live` checks against mainnet · `scripts/` checks of the deployment, prices and usage, key making and
+website · `apps/web/content/developers` the developer guide's words (tests run every sample in it) · `tests/live` checks
+against mainnet · `scripts/` checks of the deployment, prices and usage, key making and
 lint rules · `vendor/xlayer-sdk` OKX's post-quantum library.
 
 `docs/brand/system` the tokens, components, icons and stock logos the app imports as they are (change the design there

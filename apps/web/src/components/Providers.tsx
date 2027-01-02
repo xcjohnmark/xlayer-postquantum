@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { makeQueryClient } from "../lib/queryClient";
 import { serviceWorkerUrl } from "../lib/trustedTypes";
+import { isSite } from "../routes";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(makeQueryClient);
-  const onSite = usePathname() === "/";
+  const onSite = isSite(usePathname());
   useEffect(() => {
     // It precaches the whole app, so visitors who only read the public site don't download it.
     if (onSite) return;

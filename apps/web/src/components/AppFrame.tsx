@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
-import { isBare, isTab, wayBetween } from "../routes";
+import { isBare, isSite, isTab, wayBetween } from "../routes";
 import { Nav } from "./Nav";
 
 // Loaded with the app's own screens only, so a page without them, like `/bring`, never holds the signing code.
@@ -17,8 +17,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [at, setAt] = useState<{ path: string | null; way?: string }>({ path: pathname });
   if (at.path !== pathname) setAt({ path: pathname, way: wayBetween(at.path, pathname) });
-  // The public site, its docs and the gallery lay out their own page.
-  if (pathname === "/" || /^\/(docs|developers|gallery)(\/|$)/.test(pathname ?? "")) return <>{children}</>;
+  // The public site, its docs, the developer guide and the gallery lay out their own page.
+  if (isSite(pathname) || pathname?.startsWith("/gallery")) return <>{children}</>;
   const page = (
     <div key={pathname} className="page" data-way={at.way}>
       {children}

@@ -281,7 +281,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 0.3.2 Plain and wrapped addresses of eight stocks match the issuer's list; 18 decimals; each wrapper wraps the right stock.
 - [x] 0.3.3 Chainlink feeds: six of the eight stocks have one; each is within about 0.05% of its pool.
 - [x] 0.3.4 Pools: the factory returns each one; dollars in each; all eight answer a 30-minute average; the USDG/USDC pool exists and is deep.
-- [ ] 0.3.5 **Watch the feeds, the issuer's price and the pools over 1 January and the 2–3 January weekend** (T1). A small read-only script that samples every few minutes and writes a CSV. After-hours selling (11.4) and the calendar's weekend edges (3.5.1) wait for its result. *Seen on 1 January, a holiday: the issuer gives no price for any stock (`"quote": null`) and says its next session starts on 4 January at 01:00 UTC; the Chainlink feeds last moved at the end of the 31 December session. Both match our calendar. The recorder stopped on 31 December, so the weekend isn't being sampled; the feeds and pools can still be read back from past blocks.*
+- [ ] 0.3.5 **Watch the feeds, the issuer's price and the pools over 1 January and the 2–3 January weekend** (T1). A small read-only script that samples every few minutes and writes a CSV. After-hours selling (11.4) and the calendar's weekend edges (3.5.1) wait for its result. *Seen on 1 January, a holiday: the issuer gives no price for any stock (`"quote": null`) and says its next session starts on 4 January at 01:00 UTC; the Chainlink feeds last moved at the end of the 31 December session. Both match our calendar. The recorder stopped on 31 December and was started again on 2 January, so most of the weekend is being sampled.*
 - [ ] 0.3.6 Turn 0.3.2–0.3.4 into one script, `scripts/checks/token_list.mjs`, run before a stock is added and daily after launch. *Mostly done by `tests/live/tokenList.test.ts`, daily in CI. Left: compare the addresses with the issuer's own list.*
 
 ### Test cases
@@ -453,7 +453,7 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 3.3.1 `paymentId` derivations for single-use and reusable requests (technical §11.5).
 - [x] 3.3.2 Post-quantum keys, signing, verification and account addresses; `Payment`, `Sale`, key and recovery messages.
-- [ ] 3.3.3 `PaymentRequest`, `ReceivePreference`, `PouchName` and `SignIn`, signed by the account's key (technical §10.4, §12.4, §12.6, §12.7). *Built: `PaymentRequest` and `SignIn`, and business profiles and checkouts (Stage 15). Left: `ReceivePreference` and `PouchName`.*
+- [ ] 3.3.3 `PaymentRequest`, `ReceivePreference`, `PouchName` and `SignIn`, signed by the account's key (technical §10.4, §12.4, §12.6, §12.7). *Built: `PaymentRequest` and `SignIn`, and business profiles and checkouts (Stage 15). Also built: `PouchName`. Left: `ReceivePreference`.*
 
 ### Phase 3.4 Previews
 
@@ -679,8 +679,8 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 6.4 Pouch names
 
-- [ ] 6.4.1 Rules, reserved list, look-alike review (technical §12.7). **[Port]**
-- [ ] 6.4.2 Claim, change, remove; the wallet checks the signature before using a name. **[Port]**
+- [x] 6.4.1 Rules, kept-back names and look-alikes (technical §12.7). *Look-alikes are refused by rule; nothing is reviewed by hand.*
+- [x] 6.4.2 Claim, change, give up; the wallet checks the signature before using a name. Paid as `@name` from Pay and Send.
 
 ### Phase 6.5 Saved addresses
 
@@ -695,8 +695,8 @@ Step by step in setup-plan Phases 0–2.
 | TC6.3 | Expired, cancelled or already paid | `REQUEST_NOT_OPEN` |
 | TC6.4 | The same payer pays a single-use request twice | The account refuses the second |
 | TC6.5 | A preference with an older nonce | Refused |
-| TC6.6 | A name whose address was changed on the server | The wallet refuses it |
-| TC6.7 | Names "pouch", "support", "aaplx", "-amara" | Refused |
+| TC6.6 | **Built.** A name whose address was changed on the server | The wallet refuses it |
+| TC6.7 | **Built.** Names "pouch", "support", "aaplx", "-amara" | Refused |
 
 ### Exit gate
 
@@ -859,7 +859,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 9.2.2 The recovery code, shown once, with copy; the account is saved only after the person confirms they kept it.
 - [x] 9.2.3 Country and age confirmation, disclosures in plain words (product §5.3, §10.4); blocked countries see a clear screen. *`CountryScreen.tsx`. The answer stays on the device. Recovery is never blocked.*
 - [x] 9.2.4 A short, honest explanation of "quantum-safe": what it protects, and what it doesn't. *`/settings/about`, linked from Welcome and Settings.*
-- [ ] 9.2.5 Optional Pouch name (Stage 6).
+- [x] 9.2.5 Optional Pouch name. *In Settings, not in onboarding: a name needs an account that is on X Layer (technical §12.7).*
 
 ### Phase 9.3 Home
 
@@ -1062,7 +1062,7 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 12.6 Get paid your way
 
-- [ ] 12.6.1 "When I get paid, I receive…", signed. Pouch name: set, change, remove.
+- [ ] 12.6.1 "When I get paid, I receive…", signed. *Pouch name: built (6.4).*
 
 ### Test cases
 
@@ -1205,7 +1205,10 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 15.5 Documentation
 
-- [x] 15.5.1 The guide at `/docs/developers` (`/developers` still opens it): quickstart, webhook checks, errors, and the API for other languages. *Tests run its code.*
+- [x] 15.5.1 The guide at `/developers`: quickstart, webhook checks, errors, and the API for other languages. *Tests run its code.*
+- [x] 15.5.2 Five pages instead of one: Overview, Quickstart, Webhooks, API reference, Security, with a text copy of each and `/llms.txt` for coding tools (technical §13.5).
+- [ ] 15.5.3 A way to try a checkout without real money.
+- [ ] 15.5.4 The webhook check in other languages, run by tests like the rest.
 
 ### Test cases
 
@@ -1228,11 +1231,11 @@ Step by step in setup-plan Phases 0–2.
 **Spec:** technical §16–§19; product §5.5, §10.
 **Needs:** Stages 9–15.
 
-- [ ] 16.1 **Security:** every row of technical §16.1 with its evidence; `/security-review`; dependencies pinned and reviewed; final headers.
+- [ ] 16.1 **Security:** every row of technical §16.1 with its evidence; `/security-review`; dependencies pinned and reviewed; final headers. *Done so far: the live headers checked, no known dependency vulnerabilities, and the GitHub checks' outside actions pinned to exact commits.*
 - [ ] 16.2 **Edge cases:** every row of product §5.5, §10.5.3 and §10.6 has a test; every outside service fails safely (issuer's API, RPC, Chainlink, relayer, database).
 - [ ] 16.3 **Free-tier budget:** requests per user per day, CPU per route, database writes (T11).
 - [ ] 16.4 [Owner] **Devices:** the full script on an iPhone and an Android phone.
-- [ ] 16.5 **Accessibility and copy:** WCAG 2.2 AA; no banned words; "tracks AAPL", never "Apple shares".
+- [ ] 16.5 **Accessibility and copy:** WCAG 2.2 AA; no banned words; "tracks AAPL", never "Apple shares". *Done so far: an automatic WCAG 2.2 AA scan (axe) of 35 wallet screens with an account holding cash and stocks, on a local copy of X Layer; what it found is fixed. Left: a screen reader by hand, real devices, and the copy.*
 - [ ] 16.6 [Owner] **Bug bash:** use Pouch every day with small amounts and report everything.
 
 | ID | Case | Expected |
@@ -1291,7 +1294,7 @@ Step by step in setup-plan Phases 0–2.
 
 ### W4 Public docs
 
-- [x] W4.1 Twelve pages of plain Markdown in `docs/public`, shown at `/docs`, linked from the header, the footer and Explore. *Tests check every link, run the developer guide's code, and keep internal files out.*
+- [x] W4.1 Eleven pages of plain Markdown in `docs/public`, shown at `/docs`, linked from the header, the footer and Explore. The developer guide is the five pages of 15.5.2, listed beside them. *Tests check every link, and keep internal files out.*
 - [ ] W4.2 [Owner] Only if you want GitBook as well: it needs an account and a paid plan for our own address. It can read `docs/public` as it is.
 
 ### W2 Screens you can try (needs Stage 10)
@@ -1309,7 +1312,7 @@ Step by step in setup-plan Phases 0–2.
 
 ## Hackathon track
 
-**X Layer's post-quantum hackathon:** 30 December 2026 to **6 January 2027, 23:59 UTC**; winners on 7 January. It must run on X Layer mainnet. Judged on commercial potential, real users and activity on the chain, how well post-quantum technology is used, and how complete and easy it is. Only work done during the event counts, and made-up functionality can disqualify.
+**X Layer's post-quantum hackathon:** 30 December 2026 to **6 January 2027, 23:59 UTC**; winners on 7 January. It must run on X Layer mainnet. Its co-hosts are X Layer and Pump.fun, and it asks for products for the post-quantum era that **serve real users and deliver real business value**. So everything we show leads with spending stocks, and then says why the key behind it is post-quantum. Judged on commercial potential, real users and activity on the chain, how well post-quantum technology is used, and how complete and easy it is. Only work done during the event counts, and made-up functionality can disqualify.
 
 How Pouch answers each one:
 
@@ -1321,7 +1324,7 @@ How Pouch answers each one:
 | Complete and easy | Passkey to first payment in minutes; no network fees to think about | Stages 8–12 |
 
 - [ ] H.1.1 Follow the path in §2.2 in order. If time runs short, cut from the end of the list, never the tests.
-- [ ] H.2.1 Re-read the event page for rule changes, and for what it says about OKX Wallet's post-quantum features and the event's soulbound token (SBT).
+- [x] H.2.1 Re-read the event page for rule changes, and for what it says about OKX Wallet's post-quantum features and the event's soulbound token (SBT). *Same dates and rules. The form needs team information, a working build, steps to check it, and transaction links or contract addresses. OKX Wallet's upgrade is called "upcoming" and the SBT is only named, so there is nothing to build on yet.*
 - [ ] H.2.2 What fits honestly: bringing stocks in from OKX Wallet in one step (9.5.5); the SBT if a Pouch account can hold it (T7).
 - [ ] H.3.1 [Owner] Invite real people with small amounts and low limits. No payments to yourself dressed up as users.
 - [x] H.3.2 A short public page of real numbers, read from the chain: accounts, payments, dollars. *`/numbers`, filled by `scripts/checks/numbers.mjs`. It says nobody has paid yet until the script is run after the first payments.*
@@ -1429,3 +1432,8 @@ How Pouch answers each one:
 | 2027-01-02 | All | The version 2 design and the corrections made on GitHub combined. On weekends and US holidays Pay starts on dollars, "Everything I have" counts only what can be sold, and the website says so |
 | 2027-01-02 | 9.5.8 | Security review of the phone hand-off. After the right code was typed, a changed link could have sent the stocks to someone else. Fixed, with a test for each attack. Nothing could have been lost: nobody can bring stocks in before the contract is live |
 | 2027-01-02 | W1.6, W4.1 | The website simplified after the owner's review, and public docs added at `/docs`. Two writing skills installed for the words. Not live until the owner says so |
+| 2027-01-02 | 6.4, 9.2.5 | Pouch names built: signed by the account, proved on the payer's device, only for accounts on X Layer, and never two that look alike |
+| 2027-01-02 | W1, hackathon | The website explains the post-quantum part in its own section, linked from the navigation |
+| 2027-01-02 | 2.2, 4.7, 2.3 | The live day rehearsed on a local copy of X Layer: the deploy script gave the expected addresses, `deployed.mjs` passed, and $5 in USDC was paid from the app through the relayer by an account that didn't exist yet. The recipient got exactly $5.00 and the fee address $0.025. The copy has no post-quantum verifier, so a stand-in was used there; the live tests cover the real one. Selling stock wasn't rehearsed: the market was closed |
+| 2027-01-02 | 15.5.2 | The developer guide is now five pages, with text copies and an index for coding tools. Writing it showed one rule the old guide missed: a payment can still land up to 10 minutes after its checkout expires |
+| 2027-01-02 | 16.1, 16.5 | Accessibility and security pass. Fixed: faint "$0", chart buttons named differently from their labels, Enter not going on from an address, focus lost on the amount step, no message for text that is neither a name nor an address, and "You keep about" rounded up. Outside GitHub actions are pinned |

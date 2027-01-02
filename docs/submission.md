@@ -25,6 +25,8 @@ paid needs nothing: they open a link.
 - **Payment requests** are signed with the same ML-DSA key. The link holds the fingerprint of the request, X Layer's
   verifier checks it when it is made, and the payer's app checks it again on the device. A changed link, or a dishonest
   server, can't redirect a payment.
+- **Pouch names** (`@ada`) are signed with that key too, and the payer's device checks it, so a dishonest server can't
+  point a name at another account.
 - Keys come from a passkey, so nobody handles a 4,000-byte key. Signing uses OKX's `xlayer-pqc` library.
 - **What it doesn't cover** is said in the app: X Layer itself and the token issuers still use ordinary signatures.
 
@@ -37,10 +39,14 @@ which is a small fraction of a cent. Businesses take payments the same way, in p
 
 New: the account contract and its factory, the post-quantum keys, signing and recovery, the relayer, xStocks support,
 paying, selling, swapping and buying, requests and pay links, activity and charts read from the chain, bringing stocks in
-from OKX Wallet, the checks before signing, notices, business payments (signed profiles, checkouts, webhooks and an SDK),
+from OKX Wallet, the checks before signing, notices, signed names, business payments (signed profiles, checkouts, webhooks and an SDK),
 and the whole current design.
 **Reused** from an earlier project by the same author that never launched: the name, the logo, the first version of the
 interface components and some unit maths.
+
+## Team
+
+The form requires this. **[Fill in, owner: names, roles and a contact you are happy to share with the judges]**
 
 ## Links
 
@@ -63,8 +69,8 @@ interface components and some unit maths.
 ## What isn't done
 
 No independent audit. Payments are limited to $250. On weekends and US market holidays, or whenever the issuer gives no
-price, stock can't be bought, sold or swapped; paying from dollars and sending a stock as it is still work. Pouch names,
-weekend trading, and bringing stocks in from wallets other than OKX Wallet come next.
+price, stock can't be bought, sold or swapped; paying from dollars and sending a stock as it is still work. Weekend
+trading, and bringing stocks in from wallets other than OKX Wallet come next.
 
 ## Video script (2 to 3 minutes, on a phone, live app and real money)
 

@@ -28,7 +28,6 @@ export const SCREENS = [
     parent: "/welcome",
     session: false,
   },
-  { path: "/onboarding/name", title: "Choose a Pouch name", section: "onboarding", parent: "/home", session: true },
   { path: "/bring", title: "Bring your stocks", section: "onboarding", parent: "/home", session: false },
   { path: "/pay", title: "Pay", section: "pay", parent: "/home", session: true },
   { path: "/pay-link", title: "Pay request", section: "public", parent: "/home", session: false },
@@ -54,7 +53,7 @@ export const SCREENS = [
   { path: "/settings", title: "Settings", section: "settings", parent: "/home", session: true },
   {
     path: "/settings/profile",
-    title: "Profile and Pouch name",
+    title: "Pouch name",
     section: "settings",
     parent: "/settings",
     session: true,
@@ -80,6 +79,10 @@ export const SCREENS = [
   { path: "/settings/about", title: "About", section: "settings", parent: "/settings", session: false },
   { path: "/settings/delete", title: "Delete my data", section: "settings", parent: "/settings", session: true },
   { path: "/developers", title: "Developers", section: "public", session: false },
+  { path: "/developers/quickstart", title: "Quickstart", section: "public", parent: "/developers", session: false },
+  { path: "/developers/webhooks", title: "Webhooks", section: "public", parent: "/developers", session: false },
+  { path: "/developers/api", title: "API reference", section: "public", parent: "/developers", session: false },
+  { path: "/developers/security", title: "Security", section: "public", parent: "/developers", session: false },
   { path: "/numbers", title: "Numbers", section: "public", session: false },
   { path: "/offline", title: "Offline", section: "public", session: false },
 ] as const satisfies readonly Screen[];
@@ -108,6 +111,10 @@ export function screenAt(pathname: string | null): Screen | undefined {
   const rewrite = REWRITES.find((r) => path.startsWith(r.from.replace(/:[a-z]+$/i, "")));
   return rewrite ? SCREENS.find((s) => s.path === rewrite.to) : undefined;
 }
+
+/** The website, its docs and the developer guide: for anyone to read, laid out by themselves, without the app around them. */
+export const isSite = (pathname: string | null) =>
+  pathname === "/" || /^\/(docs|developers)(\/|$)/.test(pathname ?? "");
 
 export const sectionOf = (pathname: string | null): Section | undefined => screenAt(pathname)?.section;
 

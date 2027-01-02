@@ -95,13 +95,6 @@ const Blocks = ({ tokens }: { tokens: Token[] }): ReactNode =>
         ));
         return t.ordered ? <ol key={key}>{items}</ol> : <ul key={key}>{items}</ul>;
       }
-      case "code":
-        return (
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling block must be reachable from the keyboard
-          <pre key={key} className="codeblock" tabIndex={0}>
-            <code>{t.text}</code>
-          </pre>
-        );
       case "table": {
         const { header, rows } = t as Tokens.Table;
         return (
@@ -131,7 +124,7 @@ const Contents = ({ at }: { at: string }) =>
     <div key={g.title ?? ""}>
       {g.title ? <p>{g.title}</p> : null}
       {g.pages.map((p) => (
-        <Link key={p.slug} prefetch={false} href={docPath(p.slug)} aria-current={p.slug === at ? "page" : undefined}>
+        <Link key={p.href} prefetch={false} href={p.href} aria-current={p.slug === at ? "page" : undefined}>
           {p.title}
         </Link>
       ))}

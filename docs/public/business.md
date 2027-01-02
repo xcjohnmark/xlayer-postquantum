@@ -20,7 +20,7 @@ Send a [payment request](pay.md#request-money) in a message or an invoice. It su
 
 ## On your website
 
-Add a "Pay with stocks" button. Your server makes a checkout, and Pouch tells your server when it is paid. The [developer guide](developers.md) has the code.
+Add a "Pay with stocks" button. Your server makes a checkout, and Pouch tells your server when it is paid. The [developer guide](https://usepouch.xyz/developers) has the code.
 
 ## Good to know
 

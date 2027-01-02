@@ -8,6 +8,7 @@ import { loadOlder, readActivity } from "./activity";
 import { readKeys } from "./chain";
 import type { RangeKey } from "./chartWords";
 import { readDay, readHistory } from "./history";
+import { findByName, ownName } from "./names";
 import { savedPeople } from "./saved";
 import { loadAccount, type StoredAccount } from "./vault";
 import type { Moment } from "./worth";
@@ -27,6 +28,32 @@ export const useKeys = (address: Address | undefined) =>
     enabled: !!address,
     refetchInterval: 60_000,
   });
+
+export const useOwnName = (address: Address | undefined) =>
+  useQuery({
+    queryKey: ["own-name", address ?? "none"],
+    queryFn: () => ownName(address as Address),
+    enabled: !!address,
+    retry: false,
+    staleTime: 60_000,
+  });
+
+/** Who a typed name is, once the typing stops. */
+export function useNamed(name: string | null) {
+  const [settled, setSettled] = useState(name);
+  useEffect(() => {
+    const wait = setTimeout(() => setSettled(name), 400);
+    return () => clearTimeout(wait);
+  }, [name]);
+  return useQuery({
+    queryKey: ["named", settled ?? "none"],
+    queryFn: () => findByName(settled as string),
+    enabled: !!name && settled === name,
+    retry: false,
+    // Short, because what it pays can change.
+    staleTime: 30_000,
+  });
+}
 
 export function useActivity(address: Address | undefined) {
   const queries = useQueryClient();

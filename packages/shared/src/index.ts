@@ -12,6 +12,7 @@ export * from "./errors";
 export * from "./format";
 export * from "./ids";
 export * from "./market";
+export * from "./names";
 export * from "./planner";
 export * from "./push";
 export * from "./quantum";

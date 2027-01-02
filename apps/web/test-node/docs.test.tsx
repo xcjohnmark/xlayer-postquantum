@@ -83,7 +83,7 @@ describe("the public docs", () => {
     const and = (list: string[]) => `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
     const tickers = (list: readonly StockConfig[]) => and(list.map((s) => displayTicker(s.ticker)).sort());
     const limit = formatUsd(MAX_ORDER_USDC).replace(".00", "");
-    for (const slug of ["pay", "security", "business", "developers"]) expect(said(slug), slug).toContain(limit);
+    for (const slug of ["pay", "security", "business"]) expect(said(slug), slug).toContain(limit);
     expect(said("fees")).toContain(`the fee is ${formatUsd(pouchFee(120_000_000n))}`);
     expect(said("bring")).toContain(tickers(STOCKS));
     // At night only stocks with a Chainlink feed trade; the others wait for the market (lib/relay.ts).
@@ -94,7 +94,7 @@ describe("the public docs", () => {
   it("axe finds no serious or critical issue (contrast is checked in a browser)", async () => {
     document.documentElement.lang = "en";
     document.title = "Pouch docs";
-    for (const slug of ["hours", "developers"]) {
+    for (const slug of ["hours", "business"]) {
       document.body.innerHTML = pages.find((p) => p.slug === slug)?.html ?? "";
       const found = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
       expect(found.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);

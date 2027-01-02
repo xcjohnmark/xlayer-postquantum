@@ -5,15 +5,21 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { lexer, type Token, type Tokens } from "marked";
+import { lexer, type Token } from "marked";
 
 export interface DocLink {
   slug: string;
   title: string;
 }
+/** A page that is written elsewhere, like the developer guide, has no slug. */
+export interface DocEntry {
+  slug?: string | undefined;
+  title: string;
+  href: string;
+}
 export interface DocGroup {
   title?: string;
-  pages: DocLink[];
+  pages: DocEntry[];
 }
 
 const read = (file: string) => {
@@ -33,12 +39,14 @@ export function docGroups(): DocGroup[] {
   for (const line of read("SUMMARY.md").split(/\r?\n/)) {
     const title = /^## (.+)$/.exec(line)?.[1];
     if (title) groups.push({ title, pages: [] });
-    const page = /^\* \[(.+)\]\((.+)\.md\)$/.exec(line);
-    if (page?.[1] && page[2]) groups.at(-1)?.pages.push({ title: page[1], slug: page[2] });
+    const [, name, to] = /^\* \[(.+)\]\((.+)\)$/.exec(line) ?? [];
+    if (name && to) groups.at(-1)?.pages.push({ title: name, slug: /^(.+)\.md$/.exec(to)?.[1], href: docHref(to) });
   }
   return groups;
 }
-export const docPages = (): DocLink[] => docGroups().flatMap((g) => g.pages);
+/** The pages written in docs/public, in their order. */
+export const docPages = (): DocLink[] =>
+  docGroups().flatMap((g) => g.pages.flatMap(({ slug, title }) => (slug ? [{ slug, title }] : [])));
 
 export const docTokens = (slug: string): Token[] => lexer(read(`${slug}.md`));
 
@@ -59,12 +67,6 @@ export function docSummary(slug: string): string {
   const first = docTokens(slug).find((t) => t.type === "paragraph");
   return first ? plain(first) : "";
 }
-
-/** The code on a page, in order. Tests run it. */
-export const docCode = (slug: string): string[] =>
-  docTokens(slug)
-    .filter((t): t is Tokens.Code => t.type === "code")
-    .map((t) => t.text);
 
 /** Where a link in the docs leads on this site. */
 export function docHref(href: string): string {

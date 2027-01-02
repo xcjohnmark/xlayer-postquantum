@@ -11,7 +11,10 @@ import {
   formatShares,
   formatUnits,
   formatUsd,
+  formatUsdKept,
+  nameFrom,
   type PaymentRequest,
+  PouchApiError,
   pouchFee,
   stockByToken,
   WAD,
@@ -34,7 +37,7 @@ import {
   typedRaw,
   usable,
 } from "../lib/paying";
-import { useAccount, useAssets, useLive } from "../lib/queries";
+import { useAccount, useAssets, useLive, useNamed } from "../lib/queries";
 import { prepareFromSeveral, preparePayment, prepareSale, waitsToTrade } from "../lib/relay";
 import { forRequest, reportPaid, stillOpen } from "../lib/requests";
 import { MAX_NAME, type Saved, savedPeople, savePerson } from "../lib/saved";
@@ -154,8 +157,21 @@ export function PayPanel({ account, held }: { account: StoredAccount; held: read
   );
 }
 
-/** Who to pay: someone saved, or an address. Warns when it only looks like someone saved (product.md §10.5.3). */
-function People({
+/** Someone to choose. The address is always there, because names can look alike. */
+const Person = ({ name, address, onPick }: Saved & { onPick: (to: string, name?: string) => void }) => (
+  <button type="button" className="row" onClick={() => onPick(address, name)}>
+    <Avatar name={name} />
+    <span className="row-main">
+      <b>{name}</b>
+      <small>
+        <Address address={address} short />
+      </small>
+    </span>
+  </button>
+);
+
+/** Who to pay: someone saved, a Pouch name, or an address. Warns when it only looks like someone saved (product.md §10.5.3). */
+export function People({
   people,
   text,
   onText,
@@ -167,8 +183,8 @@ function People({
   text: string;
   onText: (text: string) => void;
   self: string;
-  /** Someone was chosen, by name or by a whole address. */
-  onPick?: (to: string) => void;
+  /** Someone was chosen. `name` is their Pouch name, when that is how they were found. */
+  onPick: (to: string, name?: string) => void;
   /** Shows everyone saved, to choose from. */
   list: boolean;
 }) {
@@ -183,13 +199,23 @@ function People({
       )
     : undefined;
   const mimics = known ? undefined : people.find((p) => p.address === twin);
+  // "@ada" asks for that Pouch name. Without the "@", only when nobody saved matches.
+  const asked = q.startsWith("@") || !found.length ? nameFrom(q) : null;
+  const named = useNamed(asked);
+  const missing =
+    asked && named.data === null
+      ? `Nobody has the name @${asked}.`
+      : named.error instanceof PouchApiError
+        ? named.error.message
+        : undefined;
   // A name being typed isn't a bad address yet.
-  const error = q.startsWith("0x") || !found.length ? recipientError(text.trim(), self) : undefined;
+  const neither = !asked && !found.length && q.length > 2;
+  const error = q.startsWith("0x") || neither ? recipientError(text.trim(), self) : asked ? missing : undefined;
   return (
     <>
       <Field
-        label={people.length ? "Name or address" : "Address"}
-        placeholder={people.length ? "Name or 0x…" : "0x…"}
+        label="Name or address"
+        placeholder="@name or 0x…"
         autoComplete="off"
         autoCapitalize="none"
         spellCheck={false}
@@ -202,18 +228,20 @@ function People({
           text={`Stop and check. This address starts and ends like ${mimics.name}'s, but it's a different one. Thieves make addresses like this.`}
         />
       ) : null}
-      {list && found.length && onPick ? (
+      {asked && named.isFetching ? <p className="hint">Looking for @{asked}…</p> : null}
+      {asked && named.data ? (
+        named.data === self ? (
+          <p className="hint">@{asked} is your own account.</p>
+        ) : (
+          <section className="card" aria-label="Found">
+            <Person name={`@${asked}`} address={named.data} onPick={onPick} />
+          </section>
+        )
+      ) : null}
+      {list && found.length ? (
         <section className="card" aria-label="People you saved">
           {found.map((p) => (
-            <button key={p.address} type="button" className="row" onClick={() => onPick(p.address)}>
-              <Avatar name={p.name} />
-              <span className="row-main">
-                <b>{p.name}</b>
-                <small>
-                  <Address address={p.address} short />
-                </small>
-              </span>
-            </button>
+            <Person key={p.address} {...p} onPick={(address) => onPick(address)} />
           ))}
         </section>
       ) : null}
@@ -222,8 +250,8 @@ function People({
 }
 
 /** Offered once a payment is confirmed, so the next one needs no copying. */
-function SaveThem({ address }: { address: Addr }) {
-  const [name, setName] = useState("");
+function SaveThem({ address, known = "" }: { address: Addr; known?: string | undefined }) {
+  const [name, setName] = useState(known);
   const [people, setPeople] = useState(savedPeople);
   if (people.some((p) => p.address === address)) return null;
   return (
@@ -293,6 +321,8 @@ function SendForm({
   // biome-ignore lint/correctness/useExhaustiveDependencies: read again after a payment, when someone may have been saved
   useEffect(() => setPeople(savedPeople()), [flow.sent]);
   const [to, setTo] = useState<string>(asked?.request.recipient ?? "");
+  /** Who was found by their Pouch name. Only the address is ever signed. */
+  const [named, setNamed] = useState<Saved>();
   /** Whether the person is settled, and the amount comes next. */
   const [chosen, setChosen] = useState(false);
   const unitFor = (a: Asset) => (a.kind === "cash" || path !== "/send" ? "usd" : "shares");
@@ -328,13 +358,16 @@ function SendForm({
   /** Why nothing can be sold for this now. A stock sent as it is never waits. */
   const waits = path === "/send" || (everything && sources.length) ? null : waitsFor(asset);
   const ready = !!target && raw > 0n && !over && !waits && (!afterHours || consent);
-  const person = people.find((p) => p.address === target);
+  const person = people.find((p) => p.address === target) ?? (named?.address === target ? named : undefined);
 
   /** What stays, near enough to decide by. The sheet that follows works it out from the exact instruction. */
   const keep = useMemo(() => {
     if (everything || raw === 0n || over) return undefined;
     const cost = raw + pouchFee(raw);
-    if (!selling) return shown(asset, asset.raw > cost ? asset.raw - cost : 0n, 4);
+    if (!selling) {
+      const left = asset.raw > cost ? asset.raw - cost : 0n;
+      return asset.kind === "cash" ? `${formatUsdKept(left)} ${asset.ticker}` : shown(asset, left, 4);
+    }
     if (!asset.shareE8) return undefined;
     const has = (asset.raw * asset.multiplierWad) / WAD;
     const sold = (cost * 10n ** 20n) / asset.shareE8;
@@ -376,7 +409,7 @@ function SendForm({
           {...(asked ? {} : { onAgain: startAgain })}
           {...(panel ? { onDone: startAgain } : {})}
         >
-          {paid ? <SaveThem address={target} /> : null}
+          {paid ? <SaveThem address={target} known={person?.name} /> : null}
         </SentView>
       ),
     });
@@ -392,7 +425,8 @@ function SendForm({
         setTo(named ? named.address : t);
       }}
       self={account.address}
-      onPick={(address) => {
+      onPick={(address, name) => {
+        setNamed(name ? { address: address as Addr, name } : undefined);
         setTo(address);
         setChosen(true);
       }}
@@ -407,13 +441,19 @@ function SendForm({
         </Link>
       ),
       body: (
-        <div className="fill">
+        <form
+          className="fill"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (target) setChosen(true);
+          }}
+        >
           {who(true)}
           <div className="grow" />
-          <Button variant="primary" size="lg" block disabled={!target} onClick={() => setChosen(true)}>
+          <Button type="submit" variant="primary" size="lg" block disabled={!target}>
             Continue
           </Button>
-        </div>
+        </form>
       ),
     });
   }
@@ -471,6 +511,7 @@ function SendForm({
       ) : null}
       {fixed === undefined ? (
         <AmountEntry
+          takesFocus={chosen && !panel}
           input={amount}
           onInput={setAmount}
           ticker={displayTicker(asset.ticker)}

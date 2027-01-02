@@ -1,9 +1,7 @@
-import "../../styles/docs.css";
-import { DocPage, docMetadata } from "../../components/Docs";
+import { Guide, guideMeta } from "../../components/guide/Guide";
 
-/** The address the SDK and older links know. The page itself belongs to the docs. */
-export const metadata = docMetadata("developers");
+export const metadata = guideMeta("overview");
 
 export default function Page() {
-  return <DocPage slug="developers" />;
+  return <Guide file="overview" />;
 }
