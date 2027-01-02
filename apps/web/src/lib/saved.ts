@@ -13,7 +13,10 @@ export interface Saved {
 export function savedPeople(): Saved[] {
   try {
     const list = JSON.parse(localStorage.getItem(KEY) ?? "[]") as Saved[];
-    return list.filter((s) => checkAddress(s.address).ok && canReceive(s.address) && typeof s.name === "string");
+    return list.flatMap(({ address, name }) => {
+      const a = checkAddress(address);
+      return a.ok && canReceive(a.address) && typeof name === "string" ? [{ address: a.address, name }] : [];
+    });
   } catch {
     return [];
   }

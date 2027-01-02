@@ -47,6 +47,8 @@ describe("the link that carries an account into OKX Wallet (TC9.11, TC9.12)", ()
     const two = readLink(`${hash}&to=${getAddress(FROM)}&n=${"00".repeat(16)}`, NOW);
     expect(two).toEqual({ ok: true, destination: good });
     expect(link(TO)).toEqual({ ok: false, why: "bad" });
+    // Pouch never writes OKX's XKO style, so a link with one isn't Pouch's.
+    expect(link(`XKO${getAddress(TO).slice(2)}`)).toEqual({ ok: false, why: "bad" });
     expect(link(getAddress(TO).slice(0, -1))).toEqual({ ok: false, why: "bad" });
     for (const swallows of [
       STOCK.token,

@@ -533,6 +533,7 @@ At `/developers`, linked from the website's navigation. Five short pages, each w
 | 2027-01-02 | **One solid button in view; the rest are text links** | It makes the next step obvious | §6.4 |
 | 2027-01-02 | **The website has a post-quantum section, and the navigation points to it.** Spending stocks stays the main message | Your request: the hackathon is about the post-quantum era. The section ties it to the product: people hold stocks for decades, so the key has to last | §1.7, §10.4 |
 | 2027-01-02 | **The developer guide is five pages inside the website**, not GitBook or another service | Your decision. It costs nothing more, looks like Pouch, and tests can run its code | §10.5 |
+| 2027-01-02 | **Pouch reads addresses in OKX Wallet's `XKO` style, and still shows `0x`** | Both addresses you copied from OKX Wallet began with `XKO`, so people will paste them, and Pouch called them "not an X Layer address". It is the same address with another prefix. Names can't start with `XKO`, so none can pass for one | technical.md R10, §12.7 |
 
 ---
 

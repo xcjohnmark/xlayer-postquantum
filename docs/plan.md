@@ -485,6 +485,7 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 3.8.1 Address checks, checksums and look-alike detection (R9–R12).
 - [x] 3.8.2 Request links, plain addresses and `ethereum:` links on `@196`; anything else is "for another network".
+- [x] 3.8.3 Addresses in OKX Wallet's `XKO` style, read wherever a person can enter one (R10).
 
 ### Test cases
 

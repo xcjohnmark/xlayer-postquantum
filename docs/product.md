@@ -765,7 +765,7 @@ Home (portfolio chart, Spendable now, holdings) ─┬─ Pay (scan / link / add
 
 **Pay**
 1. Amount (keypad, with local currency shown underneath).
-2. Recipient: scan a QR code, open a link, choose a saved address, type a **Pouch name**, or paste an address. Shows what they will receive, as decided by the recipient (their request, their Pouch setting, or cash).
+2. Recipient: scan a QR code, open a link, choose a saved address, type a **Pouch name**, or paste an address, in the `0x` style or OKX Wallet's `XKO` style (technical.md R10). Shows what they will receive, as decided by the recipient (their request, their Pouch setting, or cash).
 3. **Spend preview** (the core screen), for example for a user who holds no cash:
    - "You pay **$200.00**"
    - "Sell **0.807 AAPL** at $249.10 per share · 0.36% below last reference"

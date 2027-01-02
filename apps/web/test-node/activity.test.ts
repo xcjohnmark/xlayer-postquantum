@@ -223,9 +223,20 @@ suite("finding and sharing one entry", () => {
   it("finds by name, amount, address or transaction, within the chosen kind", () => {
     const find = (search: string, filter: Parameters<typeof matches>[2] = "all") =>
       matches(item, words(item, "Kofi"), filter, search);
-    for (const q of ["", "kofi", "1234.5", "1,234", "0xc4c4", `0x${"C4".repeat(20)}`, "0xabab"])
+    for (const q of [
+      "",
+      "kofi",
+      "1234.5",
+      "1,234",
+      "0xc4c4",
+      `0x${"C4".repeat(20)}`,
+      "0xabab",
+      `XKO${"C4".repeat(20)}`,
+      "xkoc4",
+    ])
       expect(find(q)).toBe(true);
-    for (const q of ["ama", "0xc5", "0xb"]) expect(find(q)).toBe(false);
+    for (const q of ["ama", "0xc5", "0xb", "xkoc5", "xkoab"]) expect(find(q)).toBe(false);
+    expect(matches(item, words(item, "Xkoala"), "all", "xkoa")).toBe(true);
     expect([find("", "in"), find("", "out"), find("", "trades")]).toEqual([true, false, false]);
   });
 

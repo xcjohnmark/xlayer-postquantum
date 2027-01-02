@@ -12,6 +12,7 @@ import {
   keyHash,
   type PqKey,
   signerFromSeed,
+  with0x,
 } from "@app/shared";
 import { bytesToHex, concatHex, type Hex, hexToBytes } from "viem";
 import { type AccountRecord, isCurrent, STORE } from "./accountHere";
@@ -74,11 +75,12 @@ export interface RecoveryKit {
 
 /** Reads whatever was saved: the whole recovery file, or just the code typed by hand. */
 export function parseRecoveryKit(text: string): RecoveryKit {
-  const address = /\b0x[0-9a-fA-F]{40}\b/.exec(text)?.[0].toLowerCase() as Address | undefined;
+  const written = /\b(?:0x|[xX][kK][oO])[0-9a-fA-F]{40}\b/.exec(text)?.[0];
+  const address = written && (with0x(written).toLowerCase() as Address);
   const signerHash = /\b0x[0-9a-fA-F]{64}\b/.exec(text)?.[0].toLowerCase() as Hex | undefined;
   const rest = text.replace(/\b0x[0-9a-fA-F]+\b/g, "");
   const code = /\b[0-9a-fA-F]{4}(?:[\s-]*[0-9a-fA-F]{4}){23}\b/.exec(rest)?.[0] ?? "";
-  return { seed: parseRecoveryCode(code), address: address ?? null, signerHash: signerHash ?? null };
+  return { seed: parseRecoveryCode(code), address: address || null, signerHash: signerHash ?? null };
 }
 
 /*//////////////////////////////////////////////////////////////

@@ -140,7 +140,11 @@ describe("paying a request", () => {
 
 describe("12.4 scan and paste", () => {
   it("our own reader reads our codes, with the symbol in the middle", () => {
-    for (const text of [`https://usepouch.xyz/pay/${id}`, getAddress(recipient)]) {
+    for (const text of [
+      `https://usepouch.xyz/pay/${id}`,
+      getAddress(recipient),
+      `XKO${getAddress(recipient).slice(2)}`,
+    ]) {
       const { size, modules } = qrLayout(text);
       const [cell, quiet] = [4, 4];
       const width = (size + 2 * quiet) * cell;
@@ -172,6 +176,7 @@ describe("12.4 scan and paste", () => {
   it("follows requests, addresses and payment links on X Layer", () => {
     expect(go(`https://usepouch.xyz/pay/${id}`)).toEqual({ go: `/pay/${id}` });
     expect(go(PAYER)).toEqual({ go: `/pay#to=${to}` });
+    expect(go(`XKO${to.slice(2)}`)).toEqual({ go: `/pay#to=${to}` });
     expect(go(`ethereum:${CASH.usdc}@196/transfer?address=${PAYER}&uint256=1250000`)).toEqual({
       go: `/pay#to=${to}&usd=1.25`,
     });
@@ -186,12 +191,15 @@ describe("12.4 scan and paste", () => {
       `ethereum:${PAYER}@196?value=1e18`,
       `ethereum:${PAYER}@196/transfer?address=${recipient}`,
       CASH.usdc,
+      `XKO${CASH.usdc.slice(2)}`,
+      `XKO${PAYER}`,
       "hello",
     ];
     for (const text of refused) expect(go(text), text).toHaveProperty("no");
   });
   it("fills in only a real address and a plain dollar amount", () => {
     expect(fromHash(`#to=${to}&usd=1.25`)).toEqual({ to, amount: "1.25" });
+    expect(fromHash(`#to=XKO${to.slice(2)}`)).toEqual({ to, amount: "" });
     expect(fromHash("#to=0x12&usd=1e9")).toEqual({ to: "", amount: "" });
     expect(fromHash("")).toEqual({ to: "", amount: "" });
   });

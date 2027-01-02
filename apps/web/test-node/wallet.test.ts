@@ -86,6 +86,9 @@ describe("recovery", () => {
       address: null,
       signerHash: null,
     });
+    const xko = text.replace(account.address, `XKO${account.address.slice(2)}`);
+    expect(xko).not.toBe(text);
+    expect(parseRecoveryKit(xko)).toEqual({ seed, address: account.address, signerHash: account.signerHash });
     expect(parseRecoveryKit(recovery.code.slice(5)).seed).toBeNull();
     expect(parseRecoveryKit("").seed).toBeNull();
   });
