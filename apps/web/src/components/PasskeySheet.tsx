@@ -37,6 +37,8 @@ interface ConfirmProps {
   /** Between the facts and the button: a password field, or an error. */
   children?: ReactNode;
   busy?: boolean;
+  /** False while something above still has to be ticked. */
+  ready?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -50,6 +52,7 @@ export function PasskeyConfirm({
   keep,
   children,
   busy,
+  ready = true,
   onConfirm,
   onClose,
 }: ConfirmProps) {
@@ -70,6 +73,7 @@ export function PasskeyConfirm({
           block
           {...(passkey ? { icon: iconPasskey } : {})}
           busy={busy}
+          disabled={!ready}
           onClick={onConfirm}
         >
           {confirmLabel}

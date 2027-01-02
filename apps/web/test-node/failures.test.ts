@@ -73,6 +73,16 @@ describe("Pouch's server", () => {
     });
   }
 
+  it("TC10.5 sends nothing while the device is offline, and says so", async () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    const sends = vi.fn();
+    vi.stubGlobal("fetch", sends);
+    const e = await caught(submitOrder(account, order, key));
+    expect(e.message).toBe("You're offline. Nothing has been sent.");
+    expect(maybeSent(e)).toBe(false);
+    expect(sends).not.toHaveBeenCalled();
+  });
+
   it("passes on a refusal in the server's own words, as a refusal", async () => {
     vi.stubGlobal("fetch", async () =>
       Response.json({ error: { code: "NETWORK", message: "No money has moved." } }, { status: 502 }),
@@ -181,6 +191,16 @@ describe("prices", () => {
     server(issuer);
     vi.spyOn(client, "multicall").mockRejectedValue(new BaseError("down"));
     expect(await caught(sale())).toBeInstanceOf(BaseError);
+  });
+
+  it("sells for a dollar or more, and pays a cent or more", async () => {
+    chain();
+    server(issuer);
+    const sell = (amount: bigint) => prepareSale(me, stock.token, 10n * WAD, to, amount);
+    expect(await sell(1_000_000n)).toMatchObject({ kind: "sale" });
+    expect(await caught(sell(999_999n))).toMatchObject({ code: "AMOUNT_TOO_SMALL" });
+    expect(await preparePayment(me, CASH.usdc, to, 10_000n)).toMatchObject({ kind: "payment" });
+    expect(await caught(preparePayment(me, CASH.usdc, to, 9_999n))).toMatchObject({ code: "AMOUNT_TOO_SMALL" });
   });
 
   it("raises nothing from a stock without a price, and still pays from cash", async () => {

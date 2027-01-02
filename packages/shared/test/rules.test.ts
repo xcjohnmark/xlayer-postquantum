@@ -42,15 +42,18 @@ describe("3.5 market state", () => {
   it("TC3.20 a feed 10.8 hours old during a session is LIVE", () => {
     expect(marketState({ ...base, feedUpdatedAtSec: now - 38_880n }).state).toBe("LIVE");
   });
-  it("TC3.21 a multiplier change in 90 minutes pauses conversions", () => {
-    expect(marketState({ ...base, multiplierEffectiveAtSec: now + 5_400n })).toMatchObject({
-      state: "PAUSED",
-      reason: "MULTIPLIER_CHANGE_SOON",
-      transfersAllowed: true,
-    });
+  it("TC3.21 conversions pause from 15 minutes before a multiplier change to 15 minutes after", () => {
+    for (const at of [now - 900n, now, now + 900n]) {
+      expect(marketState({ ...base, multiplierEffectiveAtSec: at })).toMatchObject({
+        state: "PAUSED",
+        reason: "MULTIPLIER_CHANGE_SOON",
+        transfersAllowed: true,
+      });
+    }
   });
-  it("TC3.22 effectiveAt in the past or 0 means no pending update", () => {
-    expect(marketState({ ...base, multiplierEffectiveAtSec: now - 1n }).state).toBe("LIVE");
+  it("TC3.22 a change long past, far ahead or never announced pauses nothing", () => {
+    expect(marketState({ ...base, multiplierEffectiveAtSec: now - 901n }).state).toBe("LIVE");
+    expect(marketState({ ...base, multiplierEffectiveAtSec: now + 901n }).state).toBe("LIVE");
     expect(marketState({ ...base, multiplierEffectiveAtSec: 0n }).state).toBe("LIVE");
   });
   it("TC3.23 a sequencer restarted 20 minutes ago pauses every stock", () => {

@@ -19,7 +19,7 @@ export interface MarketInputs {
   maxSafeSizeUsdc: bigint | null;
   /** The issuer has halted this stock. */
   registryPaused: boolean;
-  /** When a pending multiplier takes effect: a pending multiplier update exists iff effectiveAt > now (never test == 0, technical.md §5.5). */
+  /** When a pending multiplier takes effect: 0 when none is announced (technical.md §5.5). */
   multiplierEffectiveAtSec: bigint;
   sequencerUp: boolean;
   sequencerStartedAtSec: bigint;
@@ -41,7 +41,11 @@ export interface MarketResult {
 
 export const LIVE_MAX_AGE_SEC = 26n * 3600n;
 export const SEQUENCER_GRACE_SEC = 3600n;
-export const MULTIPLIER_WINDOW_SEC = 2n * 3600n;
+/** The issuer's own advice: no conversions from 15 minutes before a multiplier change to 15 minutes after. */
+export const MULTIPLIER_WINDOW_SEC = 15n * 60n;
+/** `at` is when a change takes effect, or 0 when none is announced. */
+export const nearMultiplierChange = (at: bigint, now: bigint): boolean =>
+  at > 0n && (at > now ? at - now : now - at) <= MULTIPLIER_WINDOW_SEC;
 export const UNPRICED_BELOW_USDC = 50_000_000n; // $50
 export const TIER1_FROM_USDC = 1_000_000_000n; // $1,000
 
@@ -60,9 +64,7 @@ export function marketState(i: MarketInputs): MarketResult {
     return { state: "UNPRICED", transfersAllowed: true, conversionsAllowed: false };
   }
   if (i.registryPaused) return paused("CORPORATE_ACTION");
-  if (i.multiplierEffectiveAtSec > i.nowSec && i.multiplierEffectiveAtSec - i.nowSec < MULTIPLIER_WINDOW_SEC) {
-    return paused("MULTIPLIER_CHANGE_SOON");
-  }
+  if (nearMultiplierChange(i.multiplierEffectiveAtSec, i.nowSec)) return paused("MULTIPLIER_CHANGE_SOON");
   if (!i.sequencerUp || i.nowSec - i.sequencerStartedAtSec <= SEQUENCER_GRACE_SEC) return paused("SEQUENCER");
   if (!i.continuityOk) return paused("PRICE_CONTINUITY");
   const maxAge = i.liveMaxAgeSec ?? LIVE_MAX_AGE_SEC;

@@ -18,6 +18,13 @@ export const CASH = {
   usdt0: "0x779ded0c9e1022225f8e0630b35a9b54be713736",
 } as const satisfies Record<string, Address>;
 
+/** Chainlink's price of each dollar, with 8 decimals (technical.md §A.2). */
+export const DOLLAR_FEEDS: Readonly<Record<Address, Address>> = {
+  [CASH.usdg]: "0x385c6bdde06b0e438319bf4ddbffe51c521abf3d",
+  [CASH.usdc]: "0xb8a08c178d96c315fbfb5661abd208477391bc40",
+  [CASH.usdt0]: "0x673b428fd1df93a6f77fa7ea1f8eed8a4ff36b9f",
+};
+
 /** Uniswap v3 pools between two kinds of cash (0.01% fee), for when a stock's pool uses another dollar. */
 export const DOLLAR_POOLS = [
   { pool: "0xbb9a35f790ea6ea9763b99e885f33bcf95860d40", pair: ["usdg", "usdc"] },
