@@ -10,7 +10,7 @@ import type { Hex } from "viem";
 import { iconExternal } from "../icons/generated";
 import { type Order, terms } from "../lib/order";
 import { clearToSign, follow, forget, type Pending, remember, unfollow } from "../lib/pending";
-import { checkOrder, confirmPayment, submitOrder } from "../lib/relay";
+import { checkOrder, confirmPayment, maybeSent, submitOrder } from "../lib/relay";
 import { type StoredAccount, unlock, VaultError } from "../lib/vault";
 import { Button } from "./Button";
 import { ErrorNote } from "./ErrorNote";
@@ -29,9 +29,6 @@ interface Sent {
   keep?: Left | undefined;
 }
 
-/** Answers after which the payment may still have been sent. After any other, the relayer refused it. */
-const UNSURE = new Set(["OFFLINE", "UNCONFIRMED", "INTERNAL", "ALREADY_PAID"]);
-
 export interface Hooks {
   /** A last look, run while the order is checked and before anything is signed. */
   before?: () => Promise<void>;
@@ -47,14 +44,14 @@ export function useOrder(account: StoredAccount, assets: readonly Rates[], hooks
   const [error, setError] = useState<string>();
   const [sent, setSent] = useState<Sent>();
 
-  const attempt = async (work: () => Promise<void>) => {
+  const attempt = async (work: () => Promise<void>, unknown: string) => {
     setBusy(true);
     setError(undefined);
     try {
       await work();
     } catch (e) {
       const known = e instanceof VaultError || e instanceof PouchApiError;
-      setError(known ? e.message : "Something went wrong. Check your balance before trying again.");
+      setError(known ? e.message : unknown);
     }
     setBusy(false);
   };
@@ -68,7 +65,7 @@ export function useOrder(account: StoredAccount, assets: readonly Rates[], hooks
         hooks.before?.(),
       ]);
       setReview(order);
-    });
+    }, "We couldn't prepare this, so nothing was signed. Try again in a moment.");
 
   const confirm = () =>
     attempt(async () => {
@@ -89,7 +86,7 @@ export function useOrder(account: StoredAccount, assets: readonly Rates[], hooks
         follow(paymentId);
         txHash = await submitOrder(account, review, key);
       } catch (e) {
-        if (e instanceof PouchApiError && e.code !== "STORAGE" && !UNSURE.has(e.code)) {
+        if (e instanceof PouchApiError && e.code !== "STORAGE" && !maybeSent(e)) {
           remember({ ...record, refused: true });
         }
         unfollow(paymentId);
@@ -112,7 +109,7 @@ export function useOrder(account: StoredAccount, assets: readonly Rates[], hooks
       unfollow(paymentId);
       setSent({ order: review, txHash, state, keep });
       void queries.invalidateQueries({ queryKey: ["assets"] });
-    });
+    }, "Something went wrong. Check Activity before you retry.");
 
   return { account, assets, review, setReview, password, setPassword, busy, error, sent, setSent, prepare, confirm };
 }

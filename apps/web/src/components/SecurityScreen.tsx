@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import type { KeyState } from "../lib/chain";
 import { useAccount, useKeys, useLive } from "../lib/queries";
 import { recoveryHashOf } from "../lib/recoveryKey";
-import { prepareRecoveryKey, replaceRecoveryKey } from "../lib/relay";
+import { maybeSent, prepareRecoveryKey, replaceRecoveryKey } from "../lib/relay";
 import { newRecovery, parseRecoveryKit, type Recovery, type StoredAccount, unlock, VaultError } from "../lib/vault";
 import { when } from "./ActivityList";
 import { Button } from "./Button";
@@ -74,7 +74,8 @@ function Security({ account }: { account: StoredAccount }) {
     try {
       await work();
     } catch (e) {
-      const known = e instanceof VaultError || e instanceof PouchApiError;
+      // Either code may be the one that works now, so the advice to keep both goes first.
+      const known = e instanceof VaultError || (e instanceof PouchApiError && !maybeSent(e));
       setError(known ? e.message : "We couldn't confirm that. Keep both codes until this page shows the change.");
     }
     setBusy(false);

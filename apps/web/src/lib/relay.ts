@@ -51,6 +51,23 @@ import { signWithRecovery } from "./recoveryKey";
 import { quoteSale, SaleRefused } from "./sale";
 import type { StoredAccount } from "./vault";
 
+/** How long to wait for Pouch's server. Delivering a payment takes it several questions to X Layer. */
+const ANSWER_MS = 15_000;
+const DELIVERY_MS = 60_000;
+
+/** Answers after which an instruction may still have been sent. After any other, it was refused. */
+const UNSURE = new Set(["UNCONFIRMED", "INTERNAL", "ALREADY_PAID"]);
+export const maybeSent = (e: unknown) => e instanceof PouchApiError && UNSURE.has(e.code);
+
+const unconfirmed = (path: string, status = 0) =>
+  new PouchApiError(
+    "UNCONFIRMED",
+    path.includes("/recovery/")
+      ? "We couldn't confirm that this went through. Wait a minute, then open this page again before you retry."
+      : "We couldn't confirm that this was sent. Check Activity before you retry.",
+    status,
+  );
+
 export async function call<S extends v.GenericSchema>(
   schema: S,
   path: string,
@@ -76,20 +93,22 @@ export async function call<S extends v.GenericSchema>(
   const init = body ? { method: "POST", headers: { "content-type": "application/json" }, body: toWire(body) } : {};
   // Only these use the session cookie. Payments never carry it: their signature is all they need.
   const own = /^\/v1\/(sign-|push|business|checkouts$)/.test(path);
-  const res = await fetch(`${API_URL}${path}`, { ...init, ...(own ? { credentials: "include" } : {}) }).catch(() => {
-    // An instruction may have been delivered even though its answer was lost.
-    const next = body && path.startsWith("/v1/relay") ? ", then check Activity before you retry" : "";
-    throw new PouchApiError("OFFLINE", `Pouch couldn't be reached. Check your connection${next}.`, 0);
-  });
+  // An instruction may have been delivered even though its answer was lost, late or unreadable.
+  const moves = !!body && path.startsWith("/v1/relay");
+  const unclear = (message: string, status = 0) =>
+    moves ? unconfirmed(path, status) : new PouchApiError("OFFLINE", message, status);
+  const signal = AbortSignal.timeout(moves ? DELIVERY_MS : ANSWER_MS);
+  const res = await fetch(`${API_URL}${path}`, { ...init, signal, ...(own ? { credentials: "include" } : {}) }).catch(
+    () => {
+      throw unclear("Pouch couldn't be reached. Check your connection, then try again.");
+    },
+  );
   const json = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
-  if (!res.ok) {
-    throw new PouchApiError(
-      json?.error?.code ?? "INTERNAL",
-      json?.error?.message ?? "Something went wrong.",
-      res.status,
-    );
-  }
-  return v.parse(schema, json);
+  if (!res.ok && json?.error) throw new PouchApiError(json.error.code, json.error.message, res.status);
+  const read = v.safeParse(schema, json);
+  // Something between us and Pouch's server answered instead of it, or the two are of different versions.
+  if (!res.ok || !read.success) throw unclear("Pouch can't answer right now. Try again in a few minutes.", res.status);
+  return read.output;
 }
 
 const TEN_MINUTES = 600n;
@@ -313,8 +332,13 @@ const deadline = async () => (await client.getBlock()).timestamp + TEN_MINUTES;
 
 /** Waits for the transaction, then says what the account itself now holds. */
 async function settled(account: Address, txHash: Hex): Promise<KeyState | null> {
-  await client.waitForTransactionReceipt({ hash: txHash, pollingInterval: 1_000, timeout: 60_000 });
-  return readKeys(account);
+  try {
+    await client.waitForTransactionReceipt({ hash: txHash, pollingInterval: 1_000, timeout: 60_000 });
+    return await readKeys(account);
+  } catch {
+    // It was sent, so this must never read as "nothing changed".
+    throw unconfirmed("/recovery/");
+  }
 }
 
 /** Starts the 3-day replacement, signed by the recovery key. Signing takes a few seconds. */
