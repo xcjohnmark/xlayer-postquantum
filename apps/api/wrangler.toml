@@ -17,11 +17,11 @@ INDEX_FROM = "80139249"
 # Notices on people's devices. scripts/keys/vapid-keys.mjs makes the pair; the private half is a secret.
 VAPID_PUBLIC_KEY = ""
 
-# Accounts, history and sessions. The first deploy creates it and writes its id here; `npm run deploy` then adds the
-# tables. Payments work without it.
+# Accounts, history and sessions. `npm run deploy` adds any new tables. The id is not a secret. Payments work without it.
 [[d1_databases]]
 binding = "DB"
 database_name = "pouch"
+database_id = "5e883472-99e1-4033-aae4-709c5b238a42"
 migrations_dir = "migrations"
 
 # Every minute: copy new activity from X Layer. Once a day: delete what has expired.

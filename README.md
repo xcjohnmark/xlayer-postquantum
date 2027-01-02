@@ -4,7 +4,7 @@ Spend tokenized stocks on X Layer like cash, from an account protected by post-q
 
 You hold stock. The person you pay gets exact dollars. Pouch sells just enough stock, in the same transaction, to make that happen.
 
-**Status:** in development for the X Layer Post-Quantum Ecosystem Hackathon. The site is live at [usepouch.xyz](https://usepouch.xyz); the contract is on X Layer mainnet and the relayer is not running yet, so payments are off. Not audited. Don't use it with money you can't lose.
+**Status:** in development for the X Layer Post-Quantum Ecosystem Hackathon. The site is live at [usepouch.xyz](https://usepouch.xyz); the contract is on X Layer mainnet, the relayer is running, and a payment can be up to $250. The first real payments are still to come. Not audited. Don't use it with money you can't lose.
 
 ## What works
 

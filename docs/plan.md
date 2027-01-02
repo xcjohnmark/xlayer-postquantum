@@ -129,9 +129,9 @@ Stages are ordered by dependency, and the gates decide when to move on. The one 
 |---|---|---|---|---|
 | **0** | Foundation and ground truth | A repository that builds and tests; risky facts checked | n/a | **Mostly done**; the RPC account, two wallets and the weekend price watch left |
 | **1** | The quantum-safe account | One contract that enforces every money rule, finished **before** anyone uses it | 0 | **Done**: reviewed, approved and frozen as `account-v1` |
-| **2** | Contracts on X Layer mainnet | Deployed, verified, proven with tiny real payments | 1; your wallet | **Ready to deploy**; waits for the owner |
+| **2** | Contracts on X Layer mainnet | Deployed, verified, proven with tiny real payments | 1; your wallet | **Deployed and checked.** Left: the source on OKLink, and tiny real payments |
 | **3** | Shared domain core | One library of rules for the API, the wallet and the SDK | 0 | **Mostly done** |
-| **4** | Backend platform and relayer | The API live on the free tier | 3 | **Relayer, database, sign-in and health check built**, not online yet |
+| **4** | Backend platform and relayer | The API live on the free tier | 3 | **Online** at `api.usepouch.xyz`. Left: the keys for notices and for messages to businesses |
 | **5** | Pricing, quoting and compliance | Correct prices and quotes, or precise errors | 4 | To port. The app quotes on the device; country, sanctions and pause checks came with Stage 4 |
 | **6** | Requests, receive preferences and names | Signed data nobody else can alter | 5 | **Requests for dollars built**; receive preferences and names left |
 | **7** | Indexer, settlement and delivery | Every payment recorded once; webhooks and push | 5, 6 | **Built**, except feed prices, finality rules for large payments and daily reconciliation |
@@ -553,10 +553,10 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 4.7 Deploy
 
-- [ ] 4.7.1 [Owner] `npx wrangler login`.
-- [ ] 4.7.2 Create the Worker; set `APP_ORIGIN = "https://usepouch.xyz"`, `RPC_URL` and `FEE_TO`. *`APP_ORIGIN` and `RPC_URL` are set; `FEE_TO` is set, here and in the app as `FEE_TO_ADDRESS` in `packages/shared/src/addresses.ts`.* *`npm run deploy` also creates the database and its tables. `INDEX_FROM` is the contract's block, 80139249.*
-- [ ] 4.7.3 [Owner] `npx wrangler secret put RELAYER_PRIVATE_KEY`: a wallet made only for this, holding a little OKB. *Until it is set, the relayer says that payments aren't switched on.*
-- [ ] 4.7.4 The custom domain `api.usepouch.xyz`. *Written in `apps/api/wrangler.toml`; it takes effect with the first deploy.*
+- [x] 4.7.1 [Owner] `npx wrangler login`.
+- [x] 4.7.2 Create the Worker; set `APP_ORIGIN = "https://usepouch.xyz"`, `RPC_URL` and `FEE_TO`. *`APP_ORIGIN` and `RPC_URL` are set; `FEE_TO` is set, here and in the app as `FEE_TO_ADDRESS` in `packages/shared/src/addresses.ts`.* *`npm run deploy` also creates the database and its tables. `INDEX_FROM` is the contract's block, 80139249.*
+- [x] 4.7.3 [Owner] `npx wrangler secret put RELAYER_PRIVATE_KEY`: a wallet made only for this, holding a little OKB. *Until it is set, the relayer says that payments aren't switched on.*
+- [x] 4.7.4 The custom domain `api.usepouch.xyz`.
 
 ### Phase 4.8 The relayer
 
@@ -1442,3 +1442,4 @@ How Pouch answers each one:
 | 2027-01-02 | 16.2 | Failure tests: X Layer, the issuer's price, Chainlink, the relayer and the database each made to fail. Nothing was signed on a missing or stale price, and payments don't need the database. Fixed: every screen waited without end when X Layer hung (now it says so in under 30 seconds, and in about 2 when X Layer answers with an error); a payment whose answer was unreadable could be shown as a plain failure; a key change that was sent but not confirmed now always says to keep both recovery codes |
 | 2027-01-02 | 16.2, 10.2.5 | Every row of the error tables matched to a test. Doing it showed protections that were specified but not in the app, now built: a second confirmation for large payments, for first ones above $250, for look-alike addresses and for contracts; no trades around a stock's multiplier change; nothing exchanged into a dollar more than 1% from $1.00; $1 as the least to sell stock for; and "You're offline" before anything is sent |
 | 2027-01-02 | 2.2, 0.2.5, 4.7 | **[Owner] The account contract is on X Layer mainnet**, in block 80139249, for 0.00005 OKB. Its code is byte for byte the build. The relayer's wallet sent it, so only one key was exported. Testing the next commands first showed that Windows PowerShell's pipe can break a stored key, so the setup plan now uses `cmd` |
+| 2027-01-02 | 4.7 | **[Owner] The relayer is online** at `api.usepouch.xyz`, with its database. It holds the right key, finds the contract and names the right fee wallet |
