@@ -94,6 +94,8 @@ export { RequestBox } from "./requests";
 export { Sender } from "./sender";
 
 const MAX_GAS = 1_500_000n;
+/** A node that hangs is given up on after about 20 seconds, well before the wallet stops waiting for us. */
+const PATIENCE = { timeout: 10_000, retryCount: 1 };
 const ACCOUNT_ERRORS = quantumAccountAbi.filter((x) => x.type === "error");
 const TOKENS = new Set<string>([...Object.values(CASH), ...STOCKS.flatMap((s) => [s.token, s.xStock])]);
 
@@ -204,7 +206,7 @@ async function references(env: Env, c: Conversion): Promise<Map<Address, Referen
 async function reference(env: Env, s: StockConfig): Promise<Reference> {
   const reader = createPublicClient({
     chain: xlayer(env.RPC_URL),
-    transport: http(env.RPC_URL, { timeout: 15_000 }),
+    transport: http(env.RPC_URL, PATIENCE),
   });
   const [share, multiplierWad] = await Promise.all([
     shareE8(s.ticker),
@@ -341,7 +343,7 @@ async function deliver(env: Env, account: Address, calls: Delivery): Promise<Sen
   // Without its key the sender can't answer, and that would read as "this may have been sent".
   if (!env.RELAYER_PRIVATE_KEY) throw switchedOff();
   const chain = xlayer(env.RPC_URL);
-  const transport = http(env.RPC_URL, { timeout: 15_000 });
+  const transport = http(env.RPC_URL, PATIENCE);
   const reader = createPublicClient({ chain, transport });
   try {
     const code = await reader.getCode({ address: account });
@@ -416,11 +418,11 @@ async function shareE8(ticker: string): Promise<bigint> {
   const down = () => new Refused("UNPRICED", "There's no price for this stock right now, so it can't be sold.", 502);
   const res = await fetch(`https://api.backed.fi/api/v2/public/assets/${ticker}/price-data`, {
     signal: AbortSignal.timeout(10_000),
-  }).catch(() => {
-    throw down();
-  });
-  // Read as text, never as a floating-point number (R1). Digits past the eighth are cut.
-  const quote = /"quote"\s*:\s*(\d+(?:\.\d{1,8})?)/.exec(res.ok ? await res.text() : "")?.[1];
+  }).catch(() => null);
+  // The time limit also covers the answer's text. Read as text, never as a floating-point number (R1). Digits past the
+  // eighth are cut.
+  const text = res?.ok ? await res.text().catch(() => "") : "";
+  const quote = /"quote"\s*:\s*(\d+(?:\.\d{1,8})?)/.exec(text)?.[1];
   const share = quote ? parseUnits(quote, 8) : 0n;
   if (share === 0n) throw down();
   return share;
@@ -561,17 +563,18 @@ const replies = (env: Env) => {
 };
 
 /** Runs one route and puts a refusal into words. */
-async function answered(env: Env, work: () => Promise<Response>): Promise<Response> {
+async function answered(env: Env, request: Request, work: () => Promise<Response>): Promise<Response> {
   try {
     return await work();
   } catch (e) {
     const { reply } = replies(env);
     if (e instanceof Refused) return reply({ error: { code: e.code, message: e.message } }, e.status);
     // Whatever failed may have failed after a payment was sent, so this never says that nothing moved (R20).
-    return reply(
-      { error: { code: "INTERNAL", message: "Something went wrong. Check Activity before retrying." } },
-      500,
-    );
+    const moves = request.method === "POST" && new URL(request.url).pathname.startsWith("/v1/relay/");
+    const message = moves
+      ? "Something went wrong. Check Activity before retrying."
+      : "Pouch can't answer right now. Try again in a few minutes.";
+    return reply({ error: { code: "INTERNAL", message } }, 500);
   }
 }
 
@@ -641,7 +644,7 @@ export class Desk {
     private readonly env: Env,
   ) {}
   fetch(request: Request): Promise<Response> {
-    return answered(this.env, () => answer(request, this.env));
+    return answered(this.env, request, () => answer(request, this.env));
   }
 }
 
@@ -668,7 +671,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { headers, reply } = replies(env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-    return answered(env, async () => {
+    return answered(env, request, async () => {
       const { pathname } = new URL(request.url);
       const get = request.method === "GET";
       if (get && pathname === "/v1/relay") return reply({ ok: true, feeTo: feeTo(env) });

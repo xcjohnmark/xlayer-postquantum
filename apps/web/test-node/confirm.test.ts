@@ -90,9 +90,9 @@ it("a key change is signed at most ten minutes ahead (R16)", async () => {
   expect(await prepareRecoveryKey(me)).toEqual({ nonce: 0n, deadline: 1_000n + 600n });
 });
 
-it("when an instruction gets no answer, it says to check Activity, because it may have been delivered (R20)", async () => {
+it("when an instruction gets no answer, it never says that nothing changed, because it may have been delivered (R20)", async () => {
   vi.stubGlobal("fetch", async () => {
     throw new TypeError("connection lost");
   });
-  await expect(finishRecovery(me)).rejects.toThrow(/check Activity/);
+  await expect(finishRecovery(me)).rejects.toThrow(/couldn.t confirm that this went through/);
 });

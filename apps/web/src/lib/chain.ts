@@ -28,6 +28,9 @@ const xlayer = defineChain({
   contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
 });
 
+/** How long one try may take. */
+const TRY_MS = 8_000;
+
 /**
  * X Layer's public node answers 429 when asked too much at once. viem's own retries are over within about a second, too
  * soon for a long history, so this waits longer each time.
@@ -38,7 +41,8 @@ export async function patientFetch(
   wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
 ): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(input, init);
+    // Each try has its own limit, so a node that never answers is an error in seconds and waiting its turn isn't.
+    const res = await fetch(input, { ...init, signal: AbortSignal.timeout(TRY_MS) });
     if (res.status !== 429 || attempt === 5) return res;
     // Spread out, so requests refused together don't return together.
     await wait(300 * 2 ** attempt * (0.5 + Math.random()));
@@ -47,7 +51,13 @@ export async function patientFetch(
 
 export const client = createPublicClient({
   chain: xlayer,
-  transport: http(RPC_URL, { timeout: 30_000, fetchFn: (input, init) => patientFetch(input, init) }),
+  // The time limit here is for everything, the waits included.
+  transport: http(RPC_URL, {
+    timeout: 30_000,
+    retryCount: 2,
+    retryDelay: 500,
+    fetchFn: (input, init) => patientFetch(input, init),
+  }),
 });
 
 const poolAbi = parseAbi([
