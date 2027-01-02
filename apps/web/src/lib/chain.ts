@@ -94,6 +94,30 @@ export function poolPriceE8(sqrtPriceX96: bigint, stock: Address, cash: Address)
   return price > 0n ? price : null;
 }
 
+/** Shares per wrapped token, for each stock. */
+const readMultipliers = (stocks: readonly StockConfig[]) =>
+  client.multicall({
+    allowFailure: false,
+    contracts: stocks.map(
+      (s) => ({ address: s.token, abi: vaultAbi, functionName: "convertToAssets", args: [WAD] }) as const,
+    ),
+  });
+/** Each stock's pool as it is now. One pool failing leaves the others. */
+const readSlots = (stocks: readonly StockConfig[]) =>
+  client.multicall({
+    contracts: stocks.map((s) => ({ address: s.pool, abi: poolAbi, functionName: "slot0" }) as const),
+  });
+
+/** What one share of each stock costs now, from its pool, or null where there is no price. For display only. */
+export async function readSharePrices(stocks: readonly StockConfig[]): Promise<(bigint | null)[]> {
+  const [rates, slots] = await Promise.all([readMultipliers(stocks), readSlots(stocks)]);
+  return stocks.map((s, i) => {
+    const slot = slots[i];
+    const price = slot?.status === "success" ? poolPriceE8(slot.result[0], s.token, CASH[s.poolCash]) : null;
+    return price === null ? null : perSharePriceE8(price, rates[i] as bigint);
+  });
+}
+
 export async function readAssets(account: Address): Promise<Asset[]> {
   const cash = Object.entries(CASH) as [keyof typeof CASH, Address][];
   const balance = (address: Address) =>
@@ -102,15 +126,8 @@ export async function readAssets(account: Address): Promise<Asset[]> {
     client.multicall({ allowFailure: false, contracts: cash.map(([, a]) => balance(a)) }),
     client.multicall({ allowFailure: false, contracts: STOCKS.map((s) => balance(s.token)) }),
     client.multicall({ allowFailure: false, contracts: STOCKS.map((s) => balance(s.xStock)) }),
-    client.multicall({
-      allowFailure: false,
-      contracts: STOCKS.map(
-        (s) => ({ address: s.token, abi: vaultAbi, functionName: "convertToAssets", args: [WAD] }) as const,
-      ),
-    }),
-    client.multicall({
-      contracts: STOCKS.map((s) => ({ address: s.pool, abi: poolAbi, functionName: "slot0" }) as const),
-    }),
+    readMultipliers(STOCKS),
+    readSlots(STOCKS),
   ]);
   const out: Asset[] = cash.map(([key, token], i) => {
     const raw = cashRaw[i] as bigint;

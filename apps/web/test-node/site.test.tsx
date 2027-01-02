@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { formatUsd, pouchFee } from "@app/shared";
+import { formatUsd, pouchFee, STOCKS } from "@app/shared";
 import axe from "axe-core";
 import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -12,7 +12,10 @@ import { keeps } from "../src/components/OrderReview";
 import { FeeTry } from "../src/components/site/FeeTry";
 import { PayWith } from "../src/components/site/PayWith";
 import { Player } from "../src/components/site/Player";
+import { Stages } from "../src/components/site/Stages";
+import { SupportedStocks } from "../src/components/site/SupportedStocks";
 import { AAPL, CAFE_ADDRESS, HOME, payOrder, RATES, sampleHistory, soldFor } from "../src/components/site/samples";
+import { EXPLORE, STEPS } from "../src/components/site/stagesList";
 import { find } from "../src/components/site/tour";
 import { spendableOf } from "../src/lib/paying";
 import { assetsThen } from "../src/lib/worth";
@@ -101,6 +104,20 @@ describe("the public page (plan W1)", () => {
     expect(html).toMatch(/<details[^>]*open[^>]*>.*?Is Pouch a bank\?/);
   });
 
+  it("names no price as current before one is read, and says the amounts at the top are an example", () => {
+    const hero = html.slice(html.indexOf('class="hero'), html.indexOf('class="from"'));
+    expect(hero).toContain("The amounts held are an example.");
+    expect(hero).not.toMatch(/\$\d|Live prices|Last prices/);
+  });
+
+  it("lists every supported stock once for a screen reader, however many copies go by", () => {
+    document.body.innerHTML = html;
+    const lists = [...document.querySelectorAll(".strip ul")];
+    expect(lists.length).toBeGreaterThan(2);
+    expect(lists.filter((l) => l.getAttribute("aria-hidden") !== "true")).toHaveLength(1);
+    for (const l of lists) expect(l.children).toHaveLength(STOCKS.length);
+  });
+
   it("needs no style attribute, which the Content-Security-Policy would drop", () => {
     expect(html).not.toMatch(/\sstyle="/);
   });
@@ -121,7 +138,7 @@ describe("the sample money follows the app's own rules", () => {
     expect(HOME.kind === "ready" && HOME.spendableUsdcRaw).toBe(end && spendableOf(assetsThen(end)));
   });
 
-  it("every stated time for a step is long enough for what its phone plays (site.css and Walk.tsx)", () => {
+  it("every stated time for a step is long enough for what its phone plays (site.css and stagesList.ts)", () => {
     const css = readFileSync(join(web, "src/styles/site.css"), "utf8");
     const lasts = [...css.matchAll(/--lasts: ([\d.]+)s/g)].map((m) => Number(m[1]));
     expect(lasts).toHaveLength(3);
@@ -239,6 +256,61 @@ describe("the phones on the page (plan W2.1)", () => {
     expect(location.href).toBe(before);
     await tap("Pay");
     expect(text()).toContain("$0");
+  });
+
+  it("sends the stock itself, and the amount sent is the one that was checked", async () => {
+    await show(<Player start="send" theme="light" />);
+    await tap("Continue");
+    expect(text()).toContain("2.5 NVDA");
+    await tap("Send 2.5 NVDA");
+    await pass(2_400);
+    expect(text()).toContain("Sent");
+    expect(text()).toContain("Ada");
+  });
+
+  it("shows a code at the counter, then Paid once someone has paid", async () => {
+    await show(<Player start="till" theme="light" />);
+    expect(text()).toContain("$9.50");
+    expect(text()).not.toContain("Paid");
+    await pass(3_700);
+    expect(text()).toContain("Paid");
+  });
+
+  it("has the app's own tabs under its three places, and they lead to each other", async () => {
+    await show(<Player start="home" theme="light" />);
+    await tap("Stocks");
+    expect(box.querySelector('.nav [aria-current="page"]')?.textContent).toBe("Stocks");
+    await tap("Activity");
+    expect(text()).toContain("Paid Café Mila");
+    await tap("Home");
+    expect(text()).toContain("Spendable");
+  });
+
+  it("opens one item of a list at a time, and every step in it finds its button", async () => {
+    for (const items of [EXPLORE, STEPS]) {
+      await show(<Stages key={items.length} items={items} theme="light" />);
+      const heads = [...box.querySelectorAll<HTMLElement>("h3 > button")];
+      expect(heads.map((b) => b.getAttribute("aria-expanded"))).toEqual(items.map((_, i) => `${i === 0}`));
+      for (const [i, item] of items.entries()) {
+        await act(async () => heads[i]?.click());
+        expect(heads.map((b) => b.getAttribute("aria-expanded"))).toEqual(items.map((_, n) => `${n === i}`));
+        expect(box.querySelectorAll(".phone")).toHaveLength(1);
+        for (const step of item.steps) {
+          if ("tap" in step) await tap(step.tap);
+          await pass(1_500);
+        }
+      }
+    }
+  });
+
+  it("stops the moving strip by a button that says what it does", async () => {
+    await show(<SupportedStocks />);
+    const strip = box.querySelector(".strip");
+    expect(strip?.hasAttribute("data-still")).toBe(false);
+    await tap("Pause");
+    expect(strip?.hasAttribute("data-still")).toBe(true);
+    await tap("Play");
+    expect(strip?.hasAttribute("data-still")).toBe(false);
   });
 
   it("is a picture with a name until someone clicks it", async () => {

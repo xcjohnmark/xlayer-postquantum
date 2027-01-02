@@ -1,22 +1,20 @@
-import { STOCKS } from "@app/shared";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "../styles/site.css";
 import { Lockup } from "../components/Logo";
-import { StockTile } from "../components/StockTile";
 import { Checkout } from "../components/site/Checkout";
 import { FeeTry } from "../components/site/FeeTry";
 import { HeroPouch } from "../components/site/HeroPouch";
-import { KeepLedger } from "../components/site/KeepLedger";
 import { Lattice } from "../components/site/Lattice";
 import { PayWith } from "../components/site/PayWith";
 import { Player } from "../components/site/Player";
 import { QUESTIONS } from "../components/site/questions";
 import { SiteHeader } from "../components/site/SiteHeader";
+import { Stages } from "../components/site/Stages";
+import { SupportedStocks } from "../components/site/SupportedStocks";
 import { SECTIONS } from "../components/site/sections";
-import { Walk } from "../components/site/Walk";
+import { EXPLORE, STEPS } from "../components/site/stagesList";
 import { Week } from "../components/site/Week";
-import { displayTicker } from "../lib/display";
 
 const TITLE = "Pouch · Spend your stocks like cash";
 const DESCRIPTION =
@@ -45,7 +43,6 @@ const HOME_STEPS = [
   { tap: "1D", wait: 1_300 },
   { hold: [0.2, 0.71], wait: 1_200 },
 ] as const;
-const PAY_STEPS = [{ tap: "Pay $24.00", wait: 1_600 }] as const;
 
 const Start = () => (
   <Link prefetch={false} className="btn btn-primary btn-lg" href="/welcome">
@@ -76,75 +73,44 @@ export default function Page() {
           <HeroPouch />
         </section>
 
-        <section className="from" data-theme="dark" aria-label="The stocks you can spend from">
-          <div className="wrap">
-            <span>Spend from</span>
-            <ul>
-              {STOCKS.map((s) => (
-                <li key={s.token}>
-                  <StockTile token={s.token} />
-                  {displayTicker(s.ticker)}
-                </li>
-              ))}
-            </ul>
-          </div>
+        <section className="from" data-theme="dark">
+          <SupportedStocks />
         </section>
 
-        <section className="room" data-theme="light" data-ground="card" id="how">
+        <section className="show" data-theme="light" data-ground="card" id="how">
           <div className="wrap two">
-            <div>
-              <h2 className="d2">One number. All of it spendable.</h2>
-              <dl className="figures">
-                <div>
-                  <dt>{STOCKS.length}</dt>
-                  <dd>stocks and funds to spend from</dd>
-                </div>
-                <div>
-                  <dt>0.5%</dt>
-                  <dd>fee, shown before you pay</dd>
-                </div>
-                <div>
-                  <dt>24/7</dt>
-                  <dd>from your dollars on weekends and holidays</dd>
-                </div>
-              </dl>
+            <div className="stack">
+              <h2 className="d2">
+                <span className="line">One number.</span> <span className="line">All of it spendable.</span>
+              </h2>
+              <p className="say">Your stocks and your dollars, in one balance you can pay from.</p>
             </div>
-            <div className="pics">
-              <div className="rise">
-                <Player start="home" theme="light" steps={HOME_STEPS} />
-              </div>
-              <div className="rise rise-less">
-                <Player start="check" theme="dark" steps={PAY_STEPS} />
-              </div>
-            </div>
+            <Player start="home" theme="light" steps={HOME_STEPS} />
           </div>
         </section>
 
-        <section className="room" data-theme="dark" id="hours">
+        <section className="show" data-theme="dark" id="hours">
           <div className="wrap">
-            <div className="week-head">
-              <h2 className="d2">Wall Street opens 32.5 hours a week. Pouch opens 168.</h2>
-              <p className="say">
-                On weeknights you agree to after-hours pricing first. On weekends and US market holidays, you pay from
-                your dollars.
-              </p>
-            </div>
+            <h2 className="d2">
+              <span className="line">Wall Street opens 32.5 hours a week.</span>{" "}
+              <span className="line">Pouch opens 168.</span>
+            </h2>
             <Week />
           </div>
         </section>
 
-        <section className="room" data-theme="light" data-ground="card" id="keep">
-          <KeepLedger>
-            <h2 className="d2 d2-less">Sell only what the payment needs</h2>
-            <p className="say">A coffee costs a sliver of a share. The rest stays where it is.</p>
-          </KeepLedger>
+        <section className="show staged" data-theme="light" data-ground="card" id="explore">
+          <div className="wrap">
+            <h2 className="d2">Explore Pouch</h2>
+            <Stages items={EXPLORE} theme="light" />
+          </div>
         </section>
 
         <section className="inset" data-theme="light" id="paid">
           <div className="panel lime">
             <div className="panel-say">
               <h2 className="d2">Get paid with a link</h2>
-              <p className="say">They pay with whatever they hold. You get dollars.</p>
+              <p className="say">Ask for $120. They pay with what they hold, and you get dollars.</p>
               <PayWith />
             </div>
             <Player start="request" theme="light" />
@@ -162,8 +128,11 @@ export default function Page() {
           </div>
         </section>
 
-        <section className="room" data-theme="light" data-ground="card" id="start">
-          <Walk />
+        <section className="show staged" data-theme="light" data-ground="card" id="start">
+          <div className="wrap">
+            <h2 className="d2">Start in three steps</h2>
+            <Stages items={STEPS} theme="dark" timed />
+          </div>
         </section>
 
         <section className="room" data-theme="light" id="price">
@@ -223,11 +192,13 @@ export default function Page() {
           </div>
         </section>
 
-        <section className="last" data-theme="dark" id="open">
-          <div className="wrap">
-            <h2 className="d1">Open your Pouch</h2>
-            <Start />
-            <Player start="check" theme="dark" steps={PAY_STEPS} />
+        <section className="show" data-theme="dark" id="open">
+          <div className="wrap two">
+            <div className="stack">
+              <h2 className="d1">Open your Pouch</h2>
+              <Start />
+            </div>
+            <Player start="home" theme="dark" steps={HOME_STEPS} />
           </div>
         </section>
       </main>
@@ -272,7 +243,10 @@ export default function Page() {
               a stock and are not shares in the company. Their value can fall. Prices outside US market hours can differ
               from the next open. Not available to US persons, or in the UK, Canada, Australia or sanctioned countries.
             </p>
-            <p>The phones and amounts on this page are examples on sample money. Built on X Layer.</p>
+            <p>
+              The phones and the amounts held on this page are examples on sample money. The prices at the top of it are
+              read from X Layer. Built on X Layer.
+            </p>
           </div>
         </div>
       </footer>

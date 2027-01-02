@@ -165,7 +165,7 @@ export function ActivityList({
   return (
     <>
       {items.map((i) => (
-        <Row
+        <ActivityRow
           key={i.id}
           item={i}
           name={nameOf(i)}
@@ -185,7 +185,15 @@ export function ActivityList({
   );
 }
 
-function Row({ item, name, onOpen }: { item: ActivityItem; name: string | undefined; onOpen: () => void }) {
+export function ActivityRow({
+  item,
+  name,
+  onOpen,
+}: {
+  item: ActivityItem;
+  name: string | undefined;
+  onOpen: () => void;
+}) {
   const d = describe(item, name, useHidden());
   return (
     <button type="button" className="row" onClick={onOpen}>

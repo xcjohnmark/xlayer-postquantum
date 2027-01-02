@@ -34,7 +34,13 @@ html:has(.site) {
     padding-inline: var(--edge);
   }
   & .room {
-    padding-block: clamp(5.5rem, 12vw, 11rem);
+    padding-block: clamp(5rem, 9vw, 9rem);
+  }
+
+  /* A sentence of a heading stays on one line where it can. */
+  & .line {
+    display: inline-block;
+    text-wrap: wrap;
   }
 
   /* ---------- type: Instrument Sans at 500, 40 to 112 */
@@ -45,14 +51,22 @@ html:has(.site) {
     text-wrap: balance;
   }
   & .d1 {
-    font-size: clamp(3.125rem, 7.4vw, 7rem);
+    font-size: clamp(2.625rem, 12.4vw, 3.125rem);
     line-height: 0.96;
     letter-spacing: -0.045em;
+
+    @media (min-width: 680px) {
+      font-size: clamp(3.125rem, 7.4vw, 7rem);
+    }
   }
   & .d2 {
-    font-size: clamp(2.5rem, 5.4vw, 5rem);
+    font-size: clamp(2.25rem, 1.2rem + 6vw, 2.75rem);
     line-height: 1;
     letter-spacing: -0.04em;
+
+    @media (min-width: 680px) {
+      font-size: clamp(2.75rem, 5.4vw, 4.75rem);
+    }
   }
   & .d2-less {
     font-size: clamp(2.25rem, 4.2vw, 3.75rem);
@@ -90,9 +104,6 @@ html:has(.site) {
     & .two {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     }
-  }
-  & .two-top {
-    align-items: start;
   }
 }
 
@@ -182,24 +193,29 @@ html:has(.site) {
   }
 }
 
-/* ---------- 1. the pouch in squares */
+/* ---------- 1. the pouch in squares. The words scroll away as they always would; the pouch stays for less than one
+   more window while it opens. */
 .hero {
-  height: 100svh;
-  min-height: 42.5rem;
-  max-height: 68.75rem;
-  overflow: hidden;
+  display: grid;
+  height: 184svh;
   text-align: center;
 
+  & > * {
+    grid-area: 1 / 1;
+  }
   & .wrap {
     position: relative;
     z-index: 2;
     display: grid;
     justify-items: center;
+    align-self: start;
+    justify-self: center;
     gap: var(--space-6);
-    padding-top: clamp(7.25rem, 17vh, 11rem);
+    padding-top: clamp(6.75rem, 16svh, 11rem);
   }
   & .say {
     font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+    text-wrap: balance;
   }
 }
 .ctas {
@@ -210,57 +226,79 @@ html:has(.site) {
   margin-top: var(--space-2);
 
   @media (max-width: 480px) {
-    & .btn-lg {
+    & .btn.btn-lg {
       padding-inline: 1.125rem;
       font-size: 1rem;
     }
   }
 }
-.hero-pouch {
-  display: block;
-  width: 128vw;
-  aspect-ratio: 1;
-  margin: -1rem 0 0 50%;
-  translate: -50% 0;
-  touch-action: pan-y;
+.hero-stage {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100svh;
+  min-height: 30rem;
+  overflow: hidden;
 
-  @media (min-width: 900px) {
-    width: min(62.5rem, 100vh);
-    margin-top: -3%;
+  & ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-}
-.spent {
-  position: absolute;
-  right: var(--space-5);
-  bottom: 24%;
-  z-index: 3;
-  display: flex;
-  gap: var(--space-5);
-  padding: 0.875rem 1.25rem;
-  border-radius: var(--radius-full);
-  outline: 6px solid #000;
-  background: #fff;
-  color: #000;
-  font-variant-numeric: tabular-nums;
-  opacity: 0;
-  scale: 0.9;
-  transition:
-    opacity 200ms ease-out,
-    scale 200ms ease-out;
-  pointer-events: none;
-
-  & b {
+  & li {
+    --said: 0;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: grid;
+    justify-items: center;
+    width: max-content;
+    line-height: 1.35;
+    opacity: 0;
+  }
+  & li > :is(b, span:not(.tk)) {
+    opacity: var(--said);
+  }
+  & li b {
+    margin-top: 0.625rem;
     font-weight: var(--weight-strong);
   }
-  &[data-shown] {
-    opacity: 1;
-    scale: 1;
-    transition-duration: var(--t-sheet);
+  & li > span:not(.tk),
+  & .hero-note {
+    color: var(--color-text-secondary);
+    font-size: var(--text-body-sm);
+    font-variant-numeric: tabular-nums;
   }
-  @media (min-width: 900px) {
-    right: auto;
-    bottom: 30%;
-    left: calc(50% + min(20.5rem, 20vw));
+  @media (max-width: 899.98px) {
+    & .tk {
+      width: 3.5rem;
+      height: 3.5rem;
+    }
+  }
+}
+.hero-pouch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(102vw, 70svh);
+  aspect-ratio: 1;
+  pointer-events: none;
+  transform: translate(-50%, 0);
+}
+.hero-note {
+  position: absolute;
+  inset: auto var(--edge) var(--space-4);
+  margin: 0;
+  opacity: 0;
+}
+/* Without motion the pouch stands open under the words, with its stocks already out. */
+@media (prefers-reduced-motion: reduce) {
+  .hero {
+    display: block;
+    height: auto;
+  }
+  .hero-stage {
+    position: relative;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -281,74 +319,131 @@ html:has(.site) {
   }
 }
 
-/* ---------- 2. the stocks */
+/* ---------- 2. the stocks, going by. Each copy is over a quarter of any window, so four of them have no end. */
 .from {
+  padding-block: var(--space-6) var(--space-8);
   border-top: 1px solid var(--color-border-divider);
+  overflow: hidden;
 
   & .wrap {
-    display: grid;
-    gap: var(--space-5);
-    padding-block: var(--space-8);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
-  & .wrap > span {
+  & h2,
+  & button {
     color: var(--color-text-secondary);
+    font: var(--weight-body) var(--text-body) / 1.3 var(--font-sans);
+  }
+  & h2 {
+    margin: 0;
+  }
+  & button {
+    min-height: var(--tap-min);
+    margin-inline-end: calc(-1 * var(--space-3));
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: none;
+    font-size: var(--text-body-sm);
+    cursor: pointer;
+  }
+  & button:hover {
+    color: var(--color-text-primary);
+  }
+}
+.strip {
+  --gap: max(2.25rem, 4vw);
+  display: flex;
+  width: max-content;
+  margin-top: var(--space-4);
+  animation: strip 64s linear infinite;
+
+  &[data-still] {
+    animation-play-state: paused;
   }
   & ul {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-5) var(--space-2);
+    display: flex;
+    flex: none;
+    gap: var(--gap);
     margin: 0;
     padding: 0;
+    padding-inline-end: var(--gap);
     list-style: none;
   }
   & li {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-label);
+    gap: 0.75rem;
+    font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
     font-weight: var(--weight-strong);
   }
-  @media (min-width: 1000px) {
-    & .wrap,
+}
+@keyframes strip {
+  to {
+    transform: translateX(-25%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .from button,
+  .strip ul[aria-hidden] {
+    display: none;
+  }
+  .strip {
+    width: auto;
+    padding-inline: var(--edge);
+    animation: none;
+
     & ul {
-      display: flex;
       flex: 1;
-      align-items: center;
-      justify-content: space-between;
-    }
-    & .wrap {
-      gap: var(--space-10);
-    }
-    & li {
-      flex-direction: row;
-      gap: 0.625rem;
-      font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
-    }
-    & .tk {
-      width: 2.25rem;
-      height: 2.25rem;
+      flex-wrap: wrap;
+      gap: var(--space-5) var(--gap);
+      padding: 0;
     }
   }
 }
 
-/* ---------- phones: the app at 375 wide, scaled whole. The rules for wide windows are undone inside. */
+/* ---------- phones: one frame everywhere (brand.md §10.4). The app at 375 × 812 inside one even edge, its inner and
+   outer corners drawn from the same centre. It is scaled whole, by the window's height as well as its width, so that
+   all of it is in view at once. The rules for wide windows are undone inside. */
+.site {
+  --z: 0.62;
+
+  @media (max-width: 374px) {
+    --z: 0.58;
+  }
+  @media (max-height: 560px) {
+    --z: 0.44;
+  }
+  @media (min-height: 680px) and (min-width: 375px) {
+    --z: 0.68;
+  }
+  @media (min-height: 760px) and (min-width: 900px) {
+    --z: 0.76;
+  }
+  @media (min-height: 860px) and (min-width: 900px) {
+    --z: 0.84;
+  }
+  @media (min-height: 980px) and (min-width: 900px) {
+    --z: 0.92;
+  }
+}
 .phone {
   --gutter: 1.25rem;
   --text-amount-xl: 3.5rem;
-  --z: 0.78;
+  --bezel: 10px;
   position: relative;
   flex: none;
-  width: 375px;
-  height: 780px;
-  overflow: hidden;
-  border-radius: 48px;
-  outline: 1px solid var(--color-border-input);
-  outline-offset: -1px;
+  box-sizing: border-box;
+  width: calc(375px + 2 * var(--bezel));
+  height: calc(812px + 2 * var(--bezel));
+  border: var(--bezel) solid #0c0c0c;
+  border-radius: 58px;
   background: var(--color-bg-page);
   color: var(--color-text-primary);
   font-size: var(--text-body);
   text-align: start;
+  overflow: hidden;
   zoom: var(--z);
 
   /* The bar at the bottom of the phone. */
@@ -357,7 +452,7 @@ html:has(.site) {
     position: absolute;
     bottom: 8px;
     left: 50%;
-    z-index: 5;
+    z-index: 25;
     width: 128px;
     height: 5px;
     border-radius: 9px;
@@ -381,6 +476,10 @@ html:has(.site) {
   & .sb svg {
     fill: currentColor;
   }
+}
+/* On black the edge is a grey that can be told from it. */
+.phone[data-theme="dark"] {
+  border-color: #2e2e2e;
 }
 .phone-screen {
   height: calc(100% - 50px);
@@ -451,6 +550,36 @@ html:has(.site) {
   }
 }
 .phone {
+  & .nav {
+    position: sticky;
+    inset: auto 0 0;
+    width: auto;
+    display: grid;
+    gap: 0;
+    margin-top: auto;
+    padding: 6px var(--gutter) 24px;
+  }
+  & .nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 3.375rem;
+    padding: 0;
+    font-size: var(--text-caption);
+  }
+  & .nav a[aria-current="page"] {
+    background: none;
+  }
+  & .nav::before {
+    display: block;
+  }
+  & .phone-in[data-tabs] {
+    display: flex;
+    flex-direction: column;
+  }
+  & .phone-in[data-tabs] .content {
+    padding-bottom: var(--space-4);
+  }
   & .cap {
     padding-top: var(--space-2);
   }
@@ -462,11 +591,11 @@ html:has(.site) {
     padding: var(--space-2) var(--gutter) var(--space-10);
   }
   & .fill {
-    min-height: 628px;
+    min-height: 660px;
     gap: var(--space-4);
   }
   & .setup {
-    min-height: 680px;
+    min-height: 712px;
     margin-block: 0;
   }
   & .top .to-you {
@@ -474,7 +603,7 @@ html:has(.site) {
   }
   & .home-chart {
     --chart-bg: var(--color-bg-page);
-    --chart-h: 7.5rem;
+    --chart-h: 7rem;
     padding: 0;
     border-radius: 0;
     background: none;
@@ -484,6 +613,10 @@ html:has(.site) {
     align-items: center;
     padding: var(--space-3) 0 0;
     text-align: center;
+  }
+  /* Taller, so that what comes under the fold starts there instead of being cut by it. */
+  & .stock-chart {
+    --chart-h: 14.75rem;
   }
   & .bal-top {
     display: contents;
@@ -537,128 +670,67 @@ html:has(.site) {
   }
 }
 
-/* ---------- 3. one number */
-.figures {
-  margin: clamp(2.5rem, 5vw, 4.5rem) 0 0;
+/* ---------- 3. and the other sections that fit in one window: a whole phone, or the whole week, with their words */
+.show {
+  padding-block: clamp(2.75rem, 8svh, 8rem);
 
-  & div {
-    display: grid;
-    grid-template-columns: 6.5rem 1fr;
-    align-items: baseline;
-    gap: var(--space-4);
-    padding-block: var(--space-5);
-    border-top: 1px solid var(--color-border-divider);
+  & .two {
+    gap: clamp(2.5rem, 6vw, 6rem);
   }
-  & dt {
-    font: 500 2.25rem / 1 var(--font-display);
-    letter-spacing: -0.035em;
-  }
-  & dd {
-    margin: 0;
-    color: var(--color-text-secondary);
-    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  & .two > .phone {
+    justify-self: center;
   }
   @media (min-width: 900px) {
-    & div {
-      grid-template-columns: 8.25rem 1fr;
+    & .two {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     }
   }
-}
-.pics {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 1.125rem;
-
-  & .phone {
-    --z: 0.44;
-  }
-  @media (min-width: 560px) {
-    gap: var(--space-6);
-
-    & .phone {
-      --z: 0.66;
-    }
-  }
-  @media (min-width: 1000px) {
-    justify-content: flex-end;
-    height: 41.25rem;
-    overflow: hidden;
-
-    & .phone {
-      --z: 0.78;
-    }
-    & > :first-child {
-      margin-top: 4.5rem;
-    }
-  }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (min-width: 1000px) {
-    .rise {
-      animation: rise linear both;
-      animation-timeline: view();
-    }
-    .rise-less {
-      animation-name: rise-less;
-    }
-  }
-}
-@keyframes rise {
-  from {
-    transform: translateY(70px);
-  }
-  to {
-    transform: translateY(-70px);
-  }
-}
-@keyframes rise-less {
-  from {
-    transform: translateY(-20px);
-  }
-  to {
-    transform: translateY(20px);
+  @media (max-width: 899.98px) {
+    padding-block: 5rem;
   }
 }
 
-/* ---------- 4. the week */
-.week-head {
-  display: grid;
-  gap: var(--space-8) clamp(2.5rem, 8vw, 8.75rem);
-  align-items: end;
-  margin-bottom: clamp(3rem, 6vw, 5.5rem);
-
-  @media (min-width: 900px) {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  }
-}
+/* ---------- 4. the week: white for the market, grey while stocks still pay, dark for dollars only, lime for now */
 .week-box {
-  position: relative;
+  --free: #6e6e6e;
+  --shut: #262626;
+  display: grid;
+  gap: var(--space-8) clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  margin-top: clamp(2rem, 6svh, 5rem);
+
+  @media (min-width: 900px) {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
 }
 .week {
   display: grid;
-  grid-template-columns: repeat(24, 1fr);
-  gap: clamp(2px, 0.42vw, 6px);
+  grid-template-columns: 2.5rem repeat(24, 1fr);
+  gap: clamp(2px, 0.34vw, 5px);
   align-items: center;
   color: var(--color-text-secondary);
   font-size: var(--text-body-sm);
 
+  & .hr {
+    grid-column: span 6;
+    padding-bottom: 4px;
+    white-space: nowrap;
+  }
+  & .day {
+    line-height: 1;
+  }
   & i {
     display: block;
     aspect-ratio: 1;
-    background: var(--color-bg-control);
-  }
-  & .day {
-    grid-column: 1 / -1;
-    padding-top: var(--space-2);
-  }
-  & .hr {
-    display: none;
+    background: var(--shut);
   }
   &[data-on] i {
-    background: var(--color-signal);
+    background: var(--free);
   }
-  & i[data-k="market"] {
+  &[data-on] i[data-k="dollars"] {
+    background: var(--shut);
+  }
+  &[data-on] i[data-k="market"] {
     background: #fff;
   }
   & i[data-k="half"] {
@@ -671,25 +743,9 @@ html:has(.site) {
       background: #fff;
     }
   }
-  & i:hover {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-  }
-  @media (min-width: 900px) {
-    grid-template-columns: 2.75rem repeat(24, 1fr);
-
-    & .day {
-      grid-column: auto;
-      padding: 0;
-    }
-    & .hr {
-      display: block;
-      padding-bottom: 6px;
-      white-space: nowrap;
-    }
-    & .hr-six {
-      grid-column: span 6;
-    }
+  &[data-on] i[data-now],
+  & i[data-now]::after {
+    background: var(--color-signal);
   }
   @media (prefers-reduced-motion: no-preference) {
     & i {
@@ -702,94 +758,194 @@ html:has(.site) {
     &[data-on] i {
       scale: 1;
     }
-    & i[data-now] {
-      animation: week-now 1.4s steps(2, jump-none) infinite;
-    }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .week i[data-now],
-  .week-key [data-k="now"]::before {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-  }
-}
-@keyframes week-now {
-  to {
-    opacity: 0.25;
-  }
-}
-.week-tip {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 5;
-  padding: var(--space-2) var(--space-3);
-  border-radius: 12px;
-  background: #fff;
-  color: #000;
-  font-size: var(--text-body-sm);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-  pointer-events: none;
-
-  &:not([data-on]) {
-    visibility: hidden;
   }
 }
 .week-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) 1.75rem;
-  margin-top: 1.75rem;
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
   color: var(--color-text-secondary);
+  font-size: var(--text-body-sm);
+  line-height: 1.4;
 
-  & span {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
+  & li {
+    position: relative;
+    padding-inline-start: 1.75rem;
   }
-  & span::before {
+  & li::before {
     content: "";
+    position: absolute;
+    top: 5px;
+    left: 0;
     width: 14px;
     height: 14px;
-    background: var(--color-signal);
+    background: var(--free);
   }
-  & [data-k="both"]::before {
+  & b {
+    display: block;
+    color: var(--color-text-primary);
+    font-size: var(--text-body);
+    font-weight: var(--weight-medium);
+  }
+  & [data-k="market"]::before {
     background: #fff;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    & [data-k="now"]::before {
-      animation: week-now 1.4s steps(2, jump-none) infinite;
+  & [data-k="dollars"]::before {
+    background: var(--shut);
+  }
+  & [data-k="now"]::before {
+    background: var(--color-signal);
+  }
+}
+
+/* ---------- 5 and 8. a list, and one large picture of the item that is open, beside the heading and the list */
+@media (min-width: 900px) {
+  .staged {
+    --tall: calc(832px * var(--z) + 2.5rem);
+    padding-block: clamp(1.75rem, 5svh, 7rem);
+
+    & .wrap {
+      position: relative;
+      min-height: var(--tall);
+    }
+    & .d2,
+    & .stages {
+      width: calc(50% - clamp(1.25rem, 2.5vw, 3rem));
+    }
+    & .stages,
+    & .stages li {
+      position: static;
+    }
+    & .shot {
+      position: absolute;
+      inset: 0 var(--edge) auto auto;
+      width: calc(50% - var(--edge));
+      height: var(--tall);
+      padding: 0;
     }
   }
 }
-
-/* ---------- 5. what you keep */
-.keep-num {
-  margin: var(--space-3) 0 clamp(3.5rem, 7vw, 7rem);
-  font: 500 clamp(3.25rem, 11.6vw, 11rem) / 0.95 var(--font-display);
-  letter-spacing: -0.05em;
-  white-space: nowrap;
-}
-.ledger {
-  margin: 0;
+.stages {
+  position: relative;
+  margin: clamp(1.5rem, 4svh, 3.5rem) 0 0;
   padding: 0;
-  border-top: 1px solid var(--color-border-divider);
   list-style: none;
-  overflow: clip;
 
   & li {
-    display: flex;
-    justify-content: space-between;
-    padding-block: var(--space-5);
-    border-bottom: 1px solid var(--color-border-divider);
-    font: 500 clamp(1.125rem, 1.7vw, 1.5rem) / 1.3 var(--font-display);
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
+    position: relative;
+    border-top: 1px solid var(--color-border-divider);
   }
-  & li:not(:first-child) {
+  & li:last-child {
+    border-bottom: 1px solid var(--color-border-divider);
+  }
+  & h3 {
+    font-size: clamp(1.25rem, 1.9vw, 1.75rem);
+  }
+  & h3 > button {
+    display: flex;
+    align-items: baseline;
+    width: 100%;
+    min-height: var(--tap-min);
+    padding: 0.875rem 0;
+    border: 0;
+    background: none;
     color: var(--color-text-secondary);
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: color var(--t-step) ease-out;
+  }
+  & h3 > button:is([aria-expanded="true"], :hover) {
+    color: var(--color-text-primary);
+  }
+  & .n {
+    flex: none;
+    width: 2.25rem;
+  }
+  & .stage-in {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--t-sheet) var(--ease);
+  }
+  & li[data-open] .stage-in {
+    grid-template-rows: 1fr;
+  }
+  & .stage-say {
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    line-height: 1.45;
+  }
+  & .stage-say p {
+    max-width: 30em;
+    margin: 0;
+    padding-bottom: 1.125rem;
+  }
+  & .go {
+    display: inline-block;
+    margin: -0.375rem 0 1.125rem;
+    color: var(--color-text-primary);
+    font-weight: var(--weight-medium);
+    text-underline-offset: 4px;
+  }
+  & .shot {
+    display: grid;
+    place-items: center;
+    padding: 1.75rem 0;
+    border-radius: var(--radius-xl);
+    background: var(--color-bg-page);
+  }
+  @media (max-width: 899.98px) {
+    & .stage-in {
+      grid-template-rows: 0fr auto;
+      /* The item someone pressed is kept where it was, so the heights around it change at once. */
+      transition: none;
+    }
+    & li[data-open] .stage-in {
+      grid-template-rows: 1fr auto;
+    }
+    & .shot {
+      margin-bottom: 1.5rem;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & .shot > .phone {
+      animation: seen var(--t-step) ease-out both;
+    }
+  }
+}
+.timed {
+  & li {
+    --lasts: 5.4s;
+  }
+  & li:nth-child(2) {
+    --lasts: 13.5s;
+  }
+  & li:nth-child(3) {
+    --lasts: 9.5s;
+  }
+  & .stage-say {
+    padding-inline-start: 2.25rem;
+  }
+  /* How long the open step has left. */
+  & li::after {
+    content: "";
+    display: block;
+    height: 2px;
+    margin-bottom: -1px;
+    background: var(--color-text-primary);
+    transform-origin: 0 50%;
+    scale: 0 1;
+  }
+  & li[data-run]::after {
+    animation: stage-time var(--lasts) linear both;
+  }
+}
+@keyframes stage-time {
+  to {
+    scale: 1 1;
   }
 }
 
@@ -800,20 +956,18 @@ html:has(.site) {
 .panel {
   display: grid;
   gap: var(--space-8);
-  padding: clamp(1.75rem, 5vw, 5rem) clamp(1.75rem, 5vw, 5rem) 0;
+  align-items: center;
+  padding: clamp(1.75rem, 3.6svh, 3.5rem) clamp(1.75rem, 5vw, 5rem);
   border-radius: clamp(1.75rem, 3.4vw, 3rem);
   background: #000;
   overflow: hidden;
 
   & > .phone {
-    --z: 0.8;
     justify-self: center;
-    align-self: end;
-    margin-bottom: -2.5rem;
   }
   @media (min-width: 900px) {
-    grid-template-columns: 1fr 1fr;
-    min-height: 37.5rem;
+    grid-template-columns: 7fr 5fr;
+    min-height: 32rem;
   }
 }
 .panel-say {
@@ -821,14 +975,6 @@ html:has(.site) {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-6);
-
-  @media (min-width: 900px) {
-    padding-bottom: clamp(1.75rem, 5vw, 5rem);
-
-    & > :last-child {
-      margin-top: auto;
-    }
-  }
 }
 .site .lime {
   background: var(--color-signal);
@@ -875,7 +1021,6 @@ html:has(.site) {
   justify-self: center;
   gap: 1.125rem;
   width: min(23.75rem, 100%);
-  margin-bottom: clamp(1.75rem, 5vw, 5rem);
   padding: 1.75rem;
   border-radius: 1.75rem;
   background: #fff;
@@ -954,112 +1099,19 @@ html:has(.site) {
   }
 }
 
-/* ---------- 8. three steps, each with its own time */
-.walk {
-  margin: clamp(2.5rem, 5vw, 4.5rem) 0 0;
-  padding: 0;
-  border-top: 1px solid var(--color-border-divider);
-  list-style: none;
-
-  & li {
-    position: relative;
-    --lasts: 5.4s;
-  }
-  & li:nth-child(2) {
-    --lasts: 13.5s;
-  }
-  & li:nth-child(3) {
-    --lasts: 9.5s;
-  }
-  & li::after {
-    content: "";
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    background: var(--color-text-primary);
-    transform-origin: 0 50%;
-    scale: 0 1;
-  }
-  & li[data-run]::after {
-    animation: walk-time var(--lasts) linear both;
-  }
-  & button {
-    display: grid;
-    grid-template-columns: 2.75rem 1fr;
-    align-items: baseline;
-    width: 100%;
-    padding: var(--space-6) 0;
-    border: 0;
-    border-bottom: 1px solid var(--color-border-divider);
-    background: none;
-    color: var(--color-text-secondary);
-    text-align: start;
-    cursor: pointer;
-    transition: color var(--t-step) ease-out;
-  }
-  & button:is([aria-expanded="true"], :hover) {
-    color: var(--color-text-primary);
-  }
-  & .more {
-    display: grid;
-    grid-column: 2;
-    grid-template-rows: 0fr;
-    color: var(--color-text-secondary);
-    transition: grid-template-rows var(--t-sheet) var(--ease);
-  }
-  & .more > span {
-    overflow: hidden;
-  }
-  & .more > span::before {
-    content: "";
-    display: block;
-    height: 0.625rem;
-  }
-  & [aria-expanded="true"] .more {
-    grid-template-rows: 1fr;
-  }
-}
-@keyframes walk-time {
-  to {
-    scale: 1 1;
-  }
-}
-.shot {
-  display: grid;
-  justify-items: center;
-  height: 32.5rem;
-  padding-top: 2.25rem;
-  border-radius: 2.5rem;
-  background: var(--color-bg-page);
-  overflow: hidden;
-
-  & .phone {
-    --z: 0.76;
-  }
-  @media (min-width: 560px) {
-    height: 40rem;
-    padding-top: 3.5rem;
-
-    & .phone {
-      --z: 0.92;
-    }
-  }
-}
-
 /* ---------- 9. one fee */
 .prices {
   display: grid;
   gap: var(--space-4);
-  margin: clamp(2.5rem, 5vw, 4.5rem) 0 0;
+  margin: clamp(2rem, 3.6vw, 4rem) 0 0;
 
   & .card {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 13.75rem;
-    padding: var(--space-8);
+    gap: var(--space-6);
+    min-height: 11rem;
+    padding: var(--space-6) var(--space-8);
   }
   & dd {
     margin: 0;
@@ -1076,7 +1128,7 @@ html:has(.site) {
     grid-template-columns: repeat(3, 1fr);
 
     & .card {
-      min-height: 21.25rem;
+      min-height: 15rem;
     }
   }
 }
@@ -1175,27 +1227,7 @@ html:has(.site) {
   }
 }
 
-/* ---------- 12. open your Pouch */
-.last {
-  overflow: hidden;
-  text-align: center;
-
-  & .wrap {
-    display: grid;
-    justify-items: center;
-    gap: 1.75rem;
-    padding-top: clamp(6rem, 12vw, 11rem);
-  }
-  & .phone {
-    --z: 0.95;
-    margin: var(--space-8) 0 -21.25rem;
-  }
-  @media (max-width: 420px) {
-    & .phone {
-      --z: 0.82;
-    }
-  }
-}
+/* ---------- the footer */
 .site > footer {
   padding-block: 4.5rem 2.5rem;
 }

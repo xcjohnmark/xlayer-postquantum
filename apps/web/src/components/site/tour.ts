@@ -34,7 +34,8 @@ export function useTour(
     const point = (x: number, y: number) => {
       const at = root.getBoundingClientRect();
       const scale = at.width / root.offsetWidth || 1;
-      finger.style.translate = `${(x - at.left) / scale - 22}px ${(y - at.top) / scale - 22}px`;
+      const edge = root.clientLeft + 22;
+      finger.style.translate = `${(x - at.left) / scale - edge}px ${(y - at.top) / scale - edge}px`;
     };
     const play = async (mine: number) => {
       const on = () => mine === run;

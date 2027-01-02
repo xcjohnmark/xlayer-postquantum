@@ -68,7 +68,7 @@ Pouch feels like a good bank's app that happens to be funded by stocks. It never
 
 ### 1.6 Guardrails
 
-- **Stock logos identify, they never endorse.** Each stock shows the logo its token's issuer publishes (§7.3). Wherever stocks are listed, the app says: "Tokens that track a price. They aren't shares, and the companies aren't involved." Logos never appear in advertising, in a headline or beside a claim.
+- **Stock logos identify, they never endorse.** Each stock shows the logo its token's issuer publishes (§7.3). Wherever stocks are listed, the app says: "Tokens that track a price. They aren't shares, and the companies aren't involved." Logos never appear in advertising, in a headline or beside a claim. On the website they appear in two places, both plain lists: the stocks that rise out of the pouch (ticker, price, amount held) and the row of supported stocks. Neither carries a claim, and the footer's legal lines cover both.
 - **A company's name appears only after "Tracks".** "Tracks Apple", never "Apple shares". Names come from the reviewed list, never from a token's onchain data.
 - **Don't borrow X Layer, OKX or xStocks marks or colours.** One exception: OKX Wallet's icon on the step that connects it (§10.2).
 - **Nothing that implies US availability** or shareholder rights.
@@ -150,7 +150,7 @@ One filled button a screen: black on light, white on dark (`--color-accent-solid
 
 - Always a fill, with black on it. Never text, never an outline, never a button.
 - A button that sits on lime is black with white words. A second one is black at 10%, with black words.
-- At most one lime thing on a screen at rest. On the website, one section.
+- At most one lime thing on a screen at rest. On the website, one section, and the square for the current hour in the hours grid.
 
 ### 4.4 Money and warnings
 
@@ -275,6 +275,8 @@ Motion shows what changed and where money went. Everything counts in **beats of 
 - **Nothing sent:** the squares turn back and the button reopens with what to do.
 - **Waiting** is three squares taking turns. No spinners, no shimmer.
 - **Never block:** every animation can be interrupted, and nothing waits for one to finish.
+- **Tied to the scroll:** the website's opening pouch is the one thing that follows the scroll. It has no clock of its own: the same place on the page is always the same picture, backwards too, and the page never stops scrolling to wait for it.
+- **The one thing that never stops:** the website's row of supported stocks. It moves slowly at one speed, rests under a pointer or a keyboard, and has a button that stops it. Nothing else loops without an end.
 - **Reduced motion:** movement becomes a fade, figures change at once, loops stop. Everything still says what happened.
 
 The full set, playable and in slow motion: "Every interaction" on [the board](brand/v2/index.html).
@@ -396,22 +398,28 @@ Amount, person, check, confirm. "You keep" is on the check and on the receipt. A
 
 ### 10.4 The website
 
-plasma.org's shape: full-width sections, black then white, one statement each, nothing explained twice.
+Full-width sections, black then white, one statement each, nothing explained twice. It is laid out first for a laptop window of about 1210 × 623, then for larger and smaller ones. When a choice is close, the page takes the one with less on it.
 
-1. "Spend your stocks like cash", over the pouch drawn in squares
-2. The stocks you can spend from, by logo
+1. "Spend your stocks like cash", over the pouch drawn in squares. Scrolling opens its tie, and the stocks inside rise out of it one after another: logo, ticker, price, amount held. Scrolling back closes it
+2. Supported stocks: a strip of logos that moves from right to left without end
 3. One number, all of it spendable: the wallet, live
 4. Open 168 hours a week: a grid of every hour
-5. Sell only what the payment needs
+5. Explore Pouch: what it does, one thing at a time, each with its own screen
 6. Get paid with a link: they pay with whatever they hold, you get dollars (the lime section)
 7. Only you can move your money
-8. Bring the stocks you already hold: the setup steps, played
+8. Start in three steps, played
 9. One fee
 10. For businesses
 11. Questions
 12. Open your Pouch, and the footer with the legal lines
 
-Screens on the website are the product's own components on sample money, and say so.
+**Phones.** One frame everywhere: a real phone's proportions, one even flat edge, inner and outer corners drawn from the same centre, no maker's hardware copied. A phone is always shown whole, with its heading beside it, and its size comes from the window's height as well as its width. On a small screen there is one phone at a time. Screens are the product's own components on sample money, and say so.
+
+**Prices.** A price called live is read from X Layer, the way the app reads it. While the US market is shut it is called the last price. When it can't be read, the stock is shown without one. The amounts held are an example, and the page says so.
+
+**The hours grid.** White is the US market's own hours. Grey is when stocks still pay, at after-hours prices. Dark is when only dollars do: Friday 8 pm to Sunday 8 pm in New York. Lime is now, and only now.
+
+**Public docs** are at `/docs`, built from the Markdown in `docs/public`. They describe what works. The other files in `docs/` are for building Pouch and are never linked as its documentation.
 
 ---
 
@@ -492,6 +500,12 @@ Screens on the website are the product's own components on sample money, and say
 | 2027-01-01 | **Amounts can be hidden**, everywhere at once. What you own and what has moved is hidden; what you are typing, asking for or signing never is | Your request, from Plasma One. Paying happens in public, so a balance has to stay private there too, and nobody should ever sign an amount they can't see | §5.4, product §5.3 |
 | 2026-12-31 | App icon and favicon are the flat white pouch on black. The lit pouch and the sky icons are retired | No gradients | §3 |
 | 2027-01-01 | **People can connect a wallet once, to bring their stocks in.** On a computer, any browser-extension wallet; on a phone, OKX Wallet first; the address and QR code for the rest. It moves the stocks and never imports the wallet. *Built for OKX Wallet; other extension wallets are plan 9.5.7* | You: copying an address by hand is worse for someone who already holds stocks. Rules in technical.md §10.12 | §10 |
+| 2027-01-02 | **The homepage is simpler, and laid out for a 1210 × 623 window first.** One phone frame everywhere, always whole | Your review of the live page in your own browser: phones were cut off and sections ran past the window | §10.4 |
+| 2027-01-02 | **The hero's pouch opens as you scroll and your stocks rise out of it**, with real prices. Replaces the payments that flew out of it. So stock logos may appear there, as a list and never beside a claim | Your request. It shows what Pouch holds, where the payments only hinted at it | §1.6, §6.5, §10.4 |
+| 2027-01-02 | **"Supported stocks" is a strip that never stops moving**, with a button that stops it | Your request. It is the one loop without an end, so it is slow, and it obeys reduced motion and WCAG 2.2.2 | §6.5, §10.4 |
+| 2027-01-02 | **Lime in the hours grid means now.** Dollars-only hours have their own shade | Two thirds of the grid was lime, so the current hour was lost, and weekends looked the same as weeknights though no stock can be sold then | §4.3, §10.4 |
+| 2027-01-02 | **"Explore Pouch" replaces "You keep"**: a list beside one large picture | Your request, after Tempo's product section. What you keep is now one line under Pay | §10.4 |
+| 2027-01-02 | **Public docs live on our own site**, at `/docs`, as plain Markdown that GitBook could also read | You asked for docs, with GitBook if possible. GitBook puts its own domain on the free plan, writes back to the repository, and needs another account; our own pages keep the address, the security rules and the design | §10.4 |
 
 ---
 

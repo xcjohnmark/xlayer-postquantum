@@ -13,6 +13,16 @@ const TABS = [
   { href: "/activity", label: "Activity", icon: iconActivity, section: "activity" },
 ] as const;
 
+/** The three places, with the one you are in marked. The website's phones show them too. */
+export const Tabs = ({ at }: { at: string | undefined }) =>
+  TABS.map((t, i) => (
+    <Link key={t.href} href={t.href} data-tab={i} aria-current={t.section === at ? "page" : undefined}>
+      <Icon icon={t.icon} size="lg" className="i-off" />
+      <Icon icon={t.icon} size="lg" weight="fill" className="i-on" />
+      <span>{t.label}</span>
+    </Link>
+  ));
+
 /** Three places (brand.md §10.1): tabs along the bottom, or a sidebar with Swap and the account from 900px. */
 export function Nav() {
   const path = usePathname();
@@ -22,18 +32,7 @@ export function Nav() {
       <Link className="brand" href="/home" aria-label="Pouch home">
         <Lockup height={26} />
       </Link>
-      {TABS.map((t, i) => (
-        <Link
-          key={t.href}
-          href={t.href}
-          data-tab={i}
-          aria-current={t.section === section && path !== "/swap" ? "page" : undefined}
-        >
-          <Icon icon={t.icon} size="lg" className="i-off" />
-          <Icon icon={t.icon} size="lg" weight="fill" className="i-on" />
-          <span>{t.label}</span>
-        </Link>
-      ))}
+      <Tabs at={path === "/swap" ? undefined : section} />
       <Link className="wide-only" href="/swap" aria-current={path === "/swap" ? "page" : undefined}>
         <Icon icon={iconSwap} size="lg" />
         <span>Swap</span>

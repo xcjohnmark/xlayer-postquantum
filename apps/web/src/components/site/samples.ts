@@ -44,6 +44,17 @@ export const SPY = sample("SPYx", 3n, 680n);
 export const HELD = [AAPL, NVDA, SPY];
 export const CASH_RAW = 640_000_000n;
 
+/** What rises out of the pouch at the top of the page: an example, shown with real prices. */
+export const RISING = (
+  [
+    ["MSFTx", 2n],
+    ["NVDAx", 12n],
+    ["AAPLx", 10n],
+    ["SPYx", 3n],
+    ["TSLAx", 4n],
+  ] as const
+).map(([ticker, shares]) => ({ ...sample(ticker, shares, 1n), shares: shares.toString() }));
+
 /** "9.9290 AAPL", cut to four decimals. */
 export const four = (raw: bigint) => {
   const [whole, frac = ""] = formatShares(raw, WAD, 4).split(".");
@@ -84,8 +95,26 @@ export function payOrder(usdcRaw: bigint): Order {
   };
   return { kind: "sale", sale, about };
 }
+/** The stock itself to someone else: nothing is sold. */
+export const ADA = "Ada";
+const ADA_ADDRESS: Address = "0xa7d1305e8c44fb0926e1d5b33f8a90c27de41b65";
+export function sendOrder(raw: bigint): Order {
+  return {
+    kind: "payment",
+    payment: {
+      token: NVDA.token,
+      to: ADA_ADDRESS,
+      amount: raw,
+      fee: pouchFee(raw),
+      feeTo: NOBODY,
+      paymentId: `0x${"00".repeat(32)}`,
+      nonce: 0n,
+      deadline: 0n,
+    },
+  };
+}
 /** What the confirm sheet needs to know about the holding that pays. */
-export const RATES = [{ token: AAPL.token, multiplierWad: WAD, kind: "stock" as const, raw: AAPL.raw }];
+export const RATES = HELD.map((s) => ({ token: s.token, multiplierWad: WAD, kind: "stock" as const, raw: s.raw }));
 
 const worth = (s: SampleStock) => valueUsdcRaw(s.raw, s.priceE8);
 
@@ -167,6 +196,17 @@ export function sampleHistory(range: RangeKey, now: number): History {
   });
   return { moments };
 }
+
+/** What happened lately in the sample account, newest first. The coffee shows as a small square on the line too. */
+export const lately = (now: number): ActivityItem[] => {
+  const before = { ...coffee(now), other: ADA_ADDRESS };
+  return [
+    { ...coffee(now), sold: [{ stock: AAPL.token, raw: soldFor(COFFEE, AAPL) }] },
+    { ...before, id: "received", kind: "received", amount: 120_000_000n, time: now - 26 * HOUR },
+    { ...before, id: "sent", kind: "sent", token: NVDA.token, amount: WAD, time: now - 75 * HOUR },
+  ];
+};
+export const nameOf = (i: ActivityItem) => (i.other === ADA_ADDRESS ? ADA : CAFE);
 
 /** The coffee that shows as a small square on the line. */
 export const coffee = (now: number): ActivityItem => ({

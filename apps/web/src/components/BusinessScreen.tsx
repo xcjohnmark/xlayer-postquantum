@@ -42,12 +42,11 @@ import { ErrorNote } from "./ErrorNote";
 import { Field } from "./Field";
 import { NoAccount, NotLive } from "./Gate";
 import { KeySheet } from "./KeySheet";
-import { Landing } from "./Landing";
 import { Mine } from "./Mine";
 import { Page } from "./Page";
-import { QrCode } from "./QrCode";
 import { Address } from "./Recipient";
 import { Wait } from "./Status";
+import { Till } from "./Till";
 
 const nowSec = () => BigInt(Math.floor(Date.now() / 1_000)); // r1-ok: a time, not money
 
@@ -329,40 +328,15 @@ function Waiting({ id, onDone }: { id: Hex; onDone: () => void }) {
     queryFn: () => watchCheckout(id),
     refetchInterval: (s) => (s.state.data?.payment ? false : 2_000),
   });
-  const status = q.data ? checkoutStatus(q.data, nowSec()) : "open";
-  const amount = q.data ? formatUsd(q.data.checkout.usdMicros) : "";
   return (
-    <section className="card card-pad till" aria-label="Payment" data-paid={status === "paid" ? "" : undefined}>
-      {status === "paid" ? <Landing landed /> : null}
-      <h2 className="money money-xl">{amount}</h2>
-      {status === "open" ? (
-        <Wait text="Waiting for payment" />
-      ) : (
-        <p className="lead" role="status">
-          {status === "paid" ? "Paid" : "Ran out of time"}
-        </p>
-      )}
-      {status === "open" ? (
-        <>
-          <QrCode value={checkoutLink(id)} label="QR code for the customer to pay" />
-          <CopyButton text={checkoutLink(id)} label="Copy link" />
-        </>
-      ) : null}
-      {status === "paid" && q.data?.payment ? (
-        <a
-          className="btn btn-block"
-          href={`https://www.oklink.com/xlayer/tx/${q.data.payment.txHash}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          View on OKLink
-        </a>
-      ) : null}
-      {q.error ? <ErrorNote text="We can't check this payment right now. Keep this open: we'll keep trying." /> : null}
-      <Button variant={status === "open" ? "ghost" : "primary"} block onClick={onDone}>
-        {status === "open" ? "Close" : "New payment"}
-      </Button>
-    </section>
+    <Till
+      amount={q.data ? formatUsd(q.data.checkout.usdMicros) : ""}
+      status={q.data ? checkoutStatus(q.data, nowSec()) : "open"}
+      link={checkoutLink(id)}
+      txHash={q.data?.payment?.txHash}
+      failed={!!q.error}
+      onDone={onDone}
+    />
   );
 }
 
