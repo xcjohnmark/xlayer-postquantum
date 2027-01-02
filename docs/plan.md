@@ -1315,7 +1315,7 @@ How Pouch answers each one:
 | Complete and easy | Passkey to first payment in minutes; no network fees to think about | Stages 8–12 |
 
 - [ ] H.1.1 Follow the path in §2.2 in order. If time runs short, cut from the end of the list, never the tests.
-- [ ] H.2.1 Re-read the event page for rule changes, and for what it says about OKX Wallet's post-quantum features and the event's soulbound token (SBT).
+- [x] H.2.1 Re-read the event page for rule changes, and for what it says about OKX Wallet's post-quantum features and the event's soulbound token (SBT). *Same dates and rules. The form needs team information, a working build, steps to check it, and transaction links or contract addresses. OKX Wallet's upgrade is called "upcoming" and the SBT is only named, so there is nothing to build on yet.*
 - [ ] H.2.2 What fits honestly: bringing stocks in from OKX Wallet in one step (9.5.5); the SBT if a Pouch account can hold it (T7).
 - [ ] H.3.1 [Owner] Invite real people with small amounts and low limits. No payments to yourself dressed up as users.
 - [x] H.3.2 A short public page of real numbers, read from the chain: accounts, payments, dollars. *`/numbers`, filled by `scripts/checks/numbers.mjs`. It says nobody has paid yet until the script is run after the first payments.*
