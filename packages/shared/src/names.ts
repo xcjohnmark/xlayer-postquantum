@@ -43,7 +43,7 @@ export const signPouchName = (key: PqKey, n: PouchName): Hex => signDigest(key, 
 /** What someone typed as a name ("@Ada " is "ada"), or null when it can't be one. */
 export function nameFrom(text: string): string | null {
   const s = text.trim().replace(/^@/, "").toLowerCase();
-  return /^(?!0x)[a-z0-9](?:-?[a-z0-9]){2,19}$/.test(s) && s.length <= MAX_POUCH_NAME ? s : null;
+  return /^(?!0x|xko)[a-z0-9](?:-?[a-z0-9]){2,19}$/.test(s) && s.length <= MAX_POUCH_NAME ? s : null;
 }
 
 /** Names that look alike share this: "p0uch", "po-uch" and "pouch" are one. */
@@ -72,6 +72,10 @@ const NOT_WHOLE = new Set(
 
 /** Why this can't be a Pouch name, in words, or undefined when it can. */
 export function nameProblem(text: string): string | undefined {
+  const typed = text.trim().replace(/^@/, "").toLowerCase();
+  if (typed.startsWith("0x") || nameShape(typed).startsWith("xko")) {
+    return "A name can't start with 0x or XKO, because addresses do.";
+  }
   const name = nameFrom(text);
   if (!name) return "Use 3 to 20 letters and numbers. A hyphen can go between them.";
   const shape = nameShape(name);

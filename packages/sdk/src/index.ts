@@ -7,6 +7,7 @@
 import {
   type Business,
   businessId,
+  checkAddress,
   checkoutId,
   parseUnits,
   type Checkout as Terms,
@@ -99,8 +100,9 @@ export class Pouch {
 
   constructor(private readonly options: PouchOptions) {
     if (!/^pouch_live_[0-9a-f]{64}$/.test(options.apiKey)) throw bad("That isn't a Pouch API key.");
-    if (!/^0x[0-9a-fA-F]{40}$/.test(options.account)) throw bad("`account` must be your Pouch address.");
-    this.account = options.account.toLowerCase();
+    const account = checkAddress(options.account ?? "");
+    if (!account.ok) throw bad("`account` must be your Pouch address.");
+    this.account = account.address;
     this.base = (options.baseUrl ?? "https://api.usepouch.xyz").replace(/\/+$/, "");
   }
 

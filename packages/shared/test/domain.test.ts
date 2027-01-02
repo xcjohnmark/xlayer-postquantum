@@ -125,6 +125,34 @@ describe("3.8 address and link safety", () => {
     expect(checkAddress(good.toLowerCase())).toMatchObject({ ok: true });
     expect(checkAddress("0x1234")).toEqual({ ok: false, reason: "NOT_AN_ADDRESS" });
   });
+  // The pair OKX gives as its own example, and the ways it says an XKO address can be written.
+  const okx = "0x70586BeEB7b7Aa2e7966DF9c8493C6CbFd75C625";
+  const xko = (address: string, prefix = "XKO") => prefix + address.slice(2);
+  it("R10 reads OKX Wallet's XKO style as the same 0x address", () => {
+    const same = { ok: true, address: okx.toLowerCase(), checksummed: okx };
+    for (const prefix of ["XKO", "xko", "Xko", "xKo"]) {
+      expect(checkAddress(xko(okx, prefix)), prefix).toEqual(same);
+      expect(checkAddress(xko(okx.toLowerCase(), prefix)), prefix).toEqual(same);
+      expect(checkAddress(prefix + okx.slice(2).toUpperCase()), prefix).toEqual(same);
+    }
+    expect(checkAddress(` ${xko(okx)}\n`)).toEqual(same);
+  });
+  it("R10 refuses an XKO address with a typo, both prefixes, or the wrong length", () => {
+    expect(checkAddress(xko(okx).replace("BeEB", "BeeB"))).toEqual({ ok: false, reason: "BAD_CHECKSUM" });
+    const no = [
+      `XKO${okx}`,
+      `XKO0x${okx.slice(4)}`,
+      `0xXKO${okx.slice(2)}`,
+      xko(okx).slice(0, -1),
+      `${xko(okx)}0`,
+      "XKO",
+      okx.slice(2),
+      `XK0${okx.slice(2)}`,
+      `XKO ${okx.slice(2)}`,
+      `XKO${"g".repeat(40)}`,
+    ];
+    for (const text of no) expect(checkAddress(text), text).toEqual({ ok: false, reason: "NOT_AN_ADDRESS" });
+  });
   it("R11 no token, pool, factory or empty address can be paid, however it is written", () => {
     const listed = STOCKS.flatMap((s) => [s.token, s.xStock, s.pool]);
     const others = [
@@ -136,6 +164,7 @@ describe("3.8 address and link safety", () => {
     for (const address of [...listed, ...others, `0x${"0".repeat(40)}`]) {
       expect(canReceive(address)).toBe(false);
       expect(canReceive(getAddress(address))).toBe(false);
+      expect(canReceive(xko(getAddress(address)))).toBe(false);
     }
     expect(canReceive(good)).toBe(true);
   });
@@ -144,6 +173,10 @@ describe("3.8 address and link safety", () => {
     const fake = "0xabcd999999999999999999999999999999991234";
     expect(findLookalike(fake, [saved])).toBe(saved);
     expect(findLookalike(saved, [saved])).toBeUndefined();
+    expect(findLookalike(xko(fake), [saved])).toBe(saved);
+    expect(findLookalike(fake, [xko(saved)])).toBe(xko(saved));
+    expect(findLookalike(xko(saved), [saved])).toBeUndefined();
+    expect(findLookalike(saved, [xko(saved, "xko")])).toBeUndefined();
   });
   it("TC3.39 a payment link for another network is refused", () => {
     expect(parseScanned(`ethereum:${good}@1?value=1e18`)).toMatchObject({
@@ -156,6 +189,10 @@ describe("3.8 address and link safety", () => {
     expect(parseScanned("https://usepouch.xyz/pay/abc123XYZ")).toEqual({ kind: "request", requestId: "abc123XYZ" });
     expect(parseScanned("https://evil.example/pay/abc123XYZ")).toMatchObject({ kind: "refused", reason: "NOT_POUCH" });
     expect(parseScanned(good)).toEqual({ kind: "address", address: good.toLowerCase() });
+    expect(parseScanned(xko(good))).toEqual({ kind: "address", address: good.toLowerCase() });
+    expect(parseScanned(`ethereum:${xko(good)}@196`)).toEqual({ kind: "payment-link", address: good.toLowerCase() });
+    expect(parseScanned(`ethereum:${xko(good)}`)).toMatchObject({ kind: "refused", reason: "OTHER_NETWORK" });
+    expect(parseScanned(`XKO${good}`)).toMatchObject({ kind: "refused", reason: "UNREADABLE" });
     expect(parseScanned(`ethereum:${good}@196/transfer?address=${good}&uint256=1000000`)).toMatchObject({
       kind: "payment-link",
       rawAmount: 1_000_000n,
@@ -171,7 +208,8 @@ describe("3.8 address and link safety", () => {
     fc.assert(
       fc.property(fc.uint8Array({ minLength: 20, maxLength: 20 }), (bytes) => {
         const hex = `0x${Buffer.from(bytes).toString("hex")}`;
-        return checkAddress(getAddress(hex)).ok;
+        const [plain, okxStyle] = [checkAddress(getAddress(hex)), checkAddress(xko(getAddress(hex)))];
+        return plain.ok && okxStyle.ok && plain.address === hex && okxStyle.address === hex;
       }),
     );
   });

@@ -10,12 +10,16 @@ import { parseUnits } from "./units";
 export type AddressCheck =
   { ok: true; address: Address; checksummed: string } | { ok: false; reason: "NOT_AN_ADDRESS" | "BAD_CHECKSUM" };
 
+/** R10: OKX Wallet writes "XKO" where others write "0x", before the same 40 characters. Anything else is unchanged. */
+export const with0x = (text: string): string => text.replace(/^xko/i, "0x");
+
 /**
- * R10: exactly 20 bytes of hex; a mixed-case address must carry a valid EIP-55 checksum (a typo in one letter changes
- * the case pattern). All-lowercase or all-uppercase input has no checksum to check. Returns the lowercase form.
+ * R10: exactly 20 bytes of hex, after "0x" or OKX's "XKO"; a mixed-case address must carry a valid EIP-55 checksum (a
+ * typo in one letter changes the case pattern). All-lowercase or all-uppercase input has no checksum to check. Returns
+ * the lowercase "0x" form, the only one the rest of Pouch sees.
  */
 export function checkAddress(input: string): AddressCheck {
-  const s = input.trim();
+  const s = with0x(input.trim());
   if (!/^0x[0-9a-fA-F]{40}$/.test(s)) return { ok: false, reason: "NOT_AN_ADDRESS" };
   const hex = s.slice(2);
   const mixed = hex !== hex.toLowerCase() && hex !== hex.toUpperCase();
@@ -36,7 +40,7 @@ const NEVER_PAY = new Set<string>([
 ]);
 
 /** R11: false for an address that would swallow the money. The account's own address is checked where it is known. */
-export const canReceive = (address: string): boolean => !NEVER_PAY.has(address.toLowerCase());
+export const canReceive = (address: string): boolean => !NEVER_PAY.has(with0x(address).toLowerCase());
 
 /** "0x1234…cdef": the start and end the wallet always shows beside a recipient (product.md §5.3). */
 export function shortAddress(address: string, chars = 4): string {
@@ -49,9 +53,10 @@ export function shortAddress(address: string, chars = 4): string {
  * the user knows, but differs in the middle. Returns the known address it imitates, if any.
  */
 export function findLookalike(candidate: string, known: readonly string[], edge = 4): string | undefined {
-  const c = candidate.toLowerCase().replace(/^0x/, "");
+  const body = (a: string) => with0x(a).toLowerCase().replace(/^0x/, "");
+  const c = body(candidate);
   for (const k of known) {
-    const n = k.toLowerCase().replace(/^0x/, "");
+    const n = body(k);
     if (n === c) continue;
     if (n.slice(0, edge) === c.slice(0, edge) && n.slice(-edge) === c.slice(-edge)) return k;
   }
@@ -83,7 +88,8 @@ const POUCH_HOSTS = new Set(["usepouch.xyz", "app.usepouch.xyz"]);
 
 /**
  * What a QR code or pasted text is (product.md §5.3 Scan): a Pouch request link (only on Pouch's own host), a plain
- * X Layer address, or an EIP-681 `ethereum:` link for chain 196. Anything for another chain is refused (R12).
+ * X Layer address in either style, or an EIP-681 `ethereum:` link for chain 196. Anything for another chain is refused
+ * (R12).
  */
 export function parseScanned(text: string, pouchHosts: ReadonlySet<string> = POUCH_HOSTS): Scanned {
   const s = text.trim();
@@ -110,7 +116,7 @@ export function parseScanned(text: string, pouchHosts: ReadonlySet<string> = POU
 
 /** EIP-681: ethereum:<target>[@chainId][/function]?params. Only chain 196 is accepted; no chain id means mainnet. */
 function parseEip681(s: string): Scanned {
-  const m = /^ethereum:(?:pay-)?(0x[0-9a-fA-F]{40})(?:@(\d+))?(?:\/(\w+))?(?:\?(.*))?$/i.exec(s);
+  const m = /^ethereum:(?:pay-)?((?:0x|xko)[0-9a-fA-F]{40})(?:@(\d+))?(?:\/(\w+))?(?:\?(.*))?$/i.exec(s);
   if (!m?.[1]) return { kind: "refused", reason: "UNREADABLE", message: "This code couldn't be read." };
   const chainId = m[2] ? BigInt(m[2]) : 1n;
   if (chainId !== BigInt(XLAYER_CHAIN_ID)) return { kind: "refused", reason: "OTHER_NETWORK", message: OTHER_NETWORK };

@@ -452,6 +452,12 @@ Worked check: 1 AAPLx (`b = 1e18`) at $250 (`p = 250e8`): `u = 1e18 × 250e8 / 1
 
 **R10. Store addresses lowercase, display them EIP-55 checksummed.** Validate every user-entered address with a checksum check when mixed-case; reject anything that is not exactly 20 bytes.
 
+OKX Wallet can write the same X Layer address as `XKO` and the same 40 characters, in place of `0x` ([OKX's format](https://web3.okx.com/onchainos/dev-docs/xlayer/developer/build-on-xlayer/address-format)). Wherever a person types, pastes or scans an address, Pouch reads both:
+
+- `XKO` counts in any mix of upper and lower case. The 40 characters keep their EIP-55 checksum, and it is checked in the same way. `XKO0x…` is refused, and so are 40 characters with neither prefix.
+- `checkAddress` turns `XKO` into `0x` before anything else sees it. Storage, links Pouch makes, signing, the API and the contract hold `0x` alone, and the app shows `0x` alone.
+- The two styles are one address. `canReceive` refuses a token written as `XKO` too, and `findLookalike` never calls an address a look-alike of itself.
+
 **R11. Never send to an address Pouch knows is a token, a pool, the factory, the zero address, the account itself or a known contract that can't hold funds.** For the payment and for the fee, the account refuses the zero address, itself and the token's own contract; the wallet and the relayer refuse the rest (`canReceive` in `packages/shared`, §12.5).
 
 **R12. Chain ID 196 is checked everywhere.** It is part of every signature. QR codes (`@196`) and quotes carry it; anything else is refused with "This is for another network."
@@ -1192,7 +1198,7 @@ Address screening sends only the wallet address to the provider (R25).
 - `PouchName(address owner, string name, uint64 issuedAt)`, EIP-712, domain "Pouch" with the account as `verifyingContract`, signed by the account's post-quantum key. It can't move money. An empty name gives the current one up.
 - **Only an account that is on X Layer can have a name,** so after its first payment. Making an address is free, and without this anyone could take thousands of names.
 - **Newest wins.** `issuedAt` does the work of a nonce: it must be within 10 minutes of now and later than anything the account signed before, so an old claim, which is public, can't be sent again.
-- **Rules:** 3 to 20 of `a–z`, `0–9` and single hyphens between them, never starting `0x`. Kept back: anything containing "pouch", "support", "official", "admin" and the like; the names of companies and tokens; every listed ticker.
+- **Rules:** 3 to 20 of `a–z`, `0–9` and single hyphens between them, never starting `0x` or `XKO` (or what reads as `XKO`, like `xk0`), so a name can't pass for an address (R10). Kept back: anything containing "pouch", "support", "official", "admin" and the like; the names of companies and tokens; every listed ticker.
 - **Look-alikes:** names that read the same share a *shape* ("marni", "mar-ni", "marn1" and "mami" are one), and only one of them can be taken. There is no review by hand. Names one letter apart are allowed, because real names often are, so the app always shows the address beside a name it looked up.
 - **A name given up** is kept for its old owner for 30 days. An account can give up three names in 30 days before it has to wait to change again.
 - **Using one:** `GET /v1/names/{name}` returns the claim, its signature and the public key. The payer's device checks the name, the signature, and that the key is the one the account holds on X Layer now. After a key is replaced the name stops working until its owner signs it again. `GET /v1/names/{address}` answers the other way round.

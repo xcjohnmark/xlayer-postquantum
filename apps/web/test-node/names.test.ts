@@ -53,9 +53,11 @@ describe("TC6.6 paying a Pouch name", () => {
 
 it("TC6.7 reads what people type, and keeps some names back", () => {
   expect(nameFrom(" @Ada-L ")).toBe("ada-l");
-  for (const no of ["ab", "-ada", "ada-", "a--b", "0xada", "ada l", "a".repeat(21), "адa"])
+  for (const no of ["ab", "-ada", "ada-", "a--b", "0xada", "xkoada", "XKO7058", "ada l", "a".repeat(21), "адa"])
     expect(nameFrom(no)).toBeNull();
   for (const no of ["pouch", "my-pouch", "supp0rt", "tsla", "TSLAx", "okx"]) expect(nameProblem(no), no).toBeDefined();
+  for (const no of ["0xada", "xko", "@XKOada", "xk0ada", "xk-o7058"])
+    expect(nameProblem(no), no).toContain("because addresses do");
   for (const yes of ["ada", "chidi", "kofi99", "amara-o"]) expect(nameProblem(yes), yes).toBeUndefined();
   expect(nameShape("marni")).toBe(nameShape("mam1"));
 });

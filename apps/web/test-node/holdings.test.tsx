@@ -37,6 +37,8 @@ it("never offers a saved address that would swallow the money, or a damaged list
     ]),
   );
   expect(savedPeople()).toEqual([]);
+  kept.set("pouch.saved", JSON.stringify([{ address: `XKO${ada.slice(2)}`, name: "Ada" }]));
+  expect(savedPeople()).toEqual([{ address: ada, name: "Ada" }]);
   kept.set("pouch.saved", "{");
   expect(savedPeople()).toEqual([]);
 });

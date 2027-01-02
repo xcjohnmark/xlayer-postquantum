@@ -18,6 +18,7 @@ import {
   pouchFee,
   stockByToken,
   WAD,
+  with0x,
 } from "@app/shared";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -190,7 +191,7 @@ export function People({
 }) {
   const checked = checkAddress(text);
   const q = text.trim().toLowerCase();
-  const found = people.filter((p) => !q || p.name.toLowerCase().includes(q) || p.address.startsWith(q));
+  const found = people.filter((p) => !q || p.name.toLowerCase().includes(q) || p.address.startsWith(with0x(q)));
   const known = checked.ok && people.some((p) => p.address === checked.address);
   const twin = checked.ok
     ? findLookalike(
@@ -210,7 +211,9 @@ export function People({
         : undefined;
   // A name being typed isn't a bad address yet.
   const neither = !asked && !found.length && q.length > 2;
-  const error = q.startsWith("0x") || neither ? recipientError(text.trim(), self) : asked ? missing : undefined;
+  // "xko" can also be how the name of someone saved starts.
+  const address = with0x(q).startsWith("0x") && !found.some((p) => p.name.toLowerCase().includes(q));
+  const error = address || neither ? recipientError(text.trim(), self) : asked ? missing : undefined;
   return (
     <>
       <Field

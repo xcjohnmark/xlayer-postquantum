@@ -27,6 +27,15 @@ it("TC15.1 makes a checkout and works out its link itself", async () => {
   expect(JSON.parse(String(init?.body))).toMatchObject({ usdMicros: "140000000", order: "8812", returnUrl: "" });
 });
 
+it("takes your address in either style, and refuses a mistyped one", async () => {
+  const mine = (account: string, f?: unknown) => new Pouch({ apiKey, account, fetch: f as typeof fetch });
+  const c = await mine(`XKO${account.slice(2)}`, server()).createCheckout(order);
+  expect(c.url).toBe(`https://usepouch.xyz/checkout/${c.id}`);
+  for (const no of ["", `XKO${account}`, account.slice(0, -1), `0xAb${"ab".repeat(19)}`]) {
+    expect(() => mine(no), no).toThrow("must be your Pouch address");
+  }
+});
+
 it("refuses an answer with another amount, order or account", async () => {
   const thief = { ...business, account: `0x${"cd".repeat(20)}` as const };
   for (const f of [
