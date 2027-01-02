@@ -726,7 +726,7 @@ Home (portfolio chart, Spendable now, holdings) ─┬─ Pay (scan / link / add
 1. Welcome: "Your stocks, spendable." Two choices: **"Create an account"** (a passkey, or a password where the device's passkeys can't protect the key) and **"Open my account"** (a synced passkey from another device). Pouch never shows a field for another wallet's recovery phrase or private key.
    Then **save the recovery code**: shown once, to download or write down. The person confirms they saved it before the account opens.
 2. Country confirmation, confirmation of being 18 or older, and plain-language disclosures: what a stock token is (a token that tracks a share, issued by Backed Assets (JE) Limited, not the share itself); that Pouch is not available to US persons or in the other excluded countries; that only customers verified by the issuer can redeem; and that selling may be taxable where you live.
-3. Optional: choose a **Pouch name** (e.g. `amara`), which other people can pay instead of pasting an address. The account signs the name, so Pouch's server can't point it at a different address.
+3. Later, in Settings, after the first payment: choose a **Pouch name** (e.g. `amara`), which other people can pay instead of pasting an address. The account signs the name, so Pouch's server can't point it at a different address.
 4. **"Where are your stocks?"** with four answers: **In OKX Wallet** (connect once and pick what to move), **In another wallet** or **On an exchange** (send to your address), and **I don't have any yet** (start with dollars). It can be done later. Anything already sent to the address appears automatically.
 
 **Bringing stocks from OKX Wallet**

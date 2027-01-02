@@ -82,6 +82,7 @@ import type { Env } from "./env";
 import { history, payments } from "./history";
 import { body, Refused } from "./http";
 import { cleanUp, indexOnce, readCursor, settleRequests } from "./indexer";
+import { readName, saveName } from "./names";
 import { pushKey, pushOff, pushOn, sendNotices } from "./notices";
 import { provePaid } from "./paid";
 import { askBox, type Change, type Shown } from "./requests";
@@ -398,6 +399,7 @@ const POST: Record<string, (request: Request, env: Env) => Promise<unknown>> = {
   "/v1/business/key": newKey,
   "/v1/business/webhook": setWebhook,
   "/v1/business/webhook/test": testWebhook,
+  "/v1/names": saveName,
   "/v1/relay/pay": pay,
   "/v1/relay/sell": sell,
   "/v1/relay/convert": convert,
@@ -543,6 +545,7 @@ async function requestPaid(id: Hex, request: Request, env: Env) {
 const ONE_PAYMENT = /^\/v1\/payments\/(0x[0-9a-f]{64})$/;
 const ONE_REQUEST = /^\/v1\/requests\/(0x[0-9a-f]{64})(?:\/(cancel|paid))?$/;
 
+const ONE_NAME = /^\/v1\/names\/([0-9a-zA-Z-]{3,42})$/;
 const ONE_CHECKOUT = /^\/v1\/checkouts\/(0x[0-9a-f]{64})(\/paid)?$/;
 
 const replies = (env: Env) => {
@@ -585,6 +588,8 @@ async function answer(request: Request, env: Env): Promise<Response> {
   }
   const payment = ONE_PAYMENT.exec(pathname)?.[1];
   if (request.method === "GET" && payment) return reply(await payments(env.DB, payment as Hex));
+  const name = ONE_NAME.exec(pathname);
+  if (name && request.method === "GET") return reply(await readName(name[1] as string, env));
   if (request.method === "GET" && pathname === "/v1/business") return reply(await getBusiness(request, env));
   if (request.method === "GET" && pathname === "/v1/checkouts") return reply(await listCheckouts(request, env));
   if (request.method === "POST" && pathname === CHECKOUTS) return reply(await createCheckout(request, env));

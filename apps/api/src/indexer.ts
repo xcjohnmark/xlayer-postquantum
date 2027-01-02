@@ -22,6 +22,7 @@ import * as v from "valibot";
 import { type Hex, parseAbiItem } from "viem";
 import type { BatchedReader } from "./chain";
 import type { Database, Env, Statement } from "./env";
+import { KEPT } from "./names";
 import { askBox } from "./requests";
 
 const JOB = "indexer";
@@ -253,4 +254,5 @@ export const cleanUp = (db: Database, now = Date.now()) =>
     // A paid checkout stays: it is the business's record of the order.
     db.prepare("DELETE FROM checkout WHERE tx_hash IS NULL AND expires_at <= ?1").bind(now - WEEK),
     db.prepare("DELETE FROM webhook_event WHERE created_at <= ?1").bind(now - WEEK),
+    db.prepare("DELETE FROM pouch_name WHERE released_at <= ?1").bind(now - KEPT),
   ]);

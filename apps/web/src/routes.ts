@@ -28,7 +28,6 @@ export const SCREENS = [
     parent: "/welcome",
     session: false,
   },
-  { path: "/onboarding/name", title: "Choose a Pouch name", section: "onboarding", parent: "/home", session: true },
   { path: "/bring", title: "Bring your stocks", section: "onboarding", parent: "/home", session: false },
   { path: "/pay", title: "Pay", section: "pay", parent: "/home", session: true },
   { path: "/pay-link", title: "Pay request", section: "public", parent: "/home", session: false },
@@ -54,7 +53,7 @@ export const SCREENS = [
   { path: "/settings", title: "Settings", section: "settings", parent: "/home", session: true },
   {
     path: "/settings/profile",
-    title: "Profile and Pouch name",
+    title: "Pouch name",
     section: "settings",
     parent: "/settings",
     session: true,

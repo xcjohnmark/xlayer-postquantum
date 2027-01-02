@@ -37,5 +37,6 @@ export const emptyTables = (db: Database) =>
       "checkout",
       "business",
       "business_profile",
+      "pouch_name",
     ].map((t) => db.prepare(`DELETE FROM ${t}`)),
   );

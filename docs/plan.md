@@ -281,7 +281,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 0.3.2 Plain and wrapped addresses of eight stocks match the issuer's list; 18 decimals; each wrapper wraps the right stock.
 - [x] 0.3.3 Chainlink feeds: six of the eight stocks have one; each is within about 0.05% of its pool.
 - [x] 0.3.4 Pools: the factory returns each one; dollars in each; all eight answer a 30-minute average; the USDG/USDC pool exists and is deep.
-- [ ] 0.3.5 **Watch the feeds, the issuer's price and the pools over 1 January and the 2–3 January weekend** (T1). A small read-only script that samples every few minutes and writes a CSV. After-hours selling (11.4) and the calendar's weekend edges (3.5.1) wait for its result. *Seen on 1 January, a holiday: the issuer gives no price for any stock (`"quote": null`) and says its next session starts on 4 January at 01:00 UTC; the Chainlink feeds last moved at the end of the 31 December session. Both match our calendar. The recorder stopped on 31 December, so the weekend isn't being sampled; the feeds and pools can still be read back from past blocks.*
+- [ ] 0.3.5 **Watch the feeds, the issuer's price and the pools over 1 January and the 2–3 January weekend** (T1). A small read-only script that samples every few minutes and writes a CSV. After-hours selling (11.4) and the calendar's weekend edges (3.5.1) wait for its result. *Seen on 1 January, a holiday: the issuer gives no price for any stock (`"quote": null`) and says its next session starts on 4 January at 01:00 UTC; the Chainlink feeds last moved at the end of the 31 December session. Both match our calendar. The recorder stopped on 31 December and was started again on 2 January, so most of the weekend is being sampled.*
 - [ ] 0.3.6 Turn 0.3.2–0.3.4 into one script, `scripts/checks/token_list.mjs`, run before a stock is added and daily after launch. *Mostly done by `tests/live/tokenList.test.ts`, daily in CI. Left: compare the addresses with the issuer's own list.*
 
 ### Test cases
@@ -453,7 +453,7 @@ Step by step in setup-plan Phases 0–2.
 
 - [x] 3.3.1 `paymentId` derivations for single-use and reusable requests (technical §11.5).
 - [x] 3.3.2 Post-quantum keys, signing, verification and account addresses; `Payment`, `Sale`, key and recovery messages.
-- [ ] 3.3.3 `PaymentRequest`, `ReceivePreference`, `PouchName` and `SignIn`, signed by the account's key (technical §10.4, §12.4, §12.6, §12.7). *Built: `PaymentRequest` and `SignIn`, and business profiles and checkouts (Stage 15). Left: `ReceivePreference` and `PouchName`.*
+- [ ] 3.3.3 `PaymentRequest`, `ReceivePreference`, `PouchName` and `SignIn`, signed by the account's key (technical §10.4, §12.4, §12.6, §12.7). *Built: `PaymentRequest` and `SignIn`, and business profiles and checkouts (Stage 15). Also built: `PouchName`. Left: `ReceivePreference`.*
 
 ### Phase 3.4 Previews
 
@@ -679,8 +679,8 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 6.4 Pouch names
 
-- [ ] 6.4.1 Rules, reserved list, look-alike review (technical §12.7). **[Port]**
-- [ ] 6.4.2 Claim, change, remove; the wallet checks the signature before using a name. **[Port]**
+- [x] 6.4.1 Rules, kept-back names and look-alikes (technical §12.7). *Look-alikes are refused by rule; nothing is reviewed by hand.*
+- [x] 6.4.2 Claim, change, give up; the wallet checks the signature before using a name. Paid as `@name` from Pay and Send.
 
 ### Phase 6.5 Saved addresses
 
@@ -695,8 +695,8 @@ Step by step in setup-plan Phases 0–2.
 | TC6.3 | Expired, cancelled or already paid | `REQUEST_NOT_OPEN` |
 | TC6.4 | The same payer pays a single-use request twice | The account refuses the second |
 | TC6.5 | A preference with an older nonce | Refused |
-| TC6.6 | A name whose address was changed on the server | The wallet refuses it |
-| TC6.7 | Names "pouch", "support", "aaplx", "-amara" | Refused |
+| TC6.6 | **Built.** A name whose address was changed on the server | The wallet refuses it |
+| TC6.7 | **Built.** Names "pouch", "support", "aaplx", "-amara" | Refused |
 
 ### Exit gate
 
@@ -859,7 +859,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 9.2.2 The recovery code, shown once, with copy; the account is saved only after the person confirms they kept it.
 - [x] 9.2.3 Country and age confirmation, disclosures in plain words (product §5.3, §10.4); blocked countries see a clear screen. *`CountryScreen.tsx`. The answer stays on the device. Recovery is never blocked.*
 - [x] 9.2.4 A short, honest explanation of "quantum-safe": what it protects, and what it doesn't. *`/settings/about`, linked from Welcome and Settings.*
-- [ ] 9.2.5 Optional Pouch name (Stage 6).
+- [x] 9.2.5 Optional Pouch name. *In Settings, not in onboarding: a name needs an account that is on X Layer (technical §12.7).*
 
 ### Phase 9.3 Home
 
@@ -1062,7 +1062,7 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 12.6 Get paid your way
 
-- [ ] 12.6.1 "When I get paid, I receive…", signed. Pouch name: set, change, remove.
+- [ ] 12.6.1 "When I get paid, I receive…", signed. *Pouch name: built (6.4).*
 
 ### Test cases
 
@@ -1422,3 +1422,4 @@ How Pouch answers each one:
 | 2027-01-01 | All | Docs, site text and settings compared with the code, part by part, and corrected. Two differences were in the code. On weekends and US holidays the app still offered to trade stocks with a feed, which technical §11.6 rules out until T1 is answered; now it says why it can't. And without its key the relayer said a payment might have been sent; now it says payments aren't switched on |
 | 2027-01-02 | All | The version 2 design and the corrections made on GitHub combined. On weekends and US holidays Pay starts on dollars, "Everything I have" counts only what can be sold, and the website says so |
 | 2027-01-02 | 9.5.8 | Security review of the phone hand-off. After the right code was typed, a changed link could have sent the stocks to someone else. Fixed, with a test for each attack. Nothing could have been lost: nobody can bring stocks in before the contract is live |
+| 2027-01-02 | 6.4, 9.2.5 | Pouch names built: signed by the account, proved on the payer's device, only for accounts on X Layer, and never two that look alike |
