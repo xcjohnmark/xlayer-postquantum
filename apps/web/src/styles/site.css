@@ -793,7 +793,7 @@ html:has(.site) {
   }
 }
 
-/* ---------- 6 and 10. panels */
+/* ---------- 6 and 11. panels */
 .inset {
   padding: clamp(0.75rem, 1.6vw, 1.5rem);
 }
@@ -954,7 +954,35 @@ html:has(.site) {
   }
 }
 
-/* ---------- 8. three steps, each with its own time */
+/* ---------- 8. why the key lasts */
+.whole {
+  white-space: nowrap;
+}
+.proofs {
+  display: grid;
+  gap: 0 clamp(2rem, 5vw, 5rem);
+  margin: clamp(2.5rem, 5vw, 4.5rem) 0 clamp(2rem, 4vw, 3.5rem);
+
+  & div {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    padding-block: var(--space-6) var(--space-8);
+    border-top: 1px solid var(--color-border-divider);
+  }
+  & dd {
+    max-width: 32em;
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+    text-wrap: pretty;
+  }
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- 9. three steps, each with its own time */
 .walk {
   margin: clamp(2.5rem, 5vw, 4.5rem) 0 0;
   padding: 0;
@@ -1048,7 +1076,7 @@ html:has(.site) {
   }
 }
 
-/* ---------- 9. one fee */
+/* ---------- 10. one fee */
 .prices {
   display: grid;
   gap: var(--space-4);
@@ -1148,7 +1176,7 @@ html:has(.site) {
   }
 }
 
-/* ---------- 11. questions */
+/* ---------- 12. questions */
 .asks {
   display: grid;
   gap: var(--space-10);
@@ -1175,7 +1203,7 @@ html:has(.site) {
   }
 }
 
-/* ---------- 12. open your Pouch */
+/* ---------- 13. open your Pouch */
 .last {
   overflow: hidden;
   text-align: center;

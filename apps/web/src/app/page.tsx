@@ -162,6 +162,47 @@ export default function Page() {
           </div>
         </section>
 
+        <section className="room" data-theme="dark" id="quantum">
+          <div className="wrap">
+            <div className="stack">
+              <h2 className="d2">
+                Built for the <span className="whole">post-quantum</span> era
+              </h2>
+              <p className="say">
+                People hold stocks for decades, so the key has to last as long. A large enough quantum computer could
+                work out the key behind most wallets. None exists today, and your Pouch account doesn’t accept that kind
+                of key.
+              </p>
+            </div>
+            <dl className="proofs">
+              <div>
+                <dt className="d3">Every payment</dt>
+                <dd>
+                  Signed with ML-DSA-65, a NIST standard. X Layer’s built-in verifier checks it before any money moves.
+                </dd>
+              </div>
+              <div>
+                <dt className="d3">Every pay link</dt>
+                <dd>Signed the same way, so nobody can change who it pays or what it asks for.</dd>
+              </div>
+              <div>
+                <dt className="d3">Getting back in</dt>
+                <dd>
+                  Your recovery code uses SLH-DSA, a second standard built on different maths. It takes three days, and
+                  you can stop it.
+                </dd>
+              </div>
+              <div>
+                <dt className="d3">What it doesn’t cover</dt>
+                <dd>X Layer itself, and the stock and dollar tokens, still rely on ordinary signatures.</dd>
+              </div>
+            </dl>
+            <Link prefetch={false} className="btn btn-lg" href="/settings/about">
+              What it protects, in full
+            </Link>
+          </div>
+        </section>
+
         <section className="room" data-theme="light" data-ground="card" id="start">
           <Walk />
         </section>

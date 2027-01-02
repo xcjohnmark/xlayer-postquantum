@@ -1303,7 +1303,7 @@ Step by step in setup-plan Phases 0–2.
 
 ## Hackathon track
 
-**X Layer's post-quantum hackathon:** 30 December 2026 to **6 January 2027, 23:59 UTC**; winners on 7 January. It must run on X Layer mainnet. Judged on commercial potential, real users and activity on the chain, how well post-quantum technology is used, and how complete and easy it is. Only work done during the event counts, and made-up functionality can disqualify.
+**X Layer's post-quantum hackathon:** 30 December 2026 to **6 January 2027, 23:59 UTC**; winners on 7 January. It must run on X Layer mainnet. Its co-hosts are X Layer and Pump.fun, and it asks for products for the post-quantum era that **serve real users and deliver real business value**. So everything we show leads with spending stocks, and then says why the key behind it is post-quantum. Judged on commercial potential, real users and activity on the chain, how well post-quantum technology is used, and how complete and easy it is. Only work done during the event counts, and made-up functionality can disqualify.
 
 How Pouch answers each one:
 
@@ -1422,3 +1422,4 @@ How Pouch answers each one:
 | 2027-01-01 | All | Docs, site text and settings compared with the code, part by part, and corrected. Two differences were in the code. On weekends and US holidays the app still offered to trade stocks with a feed, which technical §11.6 rules out until T1 is answered; now it says why it can't. And without its key the relayer said a payment might have been sent; now it says payments aren't switched on |
 | 2027-01-02 | All | The version 2 design and the corrections made on GitHub combined. On weekends and US holidays Pay starts on dollars, "Everything I have" counts only what can be sold, and the website says so |
 | 2027-01-02 | 9.5.8 | Security review of the phone hand-off. After the right code was typed, a changed link could have sent the stocks to someone else. Fixed, with a test for each attack. Nothing could have been lost: nobody can bring stocks in before the contract is live |
+| 2027-01-02 | W1, hackathon | The website explains the post-quantum part in its own section, linked from the navigation |

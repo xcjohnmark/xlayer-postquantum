@@ -405,11 +405,12 @@ plasma.org's shape: full-width sections, black then white, one statement each, n
 5. Sell only what the payment needs
 6. Get paid with a link: they pay with whatever they hold, you get dollars (the lime section)
 7. Only you can move your money
-8. Bring the stocks you already hold: the setup steps, played
-9. One fee
-10. For businesses
-11. Questions
-12. Open your Pouch, and the footer with the legal lines
+8. Built for the post-quantum era: why the key has to last, what is signed with it, and what it doesn't cover (in the navigation as "Quantum-safe")
+9. Bring the stocks you already hold: the setup steps, played
+10. One fee
+11. For businesses
+12. Questions
+13. Open your Pouch, and the footer with the legal lines
 
 Screens on the website are the product's own components on sample money, and say so.
 
@@ -492,6 +493,7 @@ Screens on the website are the product's own components on sample money, and say
 | 2027-01-01 | **Amounts can be hidden**, everywhere at once. What you own and what has moved is hidden; what you are typing, asking for or signing never is | Your request, from Plasma One. Paying happens in public, so a balance has to stay private there too, and nobody should ever sign an amount they can't see | §5.4, product §5.3 |
 | 2026-12-31 | App icon and favicon are the flat white pouch on black. The lit pouch and the sky icons are retired | No gradients | §3 |
 | 2027-01-01 | **People can connect a wallet once, to bring their stocks in.** On a computer, any browser-extension wallet; on a phone, OKX Wallet first; the address and QR code for the rest. It moves the stocks and never imports the wallet. *Built for OKX Wallet; other extension wallets are plan 9.5.7* | You: copying an address by hand is worse for someone who already holds stocks. Rules in technical.md §10.12 | §10 |
+| 2027-01-02 | **The website has a post-quantum section, and the navigation points to it.** Spending stocks stays the main message | Your request: the hackathon is about the post-quantum era. The section ties it to the product: people hold stocks for decades, so the key has to last | §1.7, §10.4 |
 
 ---
 
