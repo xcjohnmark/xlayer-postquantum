@@ -3,17 +3,18 @@ import Link from "next/link";
 import "../styles/site.css";
 import { Lockup } from "../components/Logo";
 import { Checkout } from "../components/site/Checkout";
+import { CHECKS } from "../components/site/checks";
 import { FeeTry } from "../components/site/FeeTry";
 import { HeroPouch } from "../components/site/HeroPouch";
 import { Lattice } from "../components/site/Lattice";
-import { PayWith } from "../components/site/PayWith";
 import { Player } from "../components/site/Player";
 import { QUESTIONS } from "../components/site/questions";
 import { SiteHeader } from "../components/site/SiteHeader";
 import { Stages } from "../components/site/Stages";
 import { SupportedStocks } from "../components/site/SupportedStocks";
 import { SECTIONS } from "../components/site/sections";
-import { EXPLORE, STEPS } from "../components/site/stagesList";
+import { EXPLORE } from "../components/site/stagesList";
+import { Through } from "../components/site/Through";
 import { Week } from "../components/site/Week";
 import { FEE_TO } from "../lib/api";
 
@@ -66,7 +67,7 @@ export default function Page() {
             <p className="say">Pay anyone in dollars. Keep the rest in stock.</p>
             <div className="ctas">
               <Start />
-              <a className="btn btn-lg" href="#how">
+              <a className="go" href="#how">
                 See how it works
               </a>
             </div>
@@ -86,11 +87,11 @@ export default function Page() {
               </h2>
               <p className="say">Your stocks and your dollars, in one balance you can pay from.</p>
             </div>
-            <Player start="home" theme="light" steps={HOME_STEPS} />
+            <Player theme="light" steps={HOME_STEPS} />
           </div>
         </section>
 
-        <section className="show" data-theme="dark" id="hours">
+        <section className="room" data-theme="dark" id="hours">
           <div className="wrap">
             <h2 className="d2">
               <span className="line">Wall Street opens 32.5 hours a week.</span>{" "}
@@ -100,10 +101,10 @@ export default function Page() {
           </div>
         </section>
 
-        <section className="show staged" data-theme="light" data-ground="card" id="explore">
+        <section className="room staged" data-theme="light" data-ground="card" id="explore">
           <div className="wrap">
             <h2 className="d2">Explore Pouch</h2>
-            <Stages items={EXPLORE} theme="light" />
+            <Stages items={EXPLORE} />
           </div>
         </section>
 
@@ -111,26 +112,37 @@ export default function Page() {
           <div className="panel lime">
             <div className="panel-say">
               <h2 className="d2">Get paid with a link</h2>
-              <p className="say">Ask for $120. They pay with what they hold, and you get dollars.</p>
-              <PayWith />
+              <p className="say">They pay with what they hold. You get dollars.</p>
             </div>
-            <Player start="request" theme="light" />
+            <Through />
           </div>
         </section>
 
-        <section className="lattice" data-theme="dark" id="safe">
-          <Lattice />
+        <section className="only" data-theme="dark" id="safe">
+          <div className="only-top">
+            <Lattice />
+            <div className="wrap">
+              <h2 className="d2">Only you can move your money</h2>
+              <p className="say">Our code is public. Each of these links to the part that shows it.</p>
+            </div>
+          </div>
           <div className="wrap">
-            <h2 className="d2">Only you can move your money</h2>
-            <p className="say">
-              Your account accepts quantum-safe signatures and nothing else. We can’t move your money, and neither can
-              anyone who breaks today’s keys.
-            </p>
+            <ul className="columns">
+              {CHECKS.map((c) => (
+                <li key={c.title}>
+                  <h3 className="d3">{c.title}</h3>
+                  <p>{c.text}</p>
+                  <a className="go" href={c.href} target="_blank" rel="noopener noreferrer">
+                    {c.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        <section className="room" data-theme="dark" id="quantum">
-          <div className="wrap">
+        <section className="room" data-theme="dark" data-ground="card" id="quantum">
+          <div className="wrap split">
             <div className="stack">
               <h2 className="d2">
                 Built for the <span className="whole">post-quantum</span> era
@@ -140,8 +152,11 @@ export default function Page() {
                 work out the key behind most wallets. None exists today, and your Pouch account doesn’t accept that kind
                 of key.
               </p>
+              <Link prefetch={false} className="go" href="/settings/about">
+                What it protects, in full
+              </Link>
             </div>
-            <dl className="proofs">
+            <dl className="rows">
               <div>
                 <dt className="d3">Every payment</dt>
                 <dd>
@@ -164,16 +179,26 @@ export default function Page() {
                 <dd>X Layer itself, and the stock and dollar tokens, still rely on ordinary signatures.</dd>
               </div>
             </dl>
-            <Link prefetch={false} className="btn btn-lg" href="/settings/about">
-              What it protects, in full
-            </Link>
           </div>
         </section>
 
-        <section className="show staged" data-theme="light" data-ground="card" id="start">
+        <section className="room" data-theme="light" data-ground="card" id="start">
           <div className="wrap">
             <h2 className="d2">Start in three steps</h2>
-            <Stages items={STEPS} theme="dark" timed />
+            <ol className="columns">
+              <li>
+                <h3 className="d3">Create your account</h3>
+                <p>Lock it with your face or fingerprint, then save a recovery code.</p>
+              </li>
+              <li>
+                <h3 className="d3">Bring your stocks</h3>
+                <p>From OKX Wallet, another wallet or an exchange.</p>
+              </li>
+              <li>
+                <h3 className="d3">Pay</h3>
+                <p>Type an amount, see what you keep, confirm.</p>
+              </li>
+            </ol>
           </div>
         </section>
 
@@ -212,7 +237,7 @@ export default function Page() {
             <div className="panel-say">
               <h2 className="d2">Let customers pay with stocks</h2>
               <p className="say">Add one button. They pay from their Pouch, and you receive dollars.</p>
-              <Link prefetch={false} className="btn btn-primary btn-lg" href="/docs/business">
+              <Link prefetch={false} className="go" href="/docs/business">
                 Read the business guide
               </Link>
             </div>
@@ -221,9 +246,9 @@ export default function Page() {
         </section>
 
         <section className="room" data-theme="light" id="help">
-          <div className="wrap asks">
-            <h2 className="d2 d2-less">Questions</h2>
-            <div>
+          <div className="wrap split">
+            <h2 className="d2">Questions</h2>
+            <div className="asks">
               {QUESTIONS.map((x, i) => (
                 <details key={x.q} className="fold" name="help" open={i === 0}>
                   <summary>{x.q}</summary>
@@ -234,13 +259,10 @@ export default function Page() {
           </div>
         </section>
 
-        <section className="show" data-theme="dark" id="open">
-          <div className="wrap two">
-            <div className="stack">
-              <h2 className="d1">Open your Pouch</h2>
-              <Start />
-            </div>
-            <Player start="home" theme="dark" steps={HOME_STEPS} />
+        <section className="room open" data-theme="dark" id="open">
+          <div className="wrap">
+            <h2 className="d1">Open your Pouch</h2>
+            <Start />
           </div>
         </section>
       </main>
@@ -295,7 +317,7 @@ export default function Page() {
               a stock and are not shares in the company. Their value can fall. Prices outside US market hours can differ
               from the next open. Not available to US persons, or in the UK, Canada, Australia or sanctioned countries.
             </p>
-            <p>The phones and the amounts held on this page are examples. Built on X Layer.</p>
+            <p>The phone, the panels and the amounts held on this page are examples. Built on X Layer.</p>
           </div>
         </div>
       </footer>

@@ -31,7 +31,9 @@ export function Lattice() {
         for (let i = 0, X = s / 2; X < c.width; X += s, i++) {
           const dx = (X - c.width / 2) / (c.width * (small ? 0.62 : 0.4));
           const dy = (Y - c.height / 2) / (c.height * (small ? 0.36 : 0.34));
-          const clear = clamp((Math.hypot(dx, dy) - 0.86) * 2.4) * clamp((Y / dpr - 84) / 60);
+          // Nothing under the top bar, and nothing that runs into the facts below.
+          const edge = Math.min((Y / dpr - 84) / 60, (h - Y / dpr - 12) / 80);
+          const clear = clamp((Math.hypot(dx, dy) - 0.86) * 2.4) * clamp(edge);
           if (clear <= 0) continue;
           const v = 0.5 + 0.5 * Math.sin(i * 0.34 + j * 0.2 + time) * Math.cos(j * 0.42 - i * 0.12 - time * 0.7);
           const near = Math.min(1, Math.hypot(X / dpr - mx, Y / dpr - my) / 150);

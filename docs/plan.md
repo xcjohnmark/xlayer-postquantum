@@ -1287,8 +1287,8 @@ Step by step in setup-plan Phases 0–2.
 - [x] W1.0 One site: the landing page at `/`, the app from `/home`, pay links at `/pay/{id}` (decided).
 - [x] W1.1 On the app's own tokens and components; typefaces self-hosted; no third-party scripts.
 - [x] W1.2 Version 2: alternating black and white sections, after plasma.org's layout, with the real screens as pictures. Buttons lead into the app (`/welcome`, `/home`), whose accounts open once the contract is deployed.
-- [x] W1.3 Its motion: the pouch in squares, the hours grid, the strip of stocks, the setup steps. All of it stops for reduced motion.
-- [x] W1.6 Version 3: simpler, laid out for a 1210 × 623 window first (brand.md §10.4). The pouch opens as the page scrolls, every phone is whole, "Explore Pouch" replaces "You keep", and the words are rewritten.
+- [x] W1.3 Its motion: the pouch in squares, the hours grid, the strip of stocks, the cards going through the pouch. All of it stops for reduced motion.
+- [x] W1.6 Version 3: simpler, laid out for a 1210 × 623 window first (brand.md §10.4). The pouch opens as the page scrolls, the one phone is whole, "Explore Pouch" replaces "You keep", and the words are rewritten. Lighter, smaller headings, panels to press, a moving picture of getting paid, and four facts that link to the code behind them.
 - [ ] W1.4 Final checks: keyboard, reduced motion, 320px, Lighthouse. *Done: keyboard, reduced motion, 320px; typefaces load first, and sections far down are laid out when they come near. Left: Lighthouse.*
 - [ ] W1.5 [Owner] Approve the footer's legal line, the questions' answers and what the page says about being quantum-safe.
 
@@ -1299,7 +1299,7 @@ Step by step in setup-plan Phases 0–2.
 
 ### W2 Screens you can try (needs Stage 10)
 
-- [x] W2.1 The phones on the page run the app's own screens on sample money, with no requests and no storage. They play by themselves; a click hands the phone over. The footer says the amounts are examples. This replaces the separate Try it simulator.
+- [x] W2.1 The phone and the panels on the page run the app's own parts on sample money, with no requests and no storage. The phone plays by itself until a click hands it over. The panels wait to be pressed. The footer says the amounts are examples. This replaces the separate Try it simulator.
 
 ### W3 Link previews (needs Stage 12)
 
@@ -1432,6 +1432,7 @@ How Pouch answers each one:
 | 2027-01-02 | All | The version 2 design and the corrections made on GitHub combined. On weekends and US holidays Pay starts on dollars, "Everything I have" counts only what can be sold, and the website says so |
 | 2027-01-02 | 9.5.8 | Security review of the phone hand-off. After the right code was typed, a changed link could have sent the stocks to someone else. Fixed, with a test for each attack. Nothing could have been lost: nobody can bring stocks in before the contract is live |
 | 2027-01-02 | W1.6, W4.1 | The website simplified after the owner's review, and public docs added at `/docs`. Two writing skills installed for the words. Not live until the owner says so |
+| 2027-01-02 | W1.3, W1.6, W2.1 | After a review of another site the owner likes: lighter type, panels in place of phones, cards moving through the pouch, four facts with links to the code. The developer guide and the quantum section from `main` are in. Not live until the owner says so |
 | 2027-01-02 | 6.4, 9.2.5 | Pouch names built: signed by the account, proved on the payer's device, only for accounts on X Layer, and never two that look alike |
 | 2027-01-02 | W1, hackathon | The website explains the post-quantum part in its own section, linked from the navigation |
 | 2027-01-02 | 2.2, 4.7, 2.3 | The live day rehearsed on a local copy of X Layer: the deploy script gave the expected addresses, `deployed.mjs` passed, and $5 in USDC was paid from the app through the relayer by an account that didn't exist yet. The recipient got exactly $5.00 and the fee address $0.025. The copy has no post-quantum verifier, so a stand-in was used there; the live tests cover the real one. Selling stock wasn't rehearsed: the market was closed |

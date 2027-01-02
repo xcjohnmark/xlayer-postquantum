@@ -55,6 +55,15 @@ export const RISING = (
   ] as const
 ).map(([ticker, shares]) => ({ ...sample(ticker, shares, 1n), shares: shares.toString() }));
 
+/** What people pay with in the moving picture, and what the other side gets. */
+export const PAID_WITH = [
+  { stock: sample("TSLAx", 1n, 400n), usdcRaw: 25_000_000n },
+  { stock: AAPL, usdcRaw: 120_000_000n },
+  { stock: NVDA, usdcRaw: 9_500_000n },
+  { stock: SPY, usdcRaw: 48_000_000n },
+  { stock: sample("MSFTx", 1n, 480n), usdcRaw: 60_000_000n },
+];
+
 /** "9.9290 AAPL", cut to four decimals. */
 export const four = (raw: bigint) => {
   const [whole, frac = ""] = formatShares(raw, WAD, 4).split(".");
@@ -71,17 +80,17 @@ export const SELF: Address = "0x0000000000000000000000000000000000000001";
 const NOBODY: Address = "0x0000000000000000000000000000000000000000";
 
 /** The same object the app shows and signs. Nothing here is signed, so the parts that only matter onchain are empty. */
-export function payOrder(usdcRaw: bigint): Order {
+export function payOrder(usdcRaw: bigint, from: SampleStock = AAPL): Order {
   const fee = pouchFee(usdcRaw);
   const { maxSold, about } = quoteSale({
     total: usdcRaw + fee,
-    held: AAPL.raw,
-    shareE8: AAPL.priceE8,
+    held: from.raw,
+    shareE8: from.priceE8,
     multiplierWad: WAD,
-    poolE8: AAPL.priceE8,
+    poolE8: from.priceE8,
   });
   const sale = {
-    stock: AAPL.token,
+    stock: from.token,
     maxSold,
     pool: NOBODY,
     cash: CASH.usdc,

@@ -114,6 +114,7 @@ The square is ours to use because money in Pouch is made of small exact pieces: 
 | Lockup, symbol and name | Website header, the pay page, documents | `pouch-lockup-ink.svg`, `pouch-lockup-white.svg` |
 | App icon, white on black | Home screens, stores, social avatars | `pouch-app-icon.svg`, `-maskable.svg`, `png/` |
 | Favicon | Browser tabs | `favicon.svg`, `png/favicon-*.png` |
+| Logo at 256 × 256, the symbol alone | Forms and profiles that ask for a picture. White on black first | `png/logo-256-*.png`: on black, white, lime or nothing |
 
 - **One colour, always flat:** black on light, white on dark, black on lime.
 - **Clear space:** the height of the tie on every side. **Smallest:** symbol 16px, lockup 20px tall.
@@ -187,7 +188,7 @@ Light and dark are equals. The app follows the device until someone picks one in
 
 | Face | Speaks | Weights | Licence |
 |---|---|---|---|
-| **Instrument Sans** | Headlines, screen titles, large amounts | 600; 500 on the website | SIL OFL 1.1 |
+| **Instrument Sans** | Headlines, screen titles, large amounts | 600 in the app. On the website 400, and 500 under 28px | SIL OFL 1.1 |
 | **Inter** | Everything else: labels, rows, buttons, help, addresses | 400, 500, 600 | SIL OFL 1.1 |
 
 Instrument Sans has no ₦ ₵ ₫ ₹ ₱ or ₺. Inter stands behind it and supplies them, sign by sign. Both are served by Pouch (`@fontsource-variable/instrument-sans`, `@fontsource-variable/inter`), never by a font service.
@@ -206,7 +207,7 @@ Instrument Sans has no ₦ ₵ ₫ ₹ ₱ or ₺. Inter stands behind it and su
 | `--text-body-sm` | 14 | Inter 400 | Second lines |
 | `--text-caption` | 13 | Inter 500 | Chart labels, tab names. Nothing is smaller |
 
-Website headlines run from 40 to 112.
+**On the website,** emphasis comes from size and space, not from weight. The headline at the top is 64 to 72 on a laptop and about 43 on a phone. A section's heading is 44 to 52, and about 34 on a phone. Both stop growing at 80 and 56 on the largest screens.
 
 ### 5.3 Numbers
 
@@ -256,7 +257,7 @@ Checkbox 7 · inputs and keys 16 · cards 24 · sheets 32 · buttons, chips and 
 
 ### 6.4 Controls
 
-Main button 56 tall, full width of its column. Every other target at least 44. Hover styles only on devices that hover. Focus is a 2px ring in the text colour.
+Main button 56 tall, full width of its column. On the website, at most one solid button in view, for the next step; everything else is a text link. A product panel's own button doesn't count. Every other target at least 44. Hover styles only on devices that hover. Focus is a 2px ring in the text colour.
 
 ### 6.5 Motion
 
@@ -276,7 +277,7 @@ Motion shows what changed and where money went. Everything counts in **beats of 
 - **Waiting** is three squares taking turns. No spinners, no shimmer.
 - **Never block:** every animation can be interrupted, and nothing waits for one to finish.
 - **Tied to the scroll:** the website's opening pouch is the one thing that follows the scroll. It has no clock of its own: the same place on the page is always the same picture, backwards too, and the page never stops scrolling to wait for it.
-- **The one thing that never stops:** the website's row of supported stocks. It moves slowly at one speed, rests under a pointer or a keyboard, and has a button that stops it. Nothing else loops without an end.
+- **Two things never stop,** both on the website: the row of supported stocks, and the cards that go through the pouch in "Get paid with a link". Each moves slowly at one speed, only while it is in view, rests under a pointer or a keyboard, and has a button that stops it. Nothing else loops without an end.
 - **Reduced motion:** movement becomes a fade, figures change at once, loops stop. Everything still says what happened.
 
 The full set, playable and in slow motion: "Every interaction" on [the board](brand/v2/index.html).
@@ -402,19 +403,25 @@ Full-width sections, black then white, one statement each, nothing explained twi
 
 1. "Spend your stocks like cash", over the pouch drawn in squares. Scrolling opens its tie, and the stocks inside rise out of it one after another: logo, ticker, price, amount held. Scrolling back closes it
 2. Supported stocks: a strip of logos that moves from right to left without end
-3. One number, all of it spendable: the wallet, live
+3. One number, all of it spendable: the wallet, live, in the page's one phone
 4. Open 168 hours a week: a grid of every hour
-5. Explore Pouch: what it does, one thing at a time, each with its own screen
-6. Get paid with a link: they pay with whatever they hold, you get dollars (the lime section)
-7. Only you can move your money
+5. Explore Pouch: what it does, one thing at a time, each with a panel to press
+6. Get paid with a link: one moving picture. What people pay with goes into the pouch on the left, and dollars come out on the right (the lime section)
+7. Only you can move your money: four facts, each with a link to the code that proves it
 8. Built for the post-quantum era: why the key has to last, what is signed with it, and what it doesn't cover (in the navigation as "Quantum-safe")
-9. Start in three steps, played
+9. Start in three steps
 10. One fee
 11. For businesses
 12. Questions
 13. Open your Pouch, and the footer with the legal lines
 
-**Phones.** One frame everywhere: a real phone's proportions, one even flat edge, inner and outer corners drawn from the same centre, no maker's hardware copied. A phone is always shown whole, with its heading beside it, and its size comes from the window's height as well as its width. On a small screen there is one phone at a time. Screens are the product's own components on sample money, and say so.
+**Room.** 96 above and below a section on a laptop, and each section planned to fit a window 623 high. In a lower window the room shrinks before the section stops fitting.
+
+**One phone.** Only "One number" shows a whole phone: a real phone's proportions, one even flat edge, inner and outer corners drawn from the same centre, no maker's hardware copied. It is always shown whole, and its size comes from the window's height as well as its width.
+
+**Panels.** Everywhere else a part of the app stands alone at the size people will use it, with no phone around it. Panels are the product's own components. They work by mouse, touch and keyboard from the start, they wait to be pressed (only the counter's code turns to Paid by itself, as it would), and each says "Sample money" beside it.
+
+**Facts.** A claim about who controls the money links to the public code that shows it. Once the contract is live, its address on X Layer joins them.
 
 **Prices.** A price called live is read from X Layer, the way the app reads it. While the US market is shut it is called the last price. When it can't be read, the stock is shown without one. The amounts held are an example, and the page says so.
 
@@ -519,6 +526,11 @@ At `/developers`, linked from the website's navigation. Five short pages, each w
 | 2027-01-02 | **Lime in the hours grid means now.** Dollars-only hours have their own shade | Two thirds of the grid was lime, so the current hour was lost, and weekends looked the same as weeknights though no stock can be sold then | §4.3, §10.4 |
 | 2027-01-02 | **"Explore Pouch" replaces "You keep"**: a list beside one large picture | Your request, after Tempo's product section. What you keep is now one line under Pay | §10.4 |
 | 2027-01-02 | **Public docs live on our own site**, at `/docs`, as plain Markdown that GitBook could also read | You asked for docs, with GitBook if possible. GitBook puts its own domain on the free plan, writes back to the repository, and needs another account; our own pages keep the address, the security rules and the design | §10.4 |
+| 2027-01-02 | **Website headlines are smaller and lighter:** 64 to 72 at the top and 44 to 52 for sections, at weight 400, with 96 of room around a section. They were 90 and 65 at weight 500. *Proposed: shown to you before it goes live* | You like how quiet gloam.trade is, and its type is the biggest difference from ours. Instrument Sans has nothing lighter than 400 | §5.1, §5.2, §10.4 |
+| 2027-01-02 | **"Get paid with a link" is one moving picture**, in place of a phone and a switch | It explains Pouch without a paragraph: stock goes in, dollars come out | §6.5, §10.4 |
+| 2027-01-02 | **One phone on the page; everywhere else, panels people can press** | A visitor understands by doing, and a panel can be read at its real size. "Start in three steps" lost its played phones, because Explore Pouch shows the same things | §10.4 |
+| 2027-01-02 | **"Only you can move your money" is four facts with links to the code** | Facts anyone can check are worth more than claims | §1.7, §10.4 |
+| 2027-01-02 | **One solid button in view; the rest are text links** | It makes the next step obvious | §6.4 |
 | 2027-01-02 | **The website has a post-quantum section, and the navigation points to it.** Spending stocks stays the main message | Your request: the hackathon is about the post-quantum era. The section ties it to the product: people hold stocks for decades, so the key has to last | §1.7, §10.4 |
 | 2027-01-02 | **The developer guide is five pages inside the website**, not GitBook or another service | Your decision. It costs nothing more, looks like Pouch, and tests can run its code | §10.5 |
 

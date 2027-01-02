@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * A phone on the website (brand.md §10.4). It runs the app's own screens on sample money and presses its own buttons
+ * The phone on the website (brand.md §10.4). It runs the app's own screens on sample money and presses its own buttons
  * while someone looks at it. A click hands it over: from then on it is theirs to try. Nothing in it signs, sends, stores
  * or asks the network for anything.
  */
@@ -13,39 +13,22 @@ import { Screens, type Start } from "./Screens";
 import { StatusBar } from "./StatusBar";
 import { type Step, useTour } from "./tour";
 
-export type { Start };
-
-/** What the picture shows, in words. Only the screens a phone on the page starts on. */
-const LABEL: Partial<Record<Start, string>> = {
-  home: "Pouch on a phone: one balance, how it moved, and the stocks and cash it is made of",
-  check: "Pouch on a phone: checking a $24.00 payment to Café Mila, then paying it",
-  amount: "Pouch on a phone: typing an amount and paying Café Mila",
-  send: "Pouch on a phone: sending Ada 2.5 shares of NVDA as they are",
-  stock: "Pouch on a phone: the price of AAPL over time, and what you hold of it",
-  request: "Pouch on a phone: a request for $120.00, with its code and link",
-  till: "Pouch on a phone: a code at the counter for a $9.50 payment, then Paid",
-  passkey: "Pouch on a phone: creating an account with a passkey",
-  where: "Pouch on a phone: bringing stocks in from OKX Wallet",
-  pick: "Pouch on a phone: choosing which stocks to bring in from OKX Wallet",
-};
+const LABEL = "Pouch on a phone: one balance, how it moved, and the stocks and cash it is made of";
 
 export function Player({
-  start,
+  start = "home",
   theme,
   steps,
-  once,
 }: {
-  start: Start;
+  start?: Start;
   theme: "light" | "dark";
   steps?: readonly Step[];
-  /** Plays once and rests on its last screen. */
-  once?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
   const [run, setRun] = useState(0);
   const again = useCallback(() => setRun((n) => n + 1), []);
-  const dot = useTour(box, steps, { off: live, once: !!once, again });
+  const dot = useTour(box, steps, { off: live, again });
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a picture that plays itself. A keyboard has the real app
     // biome-ignore lint/a11y/useKeyWithClickEvents: one link away, and nothing here is needed to read the page
@@ -55,7 +38,7 @@ export function Player({
       className="phone"
       data-theme={theme}
       role={live ? "group" : "img"}
-      aria-label={LABEL[start]}
+      aria-label={LABEL}
       onClick={(e) => {
         if (live || !e.isTrusted) return;
         flushSync(() => setLive(true));

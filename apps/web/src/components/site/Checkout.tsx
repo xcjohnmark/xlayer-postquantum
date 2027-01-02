@@ -2,52 +2,61 @@
 
 import { useEffect, useRef, useState } from "react";
 import { iconCheck } from "../../icons/generated";
-import { Dots } from "../Button";
+import { Button } from "../Button";
 import { Icon } from "../Icon";
 import { PouchSymbol } from "../Logo";
 import { CAFE } from "./samples";
-import { isCalm, useSeen } from "./useSeen";
 
-const NEXT = { waiting: ["confirming", 1_900], confirming: ["paid", 1_300], paid: ["waiting", 3_400] } as const;
-type At = keyof typeof NEXT;
+type At = "waiting" | "confirming" | "paid";
 
-/** A café's checkout with the button from our developer kit, paid again and again while someone looks at it. */
+/** A café's checkout with the button from our developer kit, for a visitor to press. */
 export function Checkout() {
-  const box = useRef<HTMLDivElement>(null);
-  const seen = useSeen(box, 0.8);
   const [at, setAt] = useState<At>("waiting");
-  useEffect(() => {
-    if (!seen || isCalm()) return;
-    const [next, ms] = NEXT[at];
-    const t = setTimeout(() => setAt(next), ms);
-    return () => clearTimeout(t);
-  }, [seen, at]);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const press = () => {
+    if (at === "paid") return setAt("waiting");
+    setAt("confirming");
+    timer.current = setTimeout(() => setAt("paid"), 1_300);
+  };
   return (
-    <div
-      ref={box}
-      className="order"
-      data-theme="light"
-      data-at={at}
-      role="img"
-      aria-label="A checkout for $48.00 at Café Mila with a Pay with stocks button. After paying, Café Mila has the money."
-    >
-      <div className="order-top">
-        <span>Order 1042</span>
-        <span>
-          {CAFE}
-          <span className="disc">{at === "paid" ? <Icon icon={iconCheck} /> : "CM"}</span>
-        </span>
-      </div>
-      <p className="money money-xl">$48.00</p>
-      <span className="btn btn-primary btn-lg btn-block" aria-busy={at === "confirming"}>
-        <span>
-          <PouchSymbol size={24} /> Pay with stocks
-        </span>
-        {at === "confirming" ? <Dots /> : null}
-      </span>
-      <p className="order-note">
-        {at === "waiting" ? "Waiting for payment" : at === "confirming" ? "Confirming" : `${CAFE} received $48.00`}
-      </p>
-    </div>
+    <figure className="pane-box">
+      <section
+        className="order"
+        data-theme="light"
+        data-at={at}
+        aria-label="Try it: a checkout for $48.00 at Café Mila"
+      >
+        <div className="order-top">
+          <span>Order 1042</span>
+          <span>
+            {CAFE}
+            <span className="disc" aria-hidden="true">
+              {at === "paid" ? <Icon icon={iconCheck} /> : "CM"}
+            </span>
+          </span>
+        </div>
+        <p className="money money-xl">$48.00</p>
+        <Button
+          variant={at === "paid" ? undefined : "primary"}
+          size="lg"
+          block
+          busy={at === "confirming"}
+          onClick={press}
+        >
+          {at === "paid" ? (
+            "Try again"
+          ) : (
+            <>
+              <PouchSymbol size={24} /> Pay with stocks
+            </>
+          )}
+        </Button>
+        <p className="order-note" role="status">
+          {at === "waiting" ? "Waiting for payment" : at === "confirming" ? "Confirming" : `${CAFE} received $48.00`}
+        </p>
+      </section>
+      <figcaption>Sample money</figcaption>
+    </figure>
   );
 }

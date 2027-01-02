@@ -55,7 +55,7 @@ export function SiteHeader() {
           Developers
         </Link>
       </nav>
-      <Link prefetch={false} className="btn btn-primary" href="/home">
+      <Link prefetch={false} className="site-open" href="/home">
         Open app
       </Link>
     </header>

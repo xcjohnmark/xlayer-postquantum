@@ -23,7 +23,7 @@ export function find(root: Element, words: string): HTMLElement | undefined {
 export function useTour(
   box: RefObject<HTMLDivElement | null>,
   steps: readonly Step[] | undefined,
-  { off, once, again }: { off: boolean; once: boolean; again: () => void },
+  { off, again }: { off: boolean; again: () => void },
 ): RefObject<HTMLSpanElement | null> {
   const dot = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -87,7 +87,6 @@ export function useTour(
           }
           delete finger.dataset.on;
         }
-        if (once) return;
         await sleep(3_000);
         if (on()) again();
       } while (on());
@@ -114,6 +113,6 @@ export function useTour(
       halt();
       watch.disconnect();
     };
-  }, [box, steps, off, once, again]);
+  }, [box, steps, off, again]);
   return dot;
 }

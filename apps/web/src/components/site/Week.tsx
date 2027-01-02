@@ -85,12 +85,11 @@ export function Week() {
           <b>Dollars only</b>
           Friday 8 pm to Sunday 8 pm, and US market holidays
         </li>
-        {now ? (
-          <li data-k="now">
-            <b>Now</b>
-            {now.day} {clock(now.h)} in New York
-          </li>
-        ) : null}
+        {/* Only the visitor's clock knows this one. Its room is kept until then, so nothing below it moves. */}
+        <li data-k="now" data-wait={now ? undefined : ""}>
+          <b>Now</b>
+          {now ? `${now.day} ${clock(now.h)} ` : ""}in New York
+        </li>
       </ul>
     </div>
   );

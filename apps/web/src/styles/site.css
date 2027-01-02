@@ -19,7 +19,8 @@ html:has(.site) {
   & :is(section, footer, .panel, .site-top) {
     color: var(--color-text-primary);
   }
-  & :is(section, footer) {
+  & > main > section,
+  & > footer {
     position: relative;
     /* Two sections can meet on half a pixel. */
     margin-top: -1px;
@@ -34,11 +35,11 @@ html:has(.site) {
     padding-inline: var(--edge);
   }
   & .room {
-    padding-block: 5rem;
+    padding-block: 4rem;
 
-    /* Less room in a low window, so that the section still fits in it. */
+    /* 96 in a window 623 high. Less in a lower one, so that the section still fits in it. */
     @media (min-width: 900px) {
-      padding-block: clamp(2.75rem, 22vh - 5.75rem, 9rem);
+      padding-block: clamp(2.5rem, 15.4svh, 7rem);
     }
   }
 
@@ -48,38 +49,36 @@ html:has(.site) {
     text-wrap: wrap;
   }
 
-  /* ---------- type: Instrument Sans at 500, 40 to 112 */
+  /* ---------- type (brand.md §5.2): large and light, and never heavy to be noticed */
   & :is(.d1, .d2, .d3) {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 500;
+    font-weight: 400;
     text-wrap: balance;
   }
   & .d1 {
-    font-size: clamp(2.625rem, 12.4vw, 3.125rem);
-    line-height: 0.96;
-    letter-spacing: -0.045em;
+    font-size: clamp(2.5rem, 11vw, 2.875rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
 
     @media (min-width: 680px) {
-      font-size: clamp(3.125rem, 7.4vw, 7rem);
+      font-size: clamp(3.5rem, 3rem + 1.6vw, 5rem);
     }
   }
   & .d2 {
-    font-size: clamp(2.25rem, 1.2rem + 6vw, 2.75rem);
-    line-height: 1;
-    letter-spacing: -0.04em;
+    font-size: clamp(2rem, 1.25rem + 3.6vw, 2.375rem);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
 
     @media (min-width: 680px) {
-      font-size: clamp(2.75rem, 5.4vw, 4.75rem);
+      font-size: clamp(2.625rem, 2rem + 1.3vw, 3.5rem);
     }
   }
-  & .d2-less {
-    font-size: clamp(2.25rem, 4.2vw, 3.75rem);
-  }
   & .d3 {
-    font-size: clamp(1.5rem, 2.2vw, 2rem);
-    line-height: 1.12;
-    letter-spacing: -0.025em;
+    font-size: clamp(1.25rem, 1.1rem + 0.3vw, 1.5rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
   }
   & .say {
     max-width: 34em;
@@ -94,8 +93,42 @@ html:has(.site) {
     padding-inline: 1.75rem;
     white-space: nowrap;
   }
+  /* A way on, where a button would be too loud. */
+  & .go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: var(--tap-min);
+    color: var(--color-text-primary);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+
+    &::after {
+      content: "→" / "";
+      transition: translate var(--t-press) ease-out;
+    }
+    &[href^="#"]::after {
+      content: "↓" / "";
+    }
+    &[target]::after {
+      content: "↗" / "";
+    }
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+  & .split {
+    display: grid;
+    gap: var(--space-10) clamp(2rem, 6vw, 6rem);
+
+    @media (min-width: 900px) {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
   & .stack {
     display: grid;
+    align-content: start;
     gap: var(--space-5);
     justify-items: start;
   }
@@ -113,12 +146,17 @@ html:has(.site) {
 }
 
 /* What is far down is laid out when it comes near the screen, so the first screen is drawn about a quarter sooner. The
-   height stands in until then, and the browser keeps the real one after. */
+   height stands in until then, and the browser keeps the real one after. An address that points at a section lays out
+   everything at once, or the page would change height on the way there and land beside it. */
 @media screen {
-  .site main > section:nth-of-type(n + 4),
-  .site > footer {
+  .site:not(:has(section:target)) main > section:nth-of-type(n + 4),
+  .site:not(:has(section:target)) > footer {
     content-visibility: auto;
-    contain-intrinsic-size: auto 900px;
+    contain-intrinsic-size: auto 800px;
+
+    @media (min-width: 900px) {
+      contain-intrinsic-size: auto 580px;
+    }
   }
 }
 
@@ -160,11 +198,18 @@ html:has(.site) {
   & nav a:hover {
     background: var(--color-bg-control);
   }
-  & .btn {
+  & .site-open {
+    display: grid;
+    align-items: center;
     min-height: var(--tap-min);
-    padding-inline: var(--space-5);
     font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    text-decoration: none;
     white-space: nowrap;
+  }
+  & .site-open:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
   @media (min-width: 900px) {
     height: 5rem;
@@ -237,16 +282,10 @@ html:has(.site) {
 .ctas {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 0.625rem;
+  gap: var(--space-2) var(--space-6);
   margin-top: var(--space-2);
-
-  @media (max-width: 480px) {
-    & .btn.btn-lg {
-      padding-inline: 0.9375rem;
-      font-size: 1rem;
-    }
-  }
 }
 .hero-stage {
   position: sticky;
@@ -687,7 +726,7 @@ html:has(.site) {
   }
 }
 
-/* ---------- 3. and the other sections that fit in one window: a whole phone, or the whole week, with their words */
+/* ---------- 3. one number: a whole phone, with its words */
 .show {
   padding-block: clamp(2.75rem, 8svh, 8rem);
 
@@ -705,6 +744,67 @@ html:has(.site) {
   @media (max-width: 899.98px) {
     padding-block: 5rem;
   }
+}
+
+/* ---------- a part of the app, alone, at the size people will use it */
+.pane-box {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  margin: 0;
+
+  & figcaption {
+    color: var(--color-text-secondary);
+    font-size: var(--text-body-sm);
+  }
+}
+.phone.pane {
+  --bezel: 0px;
+  width: min(23.5rem, 100%);
+  height: 30rem;
+  border: 0;
+  border-radius: var(--radius-lg);
+  zoom: 1;
+
+  &::after,
+  & .cap {
+    display: none;
+  }
+  & .phone-screen {
+    height: 100%;
+  }
+  & :is(.phone-in, .try) {
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: var(--space-5);
+  }
+  & :is(.content, .content-in, .bare) {
+    padding: 0;
+  }
+  & :is(.fill, .setup) {
+    min-height: 100%;
+  }
+  & .kv > div {
+    padding-block: 0.4375rem;
+  }
+  & .setup > .top {
+    display: none;
+  }
+  & .keep {
+    white-space: nowrap;
+  }
+  & .keep b {
+    font-size: clamp(1.25rem, 6vw, 1.5rem);
+  }
+}
+.try-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+.try > .btn {
+  margin-top: auto;
 }
 
 /* ---------- 4. the week: white for the market, grey while stocks still pay, dark for dollars only, lime for now */
@@ -815,13 +915,16 @@ html:has(.site) {
   & [data-k="now"]::before {
     background: var(--color-signal);
   }
+  & [data-wait] {
+    visibility: hidden;
+  }
 }
 
-/* ---------- 5 and 8. a list, and one large picture of the item that is open, beside the heading and the list */
+/* ---------- 5. a list, and a panel for the item that is open, beside the heading and the list */
 @media (min-width: 900px) {
-  .staged {
-    --tall: calc(832px * var(--z) + 2.5rem);
-    padding-block: clamp(1.75rem, 5svh, 7rem);
+  .site .staged {
+    --tall: 32rem;
+    padding-block: clamp(1.5rem, 8svh, 7rem);
 
     & .wrap {
       position: relative;
@@ -835,15 +938,14 @@ html:has(.site) {
     & .stages li {
       position: static;
     }
-    & .shot {
+    & .pane-box {
       position: absolute;
       inset: 0 var(--edge) auto auto;
       width: calc(50% - var(--edge));
-      height: var(--tall);
-      padding: 0;
     }
   }
 }
+
 .stages {
   position: relative;
   margin: clamp(1.5rem, 4svh, 3.5rem) 0 0;
@@ -878,10 +980,6 @@ html:has(.site) {
   & h3 > button:is([aria-expanded="true"], :hover) {
     color: var(--color-text-primary);
   }
-  & .n {
-    flex: none;
-    width: 2.25rem;
-  }
   & .stage-in {
     display: grid;
     grid-template-rows: 0fr;
@@ -900,19 +998,8 @@ html:has(.site) {
     margin: 0;
     padding-bottom: 1.125rem;
   }
-  & .go {
-    display: inline-block;
-    margin: -0.375rem 0 1.125rem;
-    color: var(--color-text-primary);
-    font-weight: var(--weight-medium);
-    text-underline-offset: 4px;
-  }
-  & .shot {
-    display: grid;
-    place-items: center;
-    padding: 1.75rem 0;
-    border-radius: var(--radius-xl);
-    background: var(--color-bg-page);
+  & .stage-say .go {
+    margin: -0.875rem 0 0.5rem;
   }
   @media (max-width: 899.98px) {
     & .stage-in {
@@ -923,49 +1010,16 @@ html:has(.site) {
     & li[data-open] .stage-in {
       grid-template-rows: 1fr auto;
     }
-    & .shot {
+    & .pane-box {
       margin-bottom: 1.5rem;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    & .shot > .phone {
+    & .pane {
       animation: seen var(--t-step) ease-out both;
     }
   }
 }
-.timed {
-  & li {
-    --lasts: 5.4s;
-  }
-  & li:nth-child(2) {
-    --lasts: 13.5s;
-  }
-  & li:nth-child(3) {
-    --lasts: 9.5s;
-  }
-  & .stage-say {
-    padding-inline-start: 2.25rem;
-  }
-  /* How long the open step has left. */
-  & li::after {
-    content: "";
-    display: block;
-    height: 2px;
-    margin-bottom: -1px;
-    background: var(--color-text-primary);
-    transform-origin: 0 50%;
-    scale: 0 1;
-  }
-  & li[data-run]::after {
-    animation: stage-time var(--lasts) linear both;
-  }
-}
-@keyframes stage-time {
-  to {
-    scale: 1 1;
-  }
-}
-
 /* ---------- 6 and 11. panels */
 .inset {
   padding: clamp(0.75rem, 1.6vw, 1.5rem);
@@ -978,10 +1032,6 @@ html:has(.site) {
   border-radius: clamp(1.75rem, 3.4vw, 3rem);
   background: #000;
   overflow: hidden;
-
-  & > .phone {
-    justify-self: center;
-  }
   @media (min-width: 900px) {
     grid-template-columns: 7fr 5fr;
     min-height: 32rem;
@@ -998,38 +1048,146 @@ html:has(.site) {
   color: var(--color-on-signal);
 
   & .say,
-  & .pay-with {
+  & .through-foot {
     color: inherit;
   }
 }
-.pay-with {
-  width: min(22rem, 100%);
 
-  & .segmented {
-    background: rgb(0 0 0 / 0.1);
+/* ---------- 6. what goes in, and what comes out */
+.site .lime {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: space-between;
+  padding: clamp(1.75rem, 7svh, 4.5rem) 0 clamp(1rem, 3svh, 2rem);
+
+  & .panel-say,
+  & .through-foot {
+    padding-inline: clamp(1.75rem, 5vw, 5rem);
   }
-  & .segmented button {
-    color: inherit;
+}
+.through {
+  --card: 11.5rem;
+  --pitch: calc(var(--card) + 1rem);
+  --n: 5;
+  position: relative;
+  height: 9.5rem;
+  color: #000;
+
+  @media (min-width: 900px) {
+    --card: 16rem;
+    height: 12rem;
   }
-  & .segmented button[aria-pressed="true"] {
-    background: #000;
-    color: #fff;
+}
+.way {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+
+  &.in {
+    clip-path: inset(0 50% 0 0);
   }
-  & dl {
-    display: grid;
-    gap: var(--space-2);
-    margin: var(--space-6) 0 0;
+  &.out {
+    clip-path: inset(0 0 0 50%);
   }
-  & dl div {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-4);
-    font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+}
+/* It starts with the middle of a gap under the slab, two rows of cards in. */
+.cards {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: max-content;
+  height: 100%;
+  margin-inline-start: calc(50% + 0.5rem);
+  transform: translateX(calc(var(--pitch) * var(--n) * -2));
+  animation: through 44s linear infinite;
+}
+.through[data-still] .cards {
+  animation-play-state: paused;
+}
+@keyframes through {
+  to {
+    transform: translateX(calc(var(--pitch) * var(--n) * -1));
   }
-  & dd {
-    margin: 0;
+}
+.pass {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: var(--card);
+  height: 5rem;
+  padding-inline: 0.875rem;
+  border-radius: 1.125rem;
+  background: #fff;
+  color: #5c5c5c;
+  font-size: var(--text-body-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+
+  & b {
+    display: block;
+    color: #000;
+    font-size: var(--text-body);
     font-weight: var(--weight-strong);
-    font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 900px) {
+    height: 6rem;
+    padding-inline: 1.25rem;
+    font-size: var(--text-label);
+
+    & b {
+      font-size: 1.25rem;
+    }
+  }
+}
+.slab {
+  position: absolute;
+  inset: 0 calc(50% - 3.5rem);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: #000;
+  color: #fff;
+
+  @media (min-width: 900px) {
+    inset-inline: calc(50% - 5rem);
+  }
+}
+.through-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-body-sm);
+
+  & p {
+    margin: 0;
+  }
+  & button {
+    min-height: var(--tap-min);
+    margin-inline-end: calc(-1 * var(--space-3));
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  & button:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+/* Without motion a stock waits on the left, and its dollars are out on the right. */
+@media (prefers-reduced-motion: reduce) {
+  .cards {
+    animation: none;
+  }
+  .out .cards {
+    transform: translateX(calc(var(--pitch) * (var(--n) * -2 + 1)));
+  }
+  .through-foot button {
+    display: none;
   }
 }
 .order {
@@ -1089,12 +1247,18 @@ html:has(.site) {
 }
 
 /* ---------- 7. only you */
-.lattice {
+.only {
+  padding-bottom: 4rem;
+
+  @media (min-width: 900px) {
+    padding-bottom: clamp(2.5rem, 9svh, 6rem);
+  }
+}
+.only-top {
+  position: relative;
   display: grid;
   place-items: center;
-  height: 100svh;
-  min-height: 37.5rem;
-  max-height: 62.5rem;
+  height: clamp(19rem, 56svh, 38rem);
   overflow: hidden;
   text-align: center;
 
@@ -1109,10 +1273,44 @@ html:has(.site) {
     position: relative;
     display: grid;
     justify-items: center;
-    gap: var(--space-6);
+    gap: var(--space-4);
   }
-  & .d2 {
-    max-width: 13em;
+}
+/* Facts or steps side by side, each under a hairline. */
+.columns {
+  display: grid;
+  gap: var(--space-6) clamp(1.25rem, 2.5vw, 2.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border-divider);
+  }
+  & p {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-secondary);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  @media (min-width: 900px) {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+.d2 + .columns {
+  margin-top: clamp(2rem, 7svh, 4rem);
+}
+ol.columns {
+  counter-reset: step;
+
+  & li::before {
+    content: counter(step);
+    counter-increment: step;
+    display: block;
+    margin-bottom: var(--space-3);
+    color: var(--color-text-secondary);
   }
 }
 
@@ -1120,27 +1318,21 @@ html:has(.site) {
 .whole {
   white-space: nowrap;
 }
-.proofs {
-  display: grid;
-  gap: 0 clamp(2rem, 5vw, 5rem);
-  margin: clamp(2.5rem, 5vw, 4.5rem) 0 clamp(2rem, 4vw, 3.5rem);
+.rows {
+  margin: 0;
 
   & div {
-    display: grid;
-    align-content: start;
-    gap: var(--space-3);
-    padding-block: var(--space-6) var(--space-8);
+    padding-block: var(--space-4);
     border-top: 1px solid var(--color-border-divider);
   }
-  & dd {
-    max-width: 32em;
-    margin: 0;
-    color: var(--color-text-secondary);
-    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
-    text-wrap: pretty;
+  & div:last-child {
+    border-bottom: 1px solid var(--color-border-divider);
   }
-  @media (min-width: 900px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  & dd {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-secondary);
+    line-height: 1.45;
+    text-wrap: pretty;
   }
 }
 
@@ -1148,15 +1340,14 @@ html:has(.site) {
 .prices {
   display: grid;
   gap: var(--space-4);
-  margin: clamp(2rem, 3.6vw, 4rem) 0 0;
+  margin: clamp(1.5rem, 5svh, 3.5rem) 0 0;
 
   & .card {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: var(--space-6);
-    min-height: 11rem;
-    padding: var(--space-6) var(--space-8);
+    padding: var(--space-5) var(--space-6);
   }
   & dd {
     margin: 0;
@@ -1166,15 +1357,11 @@ html:has(.site) {
   & b {
     display: block;
     color: var(--color-text-primary);
-    font: 500 clamp(3.5rem, 6.6vw, 6rem) / 1 var(--font-display);
-    letter-spacing: -0.045em;
+    font: 400 clamp(2.75rem, 2rem + 1.8vw, 4rem) / 1.1 var(--font-display);
+    letter-spacing: -0.035em;
   }
   @media (min-width: 900px) {
     grid-template-columns: repeat(3, 1fr);
-
-    & .card {
-      min-height: 15rem;
-    }
   }
 }
 .fee-try {
@@ -1183,7 +1370,7 @@ html:has(.site) {
   gap: var(--space-6) var(--space-3);
   align-items: end;
   margin-top: var(--space-4);
-  padding: var(--space-8);
+  padding: var(--space-6);
 
   & label {
     display: grid;
@@ -1200,8 +1387,8 @@ html:has(.site) {
     color: var(--color-text-secondary);
   }
   & b {
-    font: 500 clamp(1.375rem, 2.6vw, 2.25rem) / 1 var(--font-display);
-    letter-spacing: -0.035em;
+    font: 400 clamp(1.375rem, 1rem + 1vw, 2rem) / 1 var(--font-display);
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -1247,9 +1434,6 @@ html:has(.site) {
 
 /* ---------- 12. questions */
 .asks {
-  display: grid;
-  gap: var(--space-10);
-
   & .fold {
     border-top: 1px solid var(--color-border-divider);
   }
@@ -1257,19 +1441,25 @@ html:has(.site) {
     border-bottom: 1px solid var(--color-border-divider);
   }
   & .fold > summary {
-    padding-block: var(--space-6);
-    font: 500 clamp(1.1875rem, 1.7vw, 1.5rem) / 1.25 var(--font-display);
-    letter-spacing: -0.02em;
+    padding-block: var(--space-3);
+    font: 500 clamp(1.125rem, 1rem + 0.3vw, 1.25rem) / 1.3 var(--font-display);
+    letter-spacing: -0.01em;
   }
   & .fold > summary + p {
     max-width: 44em;
     margin: 0;
-    padding: 0 var(--space-8) 1.75rem 0;
+    padding: 0 var(--space-8) var(--space-5) 0;
     color: var(--color-text-secondary);
+    line-height: 1.45;
   }
-  @media (min-width: 900px) {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  }
+}
+
+/* ---------- 13. open your Pouch */
+.open .wrap {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-6);
+  text-align: center;
 }
 
 /* ---------- the footer */

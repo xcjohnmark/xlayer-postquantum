@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { iconBack } from "../icons/generated";
+import { useTitleTag } from "../lib/useMedia";
 import { type ScreenPath, screen } from "../routes";
 import { Cap } from "./Cap";
 import { Icon } from "./Icon";
@@ -24,6 +25,7 @@ export function ScreenCap({
   onBack?: (() => void) | undefined;
   wide?: boolean | undefined;
 }) {
+  const Title = useTitleTag();
   const s = screen(path);
   const parent = s.parent ? screen(s.parent as ScreenPath) : undefined;
   return (
@@ -39,12 +41,12 @@ export function ScreenCap({
               <Icon icon={iconBack} />
             </Link>
           )}
-          <h1 className="bar-title">{title ?? s.title}</h1>
+          <Title className="bar-title">{title ?? s.title}</Title>
           <span className="me">{end}</span>
         </div>
       ) : (
         <div className="top">
-          <h1 className="title">{title ?? s.title}</h1>
+          <Title className="title">{title ?? s.title}</Title>
           <span className="me">{end}</span>
         </div>
       )}

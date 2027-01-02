@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { iconBack } from "../icons/generated";
+import { useTitleTag } from "../lib/useMedia";
 import { Icon } from "./Icon";
 
 const STEPS = [1, 2, 3, 4] as const;
@@ -24,6 +25,7 @@ export function SetupStep({
   children?: ReactNode;
   foot?: ReactNode;
 }) {
+  const Title = useTitleTag();
   return (
     <div className="setup page" data-way="in" key={title}>
       <div className="top bar">
@@ -43,7 +45,7 @@ export function SetupStep({
         ) : null}
       </div>
       <div className="setup-head">
-        <h1 className="title">{title}</h1>
+        <Title className="title">{title}</Title>
         {detail ? <p>{detail}</p> : null}
       </div>
       {children}

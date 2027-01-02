@@ -11,7 +11,6 @@ import { AmountEntry, Pick } from "../AmountEntry";
 import { ConnectArt, type Mark, StockMoves, StockPicks } from "../BringParts";
 import { Button } from "../Button";
 import { HomeView } from "../HomeView";
-import { KeyArt } from "../KeyArt";
 import { Landing } from "../Landing";
 import { Money } from "../Money";
 import { Tabs } from "../Nav";
@@ -19,7 +18,6 @@ import { bigAmount, keeps, reviewRows, verb } from "../OrderReview";
 import { Page } from "../Page";
 import { PasskeyConfirm } from "../PasskeySheet";
 import { Address, Avatar } from "../Recipient";
-import { RequestReady } from "../RequestReady";
 import { SentFace } from "../SentFace";
 import { SetupStep } from "../SetupStep";
 import { StockDoors } from "../StockDoors";
@@ -55,15 +53,13 @@ type At =
   | "amount"
   | "send"
   | "sent"
-  | "request"
   | "till"
-  | "passkey"
   | "where"
   | "connect"
   | "pick"
   | "moving"
   | "arrived";
-export type Start = At | "check";
+export type Start = Extract<At, "home" | "amount" | "send" | "where" | "pick" | "stock" | "till">;
 
 /** Runs things later, and never after the screen has gone. */
 function useLater() {
@@ -101,12 +97,18 @@ const TAB: Partial<Record<At, string>> = { home: "home", stocks: "holdings", act
 /** The most one payment can be for now. */
 const MOST = 250_000_000n;
 
-export function Screens({ start }: { start: Start }) {
+export function Screens({
+  start,
+  alone,
+}: {
+  start: Start /** One part by itself: finishing leads back to it. */;
+  alone?: boolean;
+}) {
   const later = useLater();
-  const [at, setAt] = useState<At>(start === "check" ? "amount" : start);
+  const [at, setAt] = useState<At>(start);
   const [stock, setStock] = useState<string>(AAPL.token);
-  const [order, setOrder] = useState<Order | undefined>(() => (start === "check" ? payOrder(24_000_000n) : undefined));
-  const [sheet, setSheet] = useState(start === "check");
+  const [order, setOrder] = useState<Order>();
+  const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
   const [landed, setLanded] = useState(false);
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
@@ -119,7 +121,7 @@ export function Screens({ start }: { start: Start }) {
       then();
     });
   };
-  const home = () => setAt("home");
+  const home = () => setAt(alone ? start : "home");
   const pay = () =>
     wait(900, () => {
       setSheet(false);
@@ -146,8 +148,8 @@ export function Screens({ start }: { start: Start }) {
     if (at === "stocks") return <Stocks />;
     if (at === "stock") return <Stock token={stock} />;
     if (at === "activity") return <Activity />;
-    if (at === "amount") return <Amount typed={start === "check" ? "24" : ""} onBack={home} onReview={review} />;
-    if (at === "send") return <Send typed={start === "send" ? "2.5" : ""} onBack={home} onReview={review} />;
+    if (at === "amount") return <Amount typed="" onBack={home} onReview={review} />;
+    if (at === "send") return <Send typed="" onBack={home} onReview={review} />;
     if (at === "sent" && order) {
       const to = order.kind === "payment" ? order.payment.to : CAFE_ADDRESS;
       return (
@@ -173,35 +175,12 @@ export function Screens({ start }: { start: Start }) {
         </Page>
       );
     }
-    if (at === "request") {
-      return (
-        <Page path="/request" onBack={home}>
-          <RequestReady usdcRaw={120_000_000n} note="Saturday dinner" link="https://usepouch.xyz" />
-        </Page>
-      );
-    }
     if (at === "till") return <Counter later={later} onBack={home} />;
     return <div className="bare">{setup()}</div>;
   };
 
   const setup = () => {
-    const back = () => setAt("where");
-    if (at === "passkey") {
-      return (
-        <SetupStep
-          step={2}
-          title="Lock it with your face or fingerprint"
-          detail="Only you can move your money: every payment needs your quantum-safe key."
-          foot={
-            <Button variant="primary" size="lg" block busy={busy} onClick={() => wait(1_400, () => setAt("where"))}>
-              Create passkey
-            </Button>
-          }
-        >
-          <KeyArt reading={busy} />
-        </SetupStep>
-      );
-    }
+    const back = alone ? undefined : () => setAt("where");
     if (at === "connect") {
       return (
         <SetupStep
@@ -262,7 +241,7 @@ export function Screens({ start }: { start: Start }) {
           </div>
           <div className="stack-panels">
             <Button variant="primary" size="lg" block onClick={home}>
-              Go to Home
+              {alone ? "Try again" : "Go to Home"}
             </Button>
           </div>
         </div>

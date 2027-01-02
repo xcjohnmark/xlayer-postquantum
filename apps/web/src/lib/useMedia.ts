@@ -28,3 +28,6 @@ export function useWide(px: 900 | 1180): boolean {
 
 /** What a link asks for in advance: what Next.js decides, but nothing inside a phone on the website. */
 export const useAhead = (): false | null => (useContext(InPhone) ? false : null);
+
+/** A screen's own title is the page's main heading in the app, and one of many on the website. */
+export const useTitleTag = (): "h1" | "h4" => (useContext(InPhone) ? "h4" : "h1");
