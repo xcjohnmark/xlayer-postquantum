@@ -1,124 +1,219 @@
-/** The guide for a business's developer (technical.md §13.2). Its code is run by tests, so it can't go stale. */
+/** The developer guide (technical.md §13.5, brand.md §10.5). Its words are Markdown, and tests run its code. */
 
 import Link from "next/link";
-import { FEE_TO } from "../lib/api";
+import "../../styles/guide.css";
+import { type Block, parse, spans } from "../../lib/markdown";
+import { Lockup } from "../Logo";
+import { CopyCode } from "./CopyCode";
+import { GUIDE, type GuideFile, NOT_YET, sourceOf, waiting } from "./pages";
 
-export const INSTALL = "npm install https://usepouch.xyz/sdk/pouch-sdk.tgz";
-export const CREATE = `import { Pouch } from "@pouch/sdk";
+const Words = ({ text }: { text: string }) =>
+  spans(text).map((s, i) => {
+    const key = `${i}${s.text}`;
+    if (s.kind === "code") return <code key={key}>{s.text}</code>;
+    if (s.kind === "strong") return <b key={key}>{s.text}</b>;
+    if (s.kind === "text") return s.text;
+    if (s.href.startsWith("https://")) {
+      return (
+        <a key={key} href={s.href} target="_blank" rel="noopener noreferrer">
+          {s.text}
+        </a>
+      );
+    }
+    // `/llms.txt` is a file, and a part of the same page needs no router.
+    return /^#|\.txt$/.test(s.href) ? (
+      <a key={key} href={s.href}>
+        {s.text}
+      </a>
+    ) : (
+      <Link key={key} prefetch={false} href={s.href}>
+        {s.text}
+      </Link>
+    );
+  });
 
-const pouch = new Pouch({
-  apiKey: process.env.POUCH_API_KEY,
-  account: process.env.POUCH_ACCOUNT, // your Pouch address
-});
+/** Comments step back, so the code that matters stands out. */
+const Code = ({ text, lang }: { text: string; lang: string }) =>
+  lang === "js"
+    ? // biome-ignore lint/suspicious/noArrayIndexKey: the page is built once and never reordered
+      text.split(/((?<=^|\s)\/\/ .*)/m).map((s, i) => (s.startsWith("// ") ? <i key={`${i}${s}`}>{s}</i> : s))
+    : text;
 
-const checkout = await pouch.createCheckout({
-  amountUsd: "140.00",
-  order: "8812",
-  returnUrl: "https://example.com/orders/8812",
-});
-// Save checkout.id with your order, then send the customer to checkout.url`;
-export const HOOK = `import { verifyWebhook, SIGNATURE_HEADER } from "@pouch/sdk";
-
-export async function POST(request) {
-  const event = await verifyWebhook(
-    process.env.POUCH_WEBHOOK_SECRET,
-    request.headers.get(SIGNATURE_HEADER),
-    await request.text(), // the exact text, before any JSON parsing
-  );
-  if (event.type === "payment.settled") {
-    await markOrderPaid(event.data.order, event.data.checkoutId);
+function Part({ block: b }: { block: Block }) {
+  switch (b.kind) {
+    case "heading": {
+      const H = b.level === 2 ? "h2" : "h3";
+      return (
+        <H id={b.id}>
+          <Words text={b.text} />
+        </H>
+      );
+    }
+    case "text":
+      return (
+        <p>
+          <Words text={b.text} />
+        </p>
+      );
+    case "note":
+      return (
+        <p className="guide-note">
+          <Words text={b.text} />
+        </p>
+      );
+    case "list": {
+      const L = b.ordered ? "ol" : "ul";
+      return (
+        <L>
+          {b.items.map((t) => (
+            <li key={t}>
+              <Words text={t} />
+            </li>
+          ))}
+        </L>
+      );
+    }
+    case "code":
+      return (
+        <figure className="guide-code">
+          <figcaption>
+            {b.title}
+            <CopyCode text={b.text} what={b.title} />
+          </figcaption>
+          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling block must be reachable from the keyboard */}
+          <section tabIndex={0} aria-label={b.title}>
+            <pre>
+              <code>
+                <Code text={b.text} lang={b.lang} />
+              </code>
+            </pre>
+          </section>
+        </figure>
+      );
+    case "table": {
+      const named = b.head.some(Boolean);
+      return (
+        <table>
+          {named ? (
+            <thead>
+              <tr>
+                {b.head.map((h, i) => (
+                  <th key={h || i} scope="col">
+                    {h || <span className="visually-hidden">Needed?</span>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+          ) : null}
+          <tbody>
+            {b.rows.map((r) => (
+              <tr key={r[0]}>
+                <th scope="row">
+                  <Words text={(r[0] ?? "").replace(/^\*\*|\*\*$/g, "")} />
+                </th>
+                {r.slice(1).map((c, i) => (
+                  <td key={`${b.head[i + 1]}${c}`}>
+                    <Words text={c} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    }
   }
-  return new Response("ok");
-}`;
-export const READ = `const { status, payment } = await pouch.getCheckout(checkout.id);
-// status is "open", "paid" or "expired". payment.txHash is on X Layer.`;
-export const REACT = `import { PayWithStocks } from "@pouch/sdk/react";
+}
 
-<PayWithStocks href={checkout.url} />`;
-export const CURL = `curl https://api.usepouch.xyz/v1/checkouts \\
-  -H "Authorization: Bearer $POUCH_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{"usdMicros":"140000000","order":"8812","expiry":"'$(($(date +%s)+900))'"}'`;
-
-const Code = ({ children, label }: { children: string; label: string }) => (
-  // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling block must be reachable from the keyboard
-  <section className="codeblock" tabIndex={0} aria-label={label}>
-    <pre>
-      <code>{children}</code>
-    </pre>
-  </section>
+const Pages = ({ at }: { at: GuideFile }) => (
+  <ul>
+    {GUIDE.map((p) => (
+      <li key={p.file}>
+        <Link prefetch={false} href={p.path} aria-current={p.file === at ? "page" : undefined}>
+          {p.label}
+        </Link>
+      </li>
+    ))}
+  </ul>
 );
 
-const ERRORS = [
-  ["UNAUTHORIZED", "The API key is wrong, or was replaced."],
-  ["BAD_REQUEST", "Something in the checkout isn't allowed. The message says what."],
-  ["LIMIT_REACHED", "More than 300 checkouts in a minute. Wait and try again."],
-  ["OFFLINE", "Pouch couldn't be reached. Trying again is safe."],
-  ["MISMATCH", "The answer didn't match your account and order. Don't use it, and tell us."],
-] as const;
-
-export function Developers() {
+export function Guide({ file }: { file: GuideFile }) {
+  const { title, blocks } = parse(sourceOf(file));
+  const page = GUIDE.find((p) => p.file === file) as (typeof GUIDE)[number];
+  const parts = blocks.filter((b) => b.kind === "heading" && b.level === 2);
+  const [first, ...rest] = blocks;
   return (
-    <div className="flow stack-panels">
-      <h1 className="title">Take payments on your website</h1>
-      <p>
-        Your customer pays from stocks or dollars. You receive dollars on X Layer, in your own account. You pay no fee:
-        the customer pays 0.5%.
-      </p>
-      {FEE_TO ? null : (
-        <div className="banner" role="status">
-          <span>Pouch payments aren't switched on yet. This guide is ready for when they are.</span>
+    <div className="guide">
+      <a className="guide-skip" href="#guide">
+        Skip to the guide
+      </a>
+      <header className="guide-top">
+        <div>
+          <Link prefetch={false} href="/" aria-label="Pouch, the website">
+            <Lockup height={26} />
+          </Link>
+          <Link prefetch={false} className="guide-name" href="/developers">
+            Developers
+          </Link>
         </div>
-      )}
-      <h2 className="h2">1. Get your key</h2>
-      <p>
-        In Pouch, open <Link href="/business">Business</Link>, sign your profile, and make an API key. The key can only
-        make checkouts that pay you. It can't move money, but keep it on your server.
-      </p>
-      <h2 className="h2">2. Install</h2>
-      <Code label="Install command">{INSTALL}</Code>
-      <h2 className="h2">3. Make a checkout</h2>
-      <Code label="Making a checkout">{CREATE}</Code>
-      <p>
-        The link is the fingerprint of your account, the amount and the order. The SDK works it out again before it
-        gives it to you, and so does the customer's device. So nobody can change where the money goes, not even Pouch.
-      </p>
-      <p>In React, the button is one line:</p>
-      <Code label="React button">{REACT}</Code>
-      <h2 className="h2">4. Know when you're paid</h2>
-      <p>
-        Save your server's address in Business. Pouch sends it a signed message once X Layer has the payment, and tries
-        again for a day if your server is down. Mark an order paid from this message, never from the customer's screen.
-        The same message can arrive twice, so skip an <code>id</code> you have handled.
-      </p>
-      <Code label="Receiving the message">{HOOK}</Code>
-      <p>Or ask at any time:</p>
-      <Code label="Reading a checkout">{READ}</Code>
-      <h2 className="h2">Without JavaScript</h2>
-      <p>
-        Any language can call the API. Amounts are text, in millionths of a dollar: <code>140000000</code> is $140.
-      </p>
-      <Code label="Calling the API with curl">{CURL}</Code>
-      <h2 className="h2">Good to know</h2>
-      <ul className="facts">
-        <li>A checkout can be up to $250 for now, and stays open from 1 minute to 24 hours.</li>
-        <li>To refund someone, send them a payment from your account.</li>
-        <li>No website? Business also has a code to show customers at the counter.</li>
-      </ul>
-      <h2 className="h2">Errors</h2>
-      <ul className="facts">
-        {ERRORS.map(([code, text]) => (
-          <li key={code}>
-            <code>{code}</code> {text}
-          </li>
+        <Link prefetch={false} className="btn btn-primary" href="/business">
+          Business
+        </Link>
+      </header>
+      <nav className="guide-side" aria-label="Developer guide">
+        <Pages at={file} />
+      </nav>
+      <details className="guide-pick fold">
+        <summary>{page.label}</summary>
+        <nav aria-label="Developer guide, pages">
+          <Pages at={file} />
+        </nav>
+      </details>
+      <main id="guide" className="guide-main">
+        <h1>{title}</h1>
+        {first ? (
+          <div className="guide-lead">
+            <Part block={first} />
+          </div>
+        ) : null}
+        {waiting ? (
+          <p className="banner" role="status">
+            {NOT_YET}
+          </p>
+        ) : null}
+        {rest.map((b, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the page is built once and never reordered
+          <Part key={i} block={b} />
         ))}
-      </ul>
-      <Link className="btn btn-primary btn-lg btn-block" href="/business">
-        Open Business
-      </Link>
-      <Link className="btn btn-ghost btn-block" href="/">
-        What is Pouch?
-      </Link>
+        <footer>
+          <a href={`${page.path}.md`}>This page as plain text</a>
+          <span>Built on X Layer</span>
+        </footer>
+      </main>
+      <nav className="guide-parts" aria-label="On this page">
+        <h2>On this page</h2>
+        <ul>
+          {parts.map((b) =>
+            b.kind === "heading" ? (
+              <li key={b.id}>
+                <a href={`#${b.id}`}>{b.text}</a>
+              </li>
+            ) : null,
+          )}
+        </ul>
+      </nav>
     </div>
   );
 }
+
+/** Unlike the app's own screens, these pages are meant to be found. */
+export const guideMeta = (file: GuideFile) => {
+  const page = GUIDE.find((p) => p.file === file) as (typeof GUIDE)[number];
+  const { title } = parse(sourceOf(file));
+  return {
+    title: file === "overview" ? "Developers" : `${title} · Developers`,
+    description: `${page.about}.`,
+    robots: { index: true, follow: true },
+    alternates: { canonical: `https://usepouch.xyz${page.path}`, types: { "text/markdown": `${page.path}.md` } },
+  };
+};

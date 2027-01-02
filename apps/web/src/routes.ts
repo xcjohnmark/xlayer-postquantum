@@ -79,6 +79,10 @@ export const SCREENS = [
   { path: "/settings/about", title: "About", section: "settings", parent: "/settings", session: false },
   { path: "/settings/delete", title: "Delete my data", section: "settings", parent: "/settings", session: true },
   { path: "/developers", title: "Developers", section: "public", session: false },
+  { path: "/developers/quickstart", title: "Quickstart", section: "public", parent: "/developers", session: false },
+  { path: "/developers/webhooks", title: "Webhooks", section: "public", parent: "/developers", session: false },
+  { path: "/developers/api", title: "API reference", section: "public", parent: "/developers", session: false },
+  { path: "/developers/security", title: "Security", section: "public", parent: "/developers", session: false },
   { path: "/numbers", title: "Numbers", section: "public", session: false },
   { path: "/offline", title: "Offline", section: "public", session: false },
 ] as const satisfies readonly Screen[];
@@ -107,6 +111,9 @@ export function screenAt(pathname: string | null): Screen | undefined {
   const rewrite = REWRITES.find((r) => path.startsWith(r.from.replace(/:[a-z]+$/i, "")));
   return rewrite ? SCREENS.find((s) => s.path === rewrite.to) : undefined;
 }
+
+/** The website and the developer guide: for anyone to read, laid out by themselves, without the app around them. */
+export const isSite = (pathname: string | null) => pathname === "/" || /^\/developers(\/|$)/.test(pathname ?? "");
 
 export const sectionOf = (pathname: string | null): Section | undefined => screenAt(pathname)?.section;
 

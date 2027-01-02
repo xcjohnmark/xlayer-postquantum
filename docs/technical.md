@@ -1333,6 +1333,16 @@ Anyone can deliver a signed instruction by calling the account or the factory di
 - Addresses are public https hosts: no ports, passwords, IP addresses or bare names. Redirects aren't followed.
 - Delivery: at least once; first at once, then retries with exponential backoff for 24 h, 10 a minute; receivers dedupe by `id`. Every webhook carries `txHash` so the business can verify onchain independently.
 
+### 13.5 The developer guide (`apps/web/content/developers`)
+
+**Decided and built.** Five pages at `/developers`, written in Markdown and made into pages when the site is built.
+
+- **One source.** The same file gives the page, its text copy (`/developers/quickstart.md`) and its line in `/llms.txt`, the index that coding tools read (llmstxt.org). So they can't disagree.
+- **A small reader** (`lib/markdown.ts`) knows headings, paragraphs, lists, tables, notes and titled code. Anything else stops the build.
+- **Nothing in it can go stale unnoticed.** Every code sample is run by `apps/web/test-node/guide.test.tsx`. Every JSON sample, every webhook field and every row of the error table is compared with the real server's answers by `apps/api/test-node/guide.test.ts`. A sample that no test checks fails the tests.
+- Its pages load no code that can open an account's key (`KEYLESS`), and don't install the app on a reader's device.
+- **A late payment.** A signed payment can land up to 10 minutes after its checkout expires (R16), so the guide tells businesses to wait 15 minutes before they sell the item to someone else.
+
 ---
 
 ## 14. Data and storage

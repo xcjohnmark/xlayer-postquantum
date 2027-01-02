@@ -414,6 +414,16 @@ plasma.org's shape: full-width sections, black then white, one statement each, n
 
 Screens on the website are the product's own components on sample money, and say so.
 
+### 10.5 The developer guide
+
+At `/developers`, linked from the website's navigation. Five short pages, each with one job: Overview, Quickstart, Webhooks, API reference, Security.
+
+- Three columns on a wide screen: the pages, the words, and this page's parts. On a phone, one column, with the pages behind a tap.
+- It follows the device's light or dark. Black, white and grey only; comments in code step back to grey, and nothing else is coloured.
+- Every step says what the reader should see when it worked.
+- Tables stack on a phone. Code scrolls sideways and has a copy button.
+- Until payments are on, every page says so at the top.
+
 ---
 
 ## 11. Brand assets
@@ -494,6 +504,7 @@ Screens on the website are the product's own components on sample money, and say
 | 2026-12-31 | App icon and favicon are the flat white pouch on black. The lit pouch and the sky icons are retired | No gradients | §3 |
 | 2027-01-01 | **People can connect a wallet once, to bring their stocks in.** On a computer, any browser-extension wallet; on a phone, OKX Wallet first; the address and QR code for the rest. It moves the stocks and never imports the wallet. *Built for OKX Wallet; other extension wallets are plan 9.5.7* | You: copying an address by hand is worse for someone who already holds stocks. Rules in technical.md §10.12 | §10 |
 | 2027-01-02 | **The website has a post-quantum section, and the navigation points to it.** Spending stocks stays the main message | Your request: the hackathon is about the post-quantum era. The section ties it to the product: people hold stocks for decades, so the key has to last | §1.7, §10.4 |
+| 2027-01-02 | **The developer guide is five pages inside the website**, not GitBook or another service | Your decision. It costs nothing more, looks like Pouch, and tests can run its code | §10.5 |
 
 ---
 

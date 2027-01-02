@@ -1,0 +1,367 @@
+/* The developer guide (brand.md §10.5): pages on the left, words in the middle, this page's parts on the right. It
+   follows the device's light or dark, like the app. */
+
+html:has(.guide) {
+  scroll-padding-top: 6rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.guide) {
+    scroll-behavior: smooth;
+  }
+}
+
+.guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+
+  @media (min-width: 900px) {
+    grid-template-columns: 12rem minmax(0, 44rem);
+    column-gap: clamp(2.5rem, 6vw, 5rem);
+  }
+  @media (min-width: 1240px) {
+    grid-template-columns: 12rem minmax(0, 44rem) 13rem;
+    justify-content: space-between;
+  }
+}
+.guide-skip {
+  position: absolute;
+  top: 0;
+  left: var(--gutter);
+  z-index: calc(var(--z-nav) + 1);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+  translate: 0 -110%;
+
+  &:focus {
+    translate: 0 0;
+  }
+}
+
+.guide-top {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: 4.5rem;
+  background: var(--color-bg-page);
+
+  & > div {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  & :where(a:not(.btn)) {
+    display: inline-grid;
+    align-items: center;
+    min-height: var(--tap-min);
+    text-decoration: none;
+  }
+  & .guide-name {
+    padding-inline-start: var(--space-4);
+    border-inline-start: 1px solid var(--color-border);
+    min-height: 1.5rem;
+    color: var(--color-text-secondary);
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
+  }
+  & .btn {
+    padding-inline: var(--space-5);
+    font-size: var(--text-label);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- the two lists of links */
+:is(.guide-side, .guide-parts, .guide-pick) {
+  font-size: var(--text-label);
+
+  & ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & a {
+    display: flex;
+    align-items: center;
+    min-height: var(--tap-min);
+    color: var(--color-text-secondary);
+    text-decoration: none;
+  }
+  & a:is(:hover, [aria-current]) {
+    color: var(--color-text-primary);
+  }
+  & a[aria-current] {
+    font-weight: var(--weight-medium);
+  }
+}
+:is(.guide-side, .guide-parts) {
+  display: none;
+  position: sticky;
+  top: 4.5rem;
+  align-self: start;
+  max-height: calc(100dvh - 4.5rem);
+  padding-block: var(--space-8);
+  overflow-y: auto;
+}
+/* Its marked page reaches past the words, into the page's own margin. */
+.guide-side {
+  margin-inline-start: calc(-1 * var(--space-4));
+}
+.guide-side a {
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-full);
+
+  &[aria-current] {
+    background: var(--color-bg-control);
+  }
+}
+.guide-parts {
+  & h2 {
+    margin: 0 0 var(--space-2);
+    font: var(--weight-medium) var(--text-body-sm) / 1.4 var(--font-sans);
+  }
+  & a {
+    min-height: 2rem;
+    padding-block: var(--space-1);
+    font-size: var(--text-body-sm);
+    line-height: 1.35;
+  }
+}
+.guide-pick {
+  margin-bottom: var(--space-6);
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-card);
+
+  & > summary {
+    min-height: 3.25rem;
+  }
+  &.fold > summary + * {
+    margin-top: 0;
+    padding-bottom: var(--space-3);
+  }
+}
+@media (min-width: 900px) {
+  .guide-side {
+    display: block;
+  }
+  .guide-pick {
+    display: none;
+  }
+}
+@media (min-width: 1240px) {
+  .guide-parts {
+    display: block;
+  }
+}
+
+/* ---------- the page itself */
+.guide-main {
+  min-width: 0;
+  padding-block: var(--space-2) var(--space-16);
+  line-height: 1.6;
+
+  @media (min-width: 900px) {
+    padding-top: var(--space-8);
+  }
+  & :is(h1, h2, h3) {
+    font-family: var(--font-display);
+    font-weight: 500;
+    text-wrap: balance;
+  }
+  & h1 {
+    margin: 0 0 var(--space-4);
+    font-size: clamp(2.25rem, 5vw, 3.25rem);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+  & h2 {
+    margin: var(--space-16) 0 var(--space-4);
+    font-size: 1.625rem;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+  & h3 {
+    margin: var(--space-10) 0 var(--space-3);
+    font-size: var(--text-h2);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+  & :is(p, ul, ol) {
+    margin: 0 0 var(--space-4);
+  }
+  & :is(ul, ol) {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-start: 1.375rem;
+  }
+  & li {
+    padding-inline-start: var(--space-1);
+  }
+  & li::marker {
+    color: var(--color-text-secondary);
+  }
+  & a {
+    text-decoration-color: var(--color-border-input);
+    text-underline-offset: 0.2em;
+  }
+  & a:hover {
+    text-decoration-color: currentColor;
+  }
+  & b {
+    font-weight: var(--weight-strong);
+  }
+  & :not(pre) > code {
+    padding: 0.125em 0.375em;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-control);
+    font: 400 0.875em / 1.4 var(--font-code);
+    overflow-wrap: anywhere;
+  }
+  & .banner {
+    margin-block: var(--space-6);
+  }
+  & footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+    margin-top: var(--space-16);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border-divider);
+    color: var(--color-text-secondary);
+    font-size: var(--text-body-sm);
+  }
+}
+.guide {
+  --font-code: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+}
+.guide-lead {
+  color: var(--color-text-secondary);
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.5;
+}
+.guide-note {
+  padding-inline-start: var(--space-5);
+  border-inline-start: 2px solid var(--color-text-primary);
+}
+
+/* ---------- code */
+.guide-code {
+  margin: var(--space-5) 0 var(--space-6);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-card);
+
+  & figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: var(--space-5) var(--space-1);
+    border-bottom: 1px solid var(--color-border-divider);
+    color: var(--color-text-secondary);
+    font-size: var(--text-body-sm);
+  }
+  & button {
+    display: grid;
+    place-items: center;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  & button:hover {
+    color: var(--color-text-primary);
+  }
+  & section {
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    overflow-x: auto;
+  }
+  & pre {
+    width: max-content;
+    margin: 0;
+    padding: var(--space-4) var(--space-5) var(--space-5);
+    font: 400 0.8125rem / 1.7 var(--font-code);
+    letter-spacing: 0;
+    tab-size: 2;
+  }
+  & code {
+    font: inherit;
+  }
+  & i {
+    color: var(--color-text-secondary);
+    font-style: normal;
+  }
+}
+
+/* ---------- tables: rows on a wide screen, stacked on a phone */
+.guide-main table {
+  width: 100%;
+  margin: var(--space-5) 0 var(--space-6);
+  border-collapse: collapse;
+  font-size: var(--text-label);
+  line-height: 1.5;
+
+  & :is(th, td) {
+    padding: var(--space-3) var(--space-6) var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border-divider);
+    text-align: start;
+    vertical-align: top;
+  }
+  & :is(th, td):last-child {
+    padding-inline-end: 0;
+  }
+  & th {
+    font-weight: var(--weight-medium);
+  }
+  & thead th {
+    color: var(--color-text-secondary);
+    font-size: var(--text-body-sm);
+    white-space: nowrap;
+  }
+  & tbody th {
+    min-width: 9rem;
+    max-width: 17rem;
+  }
+  @media (max-width: 639.98px) {
+    &,
+    & tbody,
+    & tr,
+    & :is(th, td) {
+      display: block;
+      max-width: none;
+    }
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tr {
+      display: grid;
+      gap: var(--space-1);
+      padding-block: var(--space-4);
+      border-bottom: 1px solid var(--color-border-divider);
+    }
+    & :is(th, td) {
+      padding: 0;
+      border: 0;
+    }
+    & td {
+      color: var(--color-text-secondary);
+    }
+  }
+}

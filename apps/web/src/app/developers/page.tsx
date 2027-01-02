@@ -1,7 +1,7 @@
-import { Developers } from "../../components/Developers";
+import { Guide, guideMeta } from "../../components/guide/Guide";
 
-export const metadata = { title: "Developers" };
+export const metadata = guideMeta("overview");
 
 export default function Page() {
-  return <Developers />;
+  return <Guide file="overview" />;
 }

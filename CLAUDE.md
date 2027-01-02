@@ -35,7 +35,8 @@ Toolchain: Node 22+, Foundry 1.10.1 (`~/.foundry/bin`), Solidity 0.8.39 with via
 `contracts/` the account and its factory (Foundry) · `packages/shared` addresses, ABI, signing, unit maths and domain
 rules used by everything · `packages/sdk` what a business's server installs · `apps/api` the relayer: a light
 Cloudflare Worker in front of Durable Objects that do the work (technical.md §12.1) · `apps/web` the wallet and the
-website · `tests/live` checks against mainnet · `scripts/` checks of the deployment, prices and usage, key making and
+website · `apps/web/content/developers` the developer guide's words (tests run every sample in it) · `tests/live` checks
+against mainnet · `scripts/` checks of the deployment, prices and usage, key making and
 lint rules · `vendor/xlayer-sdk` OKX's post-quantum library.
 
 `docs/brand/system` the tokens, components, icons and stock logos the app imports as they are (change the design there

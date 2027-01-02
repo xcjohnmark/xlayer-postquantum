@@ -1206,6 +1206,9 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 15.5 Documentation
 
 - [x] 15.5.1 The guide at `/developers`: quickstart, webhook checks, errors, and the API for other languages. *Tests run its code.*
+- [x] 15.5.2 Five pages instead of one: Overview, Quickstart, Webhooks, API reference, Security, with a text copy of each and `/llms.txt` for coding tools (technical §13.5).
+- [ ] 15.5.3 A way to try a checkout without real money.
+- [ ] 15.5.4 The webhook check in other languages, run by tests like the rest.
 
 ### Test cases
 
@@ -1425,3 +1428,4 @@ How Pouch answers each one:
 | 2027-01-02 | 6.4, 9.2.5 | Pouch names built: signed by the account, proved on the payer's device, only for accounts on X Layer, and never two that look alike |
 | 2027-01-02 | W1, hackathon | The website explains the post-quantum part in its own section, linked from the navigation |
 | 2027-01-02 | 2.2, 4.7, 2.3 | The live day rehearsed on a local copy of X Layer: the deploy script gave the expected addresses, `deployed.mjs` passed, and $5 in USDC was paid from the app through the relayer by an account that didn't exist yet. The recipient got exactly $5.00 and the fee address $0.025. The copy has no post-quantum verifier, so a stand-in was used there; the live tests cover the real one. Selling stock wasn't rehearsed: the market was closed |
+| 2027-01-02 | 15.5.2 | The developer guide is now five pages, with text copies and an index for coding tools. Writing it showed one rule the old guide missed: a payment can still land up to 10 minutes after its checkout expires |

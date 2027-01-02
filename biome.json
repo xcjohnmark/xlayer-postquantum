@@ -9,6 +9,7 @@
       "!**/node_modules",
       "!**/dist",
       "!**/out",
+      "!apps/web/content",
       "!apps/web/public/icons",
       "!apps/web/public/logos",
       "!**/.next",
@@ -30,7 +31,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/src/styles/site.css"],
+      "includes": ["apps/web/src/styles/site.css", "apps/web/src/styles/guide.css"],
       "linter": {
         "rules": {
           "style": {

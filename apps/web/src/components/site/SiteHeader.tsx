@@ -48,6 +48,9 @@ export function SiteHeader() {
             {s.label}
           </a>
         ))}
+        <Link prefetch={false} href="/developers">
+          Developers
+        </Link>
       </nav>
       <Link prefetch={false} className="btn btn-primary" href="/home">
         Open app
