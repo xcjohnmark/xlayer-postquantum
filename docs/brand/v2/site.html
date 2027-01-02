@@ -14,18 +14,19 @@ img{display:block;width:100%;height:auto;border-radius:16px;margin-top:12px}
 <p>Pictures of the finished page, at 1210 × 623 on a wide screen and at 390 × 844 on a phone. The rules are in brand.md §10.4. To see it move, build the app and open it.</p>
 <script>
 for (const [name, title, text] of [
-  ["hero", "The pouch, closed", "One line, two buttons, and the pouch in squares."],
+  ["hero", "The pouch, closed", "One line, one button, one link, and the pouch in squares."],
   ["hero-open", "The pouch, open", "Scrolling opens it. Stocks rise out with a price read from X Layer. Scrolling back closes it."],
-  ["how", "One number", "One frame for every phone, always whole, with its heading beside it."],
+  ["how", "One number", "The one phone on the page, always whole, with its heading beside it."],
   ["hours", "The week", "White: any stock. Grey: most stocks. Dark: dollars only. Lime: now."],
-  ["explore", "Explore Pouch", "A list beside one large picture. On a phone it opens in place."],
-  ["paid", "Get paid with a link", "The lime section. Words, switch and phone in one window."],
-  ["safe", "Only you can move your money", "The claim about keys, and no more than that."],
-  ["start", "Start in three steps", "Played one after another, until you choose one."],
+  ["explore", "Explore Pouch", "A list beside a panel people can press, on sample money. On a phone it opens in place."],
+  ["paid", "Get paid with a link", "Cards go into the pouch and dollars come out. It moves until someone pauses it."],
+  ["safe", "Only you can move your money", "Four facts, each with a link to the code that shows it."],
+  ["quantum", "Built for the post-quantum era", "What is protected, and what isn’t."],
+  ["start", "Start in three steps", "Three sentences."],
   ["price", "One fee", "Three figures and a slider."],
-  ["business", "For businesses", "Leads to the guide in the docs."],
+  ["business", "For businesses", "A checkout to press, and the way to the guide."],
   ["help", "Questions", "Six, short."],
-  ["open", "Open your Pouch", "The same phone, dark."],
+  ["open", "Open your Pouch", "One line and the button."],
   ["foot", "The footer", "Links, and the legal lines."],
   ["docs", "Docs", "One column of words, built from docs/public."],
 ]) document.currentScript.parentNode.insertAdjacentHTML("beforeend", `<h2>${title}</h2><p>${text}</p><picture><source media="(max-width:760px)" srcset="site/${name}-phone.webp"><img src="site/${name}-laptop.webp" alt="${title}" loading="lazy"></picture>`);
