@@ -463,7 +463,7 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 3.5 Market state and session calendar
 
 - [x] 3.5.1 NYSE holidays and early closes for 2026–27, and the 24/5 session in ET with daylight saving. *The weekend edges are assumed (Friday 20:00 to Sunday 20:00 ET) until 0.3.5 confirms them.*
-- [x] 3.5.2 `marketState()` as in technical §7.4: HIDDEN, PAUSED with a reason, UNPRICED, LIVE, CLOSED. *The corporate-action pause must be narrowed to the issuer's window of 15 minutes each side.*
+- [x] 3.5.2 `marketState()` as in technical §7.4: HIDDEN, PAUSED with a reason, UNPRICED, LIVE, CLOSED.
 - [x] 3.5.3 Tiers and the continuity check. *Tier 1 must also require a Chainlink feed.*
 - [x] 3.5.4 `allowedActions(state, tier)`: the product §8.2 table as data.
 - [ ] 3.5.5 The 30-minute average from the pool's `observe`. **[Port]**
@@ -949,7 +949,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 10.2.2 Amount in dollars or shares; recipient with checksum and look-alike checks.
 - [ ] 10.2.3 Several sources and "Change sources", with `convertAndPay` (1.6.4). *"Everything I have, cash first" is built. Left: choosing the sources by hand.*
 - [ ] 10.2.4 Paying in the stock the recipient prefers (with 1.6.3; needs 6.3).
-- [ ] 10.2.5 A second confirmation for large or first-time payments.
+- [x] 10.2.5 A second confirmation for large or first-time payments, look-alike addresses and contracts (`apps/web/src/lib/caution.ts`): one tick in the confirm sheet, before the key is used.
 - [ ] 10.2.6 Send out OKB.
 
 ### Phase 10.3 Errors
@@ -1232,7 +1232,7 @@ Step by step in setup-plan Phases 0–2.
 **Needs:** Stages 9–15.
 
 - [ ] 16.1 **Security:** every row of technical §16.1 with its evidence; `/security-review`; dependencies pinned and reviewed; final headers. *Done so far: the live headers checked, no known dependency vulnerabilities, and the GitHub checks' outside actions pinned to exact commits.*
-- [ ] 16.2 **Edge cases:** every row of product §5.5, §10.5.3 and §10.6 has a test; every outside service fails safely (issuer's API, RPC, Chainlink, relayer, database). *Done so far: the second half. Each service was made to fail, hang and answer nonsense (`failures.test.ts` in `apps/web` and `apps/api`), and ten wallet screens were watched while it happened. Left: a test for each table row that doesn't have one.*
+- [x] 16.2 **Edge cases:** every row of product §5.5, §10.5.3 and §10.6 has a test; every outside service fails safely (issuer's API, RPC, Chainlink, relayer, database). *[edge-cases.md](edge-cases.md) names the test for each row, and the step for the parts that aren't built; a test keeps it in step with product.md.*
 - [ ] 16.3 **Free-tier budget:** requests per user per day, CPU per route, database writes (T11).
 - [ ] 16.4 [Owner] **Devices:** the full script on an iPhone and an Android phone.
 - [ ] 16.5 **Accessibility and copy:** WCAG 2.2 AA; no banned words; "tracks AAPL", never "Apple shares". *Done so far: an automatic WCAG 2.2 AA scan (axe) of 35 wallet screens with an account holding cash and stocks, on a local copy of X Layer; what it found is fixed. Left: a screen reader by hand, real devices, and the copy.*
@@ -1439,3 +1439,4 @@ How Pouch answers each one:
 | 2027-01-02 | 15.5.2 | The developer guide is now five pages, with text copies and an index for coding tools. Writing it showed one rule the old guide missed: a payment can still land up to 10 minutes after its checkout expires |
 | 2027-01-02 | 16.1, 16.5 | Accessibility and security pass. Fixed: faint "$0", chart buttons named differently from their labels, Enter not going on from an address, focus lost on the amount step, no message for text that is neither a name nor an address, and "You keep about" rounded up. Outside GitHub actions are pinned |
 | 2027-01-02 | 16.2 | Failure tests: X Layer, the issuer's price, Chainlink, the relayer and the database each made to fail. Nothing was signed on a missing or stale price, and payments don't need the database. Fixed: every screen waited without end when X Layer hung (now it says so in under 30 seconds, and in about 2 when X Layer answers with an error); a payment whose answer was unreadable could be shown as a plain failure; a key change that was sent but not confirmed now always says to keep both recovery codes |
+| 2027-01-02 | 16.2, 10.2.5 | Every row of the error tables matched to a test. Doing it showed protections that were specified but not in the app, now built: a second confirmation for large payments, for first ones above $250, for look-alike addresses and for contracts; no trades around a stock's multiplier change; nothing exchanged into a dollar more than 1% from $1.00; $1 as the least to sell stock for; and "You're offline" before anything is sent |

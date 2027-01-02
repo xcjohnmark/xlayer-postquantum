@@ -3,6 +3,7 @@ import {
   type Address,
   blockedNow,
   CASH,
+  DOLLAR_FEEDS,
   MAX_ORDER_USDC,
   overLimit,
   type Reader,
@@ -18,7 +19,17 @@ const you: Address = "0x00000000000000000000000000000000000000bb";
 const LIST: Address = "0x00000000000000000000000000000000000000cc";
 const NOW = 1_000_000n;
 
-function chain(o: { paused?: Address; listed?: Address; down?: boolean; upSince?: bigint } = {}) {
+function chain(
+  o: {
+    paused?: Address;
+    listed?: Address;
+    down?: boolean;
+    upSince?: bigint;
+    changes?: bigint;
+    dollarE8?: bigint;
+    dollarAge?: bigint;
+  } = {},
+) {
   const asked: string[] = [];
   const reader: Reader = {
     multicall: async ({ contracts }) =>
@@ -29,13 +40,25 @@ function chain(o: { paused?: Address; listed?: Address; down?: boolean; upSince?
         if (functionName === "isPaused") return address === o.paused;
         if (functionName === "isSanctioned") return address === LIST && args?.[0] === o.listed;
         if (address === SEQUENCER_FEED) return [1n, o.down ? 1n : 0n, o.upSince ?? 0n, NOW, 1n];
+        if (functionName === "newMultiplierActivationTime" && address === apple.xStock) return o.changes ?? 0n;
+        if (address === DOLLAR_FEEDS[CASH.usdc])
+          return [1n, o.dollarE8 ?? 99_983_318n, 0n, NOW - (o.dollarAge ?? 0n), 1n];
         throw new Error(`unexpected ${functionName}`);
       }),
   };
   return { reader, asked };
 }
 const code = async (o: Parameters<typeof chain>[0], over: object = {}) =>
-  (await blockedNow(chain(o).reader, { tokens: [apple.token], from: me, to: you, trades: true, ...over }))?.code;
+  (
+    await blockedNow(chain(o).reader, {
+      tokens: [apple.token],
+      from: me,
+      to: you,
+      trades: true,
+      into: [CASH.usdc],
+      ...over,
+    })
+  )?.code;
 
 describe("what stops an instruction", () => {
   it("nothing, normally", async () => {
@@ -63,9 +86,26 @@ describe("what stops an instruction", () => {
     expect(await code({ down: true }, { trades: false })).toBeUndefined();
   });
 
+  it("a multiplier change, from 15 minutes before to 15 minutes after, but only for trades", async () => {
+    for (const changes of [NOW - 900n, NOW + 900n]) expect(await code({ changes })).toBe("MARKET_PAUSED");
+    for (const changes of [0n, NOW - 901n, NOW + 901n]) expect(await code({ changes })).toBeUndefined();
+    expect(await code({ changes: NOW }, { trades: false })).toBeUndefined();
+  });
+
+  it("a dollar that isn't worth one, or whose price is old, but only when something is exchanged into it", async () => {
+    for (const dollarE8 of [99_000_000n, 101_000_000n]) expect(await code({ dollarE8 })).toBeUndefined();
+    for (const dollarE8 of [98_999_999n, 101_000_001n, 0n, -1n]) expect(await code({ dollarE8 })).toBe("UNPRICED");
+    expect(await code({ dollarAge: 26n * 3_600n })).toBeUndefined();
+    expect(await code({ dollarAge: 26n * 3_600n + 1n })).toBe("UNPRICED");
+    expect(await code({ dollarE8: 90_000_000n }, { into: [apple.token] })).toBeUndefined();
+    expect(await code({ dollarE8: 90_000_000n }, { trades: false })).toBeUndefined();
+  });
+
   it("never reads silence as permission", async () => {
     const reader: Reader = { multicall: async () => Promise.reject(new Error("no answer")) };
-    await expect(blockedNow(reader, { tokens: [], from: me, to: you, trades: false })).rejects.toThrow("no answer");
+    await expect(blockedNow(reader, { tokens: [], from: me, to: you, trades: false, into: [] })).rejects.toThrow(
+      "no answer",
+    );
   });
 });
 

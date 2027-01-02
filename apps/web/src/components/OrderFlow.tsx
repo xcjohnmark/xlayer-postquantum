@@ -8,6 +8,7 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import type { Hex } from "viem";
 import { iconExternal } from "../icons/generated";
+import { cautionsFor, type Held, rememberPaid } from "../lib/caution";
 import { type Order, terms } from "../lib/order";
 import { clearToSign, follow, forget, type Pending, remember, unfollow } from "../lib/pending";
 import { checkOrder, confirmPayment, maybeSent, submitOrder } from "../lib/relay";
@@ -36,9 +37,12 @@ export interface Hooks {
   paid?: (txHash: Hex) => void;
 }
 
-export function useOrder(account: StoredAccount, assets: readonly Rates[], hooks: Hooks = {}) {
+export function useOrder(account: StoredAccount, assets: readonly (Rates & Held)[], hooks: Hooks = {}) {
   const queries = useQueryClient();
   const [review, setReview] = useState<Order>();
+  /** What has to be ticked before this one can be signed, and whether it was. */
+  const [cautions, setCautions] = useState<readonly string[]>([]);
+  const [accepted, setAccepted] = useState(false);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -59,17 +63,20 @@ export function useOrder(account: StoredAccount, assets: readonly Rates[], hooks
   const prepare = (make: () => Promise<Order>) =>
     attempt(async () => {
       const order = await make();
-      await Promise.all([
+      const [found] = await Promise.all([
+        cautionsFor(account.address, order, assets),
         clearToSign(account.address, terms(order).nonce),
         checkOrder(account.address, order),
         hooks.before?.(),
       ]);
+      setCautions(found);
+      setAccepted(false);
       setReview(order);
     }, "We couldn't prepare this, so nothing was signed. Try again in a moment.");
 
   const confirm = () =>
     attempt(async () => {
-      if (!review) return;
+      if (!review || (cautions.length && !accepted)) return;
       const key = await unlock(account, password);
       const { paymentId, nonce, deadline } = terms(review);
       const record: Pending = {
@@ -103,6 +110,7 @@ export function useOrder(account: StoredAccount, assets: readonly Rates[], hooks
       );
       if (state === "paid") {
         forget(paymentId);
+        if (terms(review).to !== account.address) rememberPaid(terms(review).to);
         hooks.paid?.(txHash);
       }
       if (state === "failed") remember({ ...record, refused: true });
@@ -111,9 +119,49 @@ export function useOrder(account: StoredAccount, assets: readonly Rates[], hooks
       void queries.invalidateQueries({ queryKey: ["assets"] });
     }, "Something went wrong. Check Activity before you retry.");
 
-  return { account, assets, review, setReview, password, setPassword, busy, error, sent, setSent, prepare, confirm };
+  return {
+    account,
+    assets,
+    cautions,
+    accepted,
+    setAccepted,
+    review,
+    setReview,
+    password,
+    setPassword,
+    busy,
+    error,
+    sent,
+    setSent,
+    prepare,
+    confirm,
+  };
 }
 export type OrderFlow = ReturnType<typeof useOrder>;
+
+/** A second confirmation, for what can't be undone. One tick covers everything listed. */
+export function Cautions({
+  list,
+  accepted,
+  onAccept,
+}: {
+  list: readonly string[];
+  accepted: boolean;
+  onAccept: (accepted: boolean) => void;
+}) {
+  if (!list.length) return null;
+  return (
+    <label className="consent">
+      <input type="checkbox" checked={accepted} onChange={(e) => onAccept(e.currentTarget.checked)} />
+      <span>
+        <b>I've checked this payment</b>
+        {list.map((text) => (
+          <small key={text}>{text} </small>
+        ))}
+      </span>
+    </label>
+  );
+}
 
 export function ConfirmSheet({ flow, title }: { flow: OrderFlow; title: string }) {
   const { account, assets, review, busy, error } = flow;
@@ -124,6 +172,7 @@ export function ConfirmSheet({ flow, title }: { flow: OrderFlow; title: string }
       rows={review ? reviewRows(review, account.address, assets) : []}
       keep={review ? keeps(review, assets) : undefined}
       busy={busy}
+      ready={!flow.cautions.length || flow.accepted}
       passkey={account.method === "passkey"}
       confirmLabel={review ? verb(review, account.address, assets) : "Confirm"}
       onConfirm={flow.confirm}
@@ -131,6 +180,7 @@ export function ConfirmSheet({ flow, title }: { flow: OrderFlow; title: string }
         if (!busy) flow.setReview(undefined);
       }}
     >
+      <Cautions list={flow.cautions} accepted={flow.accepted} onAccept={flow.setAccepted} />
       {account.method === "password" ? (
         <Field
           label="Password"

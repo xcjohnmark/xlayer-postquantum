@@ -11,6 +11,8 @@ import {
   hashStartRecovery,
   isTrade,
   keyHash,
+  MIN_CONVERSION_USDC,
+  MIN_SEND_USDC,
   NOT_OFFERED,
   overLimit,
   PouchApiError,
@@ -90,6 +92,10 @@ export async function call<S extends v.GenericSchema>(
     | { usdMicros: bigint; order: string; expiry: bigint }
     | Record<string, never>,
 ): Promise<v.InferOutput<S>> {
+  // Known before anything leaves this device, so here it is true that nothing was sent.
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    throw new PouchApiError("OFFLINE", "You're offline. Nothing has been sent.", 0);
+  }
   const init = body ? { method: "POST", headers: { "content-type": "application/json" }, body: toWire(body) } : {};
   // Only these use the session cookie. Payments never carry it: their signature is all they need.
   const own = /^\/v1\/(sign-|push|business|checkouts$)/.test(path);
@@ -140,7 +146,8 @@ export async function checkOrder(from: Address, o: Order): Promise<void> {
         ? [o.sale.stock]
         : steps.flatMap((s) => [s.tokenIn, s.tokenOut]);
   const trades = o.kind === "sale" || steps.some(isTrade);
-  const found = await blockedNow(client as Reader, { tokens, from, to: terms(o).to, trades }).catch(() => {
+  const into = o.kind === "sale" ? [o.sale.cash] : steps.map((s) => s.tokenOut);
+  const found = await blockedNow(client as Reader, { tokens, from, to: terms(o).to, trades, into }).catch(() => {
     throw new PouchApiError("OFFLINE", "X Layer couldn't be checked, so nothing was signed. Try again.", 0);
   });
   refuse(found);
@@ -172,8 +179,19 @@ export async function preparePayment(from: Address, token: Address, to: Address,
   const stock = STOCKS.find((s) => s.token === token || s.xStock === token);
   // A stock can be sent even when nobody can price it; then there is nothing to measure against the limit.
   const quote = stock && (await readQuotes([stock.token]).catch(() => undefined))?.get(stock.token);
-  refuse(overLimit(worthUsdc(token, amount, quote) ?? 0n));
+  const usdc = worthUsdc(token, amount, quote);
+  refuse(overLimit(usdc ?? 0n));
+  if (usdc !== null && usdc < MIN_SEND_USDC) tooSmall("The smallest payment is $0.01.");
   return { kind: "payment", payment: { token, to, amount, fee: pouchFee(amount), ...(await once(from)) } };
+}
+
+const tooSmall = (message: string): never => {
+  throw new PouchApiError("AMOUNT_TOO_SMALL", message, 0);
+};
+/** technical.md §9.5. Cash that only leaves as it is has no such minimum. */
+function checkSaleSize(amount: bigint): void {
+  if (amount < MIN_CONVERSION_USDC)
+    tooSmall("The least you can sell stock for is $1.00. Pay less than that from dollars.");
 }
 
 /** Sells just enough of a wrapped stock for `to` to get exactly `amount` in cash. */
@@ -188,6 +206,7 @@ export async function prepareSale(
   if (!s) throw new PouchApiError("TOKEN_NOT_ALLOWED", "Pouch can't sell that token.", 0);
   checkTradable([stock]);
   refuse(overLimit(amount));
+  checkSaleSize(amount);
   const [{ shareE8 }, rate, rest] = await Promise.all([
     call(RelayPriceSchema, `/v1/relay/price/${s.ticker}`),
     readRate(s),
@@ -252,6 +271,7 @@ export async function prepareFromSeveral(
     const { steps, given } = planPayment({ sources, cash, total: amount + fee, quotes });
     // Enough of the right cash was there after all: nothing needs converting.
     if (!steps.length) return { kind: "payment", payment: { token: cash, to, amount, fee, ...rest } };
+    checkSaleSize(amount);
     return {
       kind: "conversion",
       conversion: { steps, token: cash, to, amount, feeToken: cash, fee, ...rest },

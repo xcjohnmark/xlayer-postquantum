@@ -345,7 +345,7 @@ Pouch never asks for a token approval. When stock is sold, the pool calls the ac
 
 - The issuer changes a multiplier for dividends (reinvested after tax), splits and similar events. Each change has an **activation time**, published by the API (`/multiplier?network=XLayer`) and readable onchain.
 - **Shares** = plain balance, or wrapped balance × rate ÷ 1e18, rounded down.
-- The issuer advises stopping conversions from about **15 minutes before to 15 minutes after** an activation. Pouch does (state PAUSED, §7.4).
+- The issuer advises stopping conversions from about **15 minutes before to 15 minutes after** an activation. Pouch does (state PAUSED, §7.4): the wallet and the relayer both read `newMultiplierActivationTime()` from the plain token before every trade (`blockedNow` in `packages/shared/src/checks.ts`).
 - The Chainlink feeds price the **wrapped** token, so the rate is already inside the price (R5).
 - Observed on AAPLx: six quarterly dividends have moved the multiplier from 1.0000 to 1.0038.
 
@@ -357,7 +357,7 @@ Pouch never asks for a token approval. When stock is sold, the pool calls the ac
 | Decimals | **6** | **6** | **6** |
 | In Pouch | Cash; pays the META, MSFT, NVDA, SPCX and SPY pools | Cash; pays the AAPL, QQQ and TSLA pools | Cash |
 
-All three are shown together as **Cash (USD)** at $1.00. Their issuers can block addresses and pause; a blocked transfer reverts. Pouch watches their Chainlink feeds and stops converting into one that is more than 1% from $1.00 (product §10.6).
+All three are shown together as **Cash (USD)** at $1.00. Their issuers can block addresses and pause; a blocked transfer reverts. Pouch watches their Chainlink feeds and stops converting into one that is more than 1% from $1.00, or whose price is older than 26 hours (product §10.6). The wallet checks this before signing and the relayer before delivering. Spending such a dollar, or exchanging it for something else, still works.
 
 Which dollar a stock sells for depends on its pool. A business therefore gets USDC or USDG, and requests state which dollars they accept (§12.4).
 
@@ -811,7 +811,7 @@ The fee is 0.5% (`feeBps = 50`) on every outgoing transaction. Receiving is free
 
 - `fee = ceil(base × 50 / 10_000)`: rounded up, by at most one raw unit.
 - **The contract doesn't set the fee; the user signs it.** The relayer refuses to deliver a payment whose fee is below 0.5% or goes to another address. Someone who delivers their own payment another way pays no fee, which is their right.
-- **Minimum send:** $0.01 equivalent; minimum conversion: $1.00.
+- **Minimum send:** $0.01 equivalent; minimum conversion: $1.00. The wallet holds both.
 
 ### 9.6 Wrapping, swaps and several sources: `convertAndPay`
 

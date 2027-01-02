@@ -174,7 +174,7 @@ async function pay(request: Request, env: Env): Promise<Sent> {
   return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
     first: viaFactory("createAndPay", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "pay", args: signed },
-    check: { tokens: [token], to, trades: false },
+    check: { tokens: [token], to, trades: false, into: [] },
   });
 }
 
@@ -191,7 +191,7 @@ async function sell(request: Request, env: Env): Promise<Sent> {
   return deliver(env, account ?? derived({ signerHash, recoveryHash }), {
     first: viaFactory("createAndSell", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "sellAndPay", args: signed },
-    check: { tokens: [sale.stock], to: sale.to, trades: true },
+    check: { tokens: [sale.stock], to: sale.to, trades: true, into: [sale.cash] },
   });
 }
 
@@ -247,7 +247,12 @@ async function convert(request: Request, env: Env): Promise<Sent> {
   return deliver(env, account, {
     first: viaFactory("createAndConvert", [signerHash, recoveryHash, ...signed]),
     later: { functionName: "convertAndPay", args: signed },
-    check: { tokens: c.steps.flatMap((s) => [s.tokenIn, s.tokenOut]), to: c.to, trades: c.steps.some(isTrade) },
+    check: {
+      tokens: c.steps.flatMap((s) => [s.tokenIn, s.tokenOut]),
+      to: c.to,
+      trades: c.steps.some(isTrade),
+      into: c.steps.map((s) => s.tokenOut),
+    },
   });
 }
 
@@ -335,7 +340,7 @@ interface Delivery {
   first?: Target | undefined;
   later: Call;
   /** What moves, for the checks that are explained in words. Recovery moves nothing. */
-  check?: { tokens: readonly Address[]; to: Address; trades: boolean };
+  check?: { tokens: readonly Address[]; to: Address; trades: boolean; into: readonly Address[] };
 }
 
 /** Submits `first` while the account doesn't exist yet, and `later` to the account itself afterwards. */
