@@ -7,6 +7,10 @@ years, which is why the key has to outlast today's cryptography. Read before cha
 - What and why: `docs/product.md`. How: `docs/technical.md` (its §6 hard rules are law). Build order: `docs/plan.md`.
 - Owner steps (accounts, keys, money): `docs/setup-plan.md`. Brand: `docs/brand.md`. Hackathon form: `docs/submission.md`.
 
+**The hackathon this is for** (co-hosts: X Layer and Pump.fun): products for the post-quantum era that serve real users and
+deliver real business value. Lead with the product, spending stocks like cash, and make the post-quantum part easy to
+find and true. Rules and deadline: the Hackathon track in `docs/plan.md`.
+
 ## Commands
 
 | What | Command |
