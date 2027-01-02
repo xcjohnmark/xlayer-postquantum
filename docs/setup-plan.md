@@ -72,20 +72,20 @@ Done: the repository, the shared library, the contracts, the relayer, the app an
 2. You store your deploying wallet's key in Foundry's encrypted keystore, once. It asks for the key and for a password, in your own terminal:
 
    ```powershell
-   cast wallet import pouch-deployer --interactive
+   & "$HOME\.foundry\bin\cast.exe" wallet import pouch-deployer --interactive
    ```
 
 3. A rehearsal that sends nothing. Run it in the `contracts` folder:
 
    ```powershell
-   forge script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer
+   & "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer
    ```
 
    It prints the factory's address. It must equal `FACTORY_ADDRESS` in `packages/shared/src/abi/quantumAccount.ts`.
 4. **You deploy.** The same command with `--broadcast`:
 
    ```powershell
-   forge script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer --broadcast
+   & "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer --broadcast
    ```
 
 5. I check the deployed code against this repository, prepare its source for OKLink and run the live tests again.

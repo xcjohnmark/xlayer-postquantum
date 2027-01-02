@@ -9,7 +9,7 @@ address and moving everyone's money.
 | Version | the git tag `account-v1` |
 | Factory | `0x493730b1b8e65fbba7a241252196f386eb112556` |
 | Accounts' code | `0xe079e5b219b58bb986cae7f792a824ee71ff0c80` |
-| Cost | about 3.55 million gas: about 0.00015 OKB at 0.02 gwei |
+| Cost | about 2.6 million gas: about 0.00005 OKB at 0.02 gwei. The tool asks for room up to 0.00015 |
 
 ## Before
 
@@ -24,13 +24,13 @@ address and moving everyone's money.
 4. A rehearsal that sends nothing prints the two addresses above. Run it in `contracts`:
 
    ```powershell
-   forge script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer
+   & "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer
    ```
 
 ## Deploy (the owner runs this)
 
 ```powershell
-forge script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer --broadcast
+& "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer --broadcast
 ```
 
 ## After
