@@ -11,6 +11,7 @@ import {
   formatShares,
   formatUnits,
   formatUsd,
+  formatUsdKept,
   nameFrom,
   type PaymentRequest,
   PouchApiError,
@@ -170,7 +171,7 @@ const Person = ({ name, address, onPick }: Saved & { onPick: (to: string, name?:
 );
 
 /** Who to pay: someone saved, a Pouch name, or an address. Warns when it only looks like someone saved (product.md §10.5.3). */
-function People({
+export function People({
   people,
   text,
   onText,
@@ -208,7 +209,8 @@ function People({
         ? named.error.message
         : undefined;
   // A name being typed isn't a bad address yet.
-  const error = q.startsWith("0x") ? recipientError(text.trim(), self) : asked ? missing : undefined;
+  const neither = !asked && !found.length && q.length > 2;
+  const error = q.startsWith("0x") || neither ? recipientError(text.trim(), self) : asked ? missing : undefined;
   return (
     <>
       <Field
@@ -362,7 +364,10 @@ function SendForm({
   const keep = useMemo(() => {
     if (everything || raw === 0n || over) return undefined;
     const cost = raw + pouchFee(raw);
-    if (!selling) return shown(asset, asset.raw > cost ? asset.raw - cost : 0n, 4);
+    if (!selling) {
+      const left = asset.raw > cost ? asset.raw - cost : 0n;
+      return asset.kind === "cash" ? `${formatUsdKept(left)} ${asset.ticker}` : shown(asset, left, 4);
+    }
     if (!asset.shareE8) return undefined;
     const has = (asset.raw * asset.multiplierWad) / WAD;
     const sold = (cost * 10n ** 20n) / asset.shareE8;
@@ -436,13 +441,19 @@ function SendForm({
         </Link>
       ),
       body: (
-        <div className="fill">
+        <form
+          className="fill"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (target) setChosen(true);
+          }}
+        >
           {who(true)}
           <div className="grow" />
-          <Button variant="primary" size="lg" block disabled={!target} onClick={() => setChosen(true)}>
+          <Button type="submit" variant="primary" size="lg" block disabled={!target}>
             Continue
           </Button>
-        </div>
+        </form>
       ),
     });
   }
@@ -500,6 +511,7 @@ function SendForm({
       ) : null}
       {fixed === undefined ? (
         <AmountEntry
+          takesFocus={chosen && !panel}
           input={amount}
           onInput={setAmount}
           ticker={displayTicker(asset.ticker)}

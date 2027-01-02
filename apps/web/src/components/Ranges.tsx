@@ -18,7 +18,8 @@ export function Ranges<R extends RangeKey>({
           key={r}
           type="button"
           aria-pressed={r === value}
-          aria-label={RANGE_WORDS[r].replace(/^./, (c) => c.toUpperCase())}
+          // The letters on the button come first, so asking for "1D" by voice finds it.
+          aria-label={`${r}, ${RANGE_WORDS[r]}`}
           onClick={() => onValue(r)}
         >
           {r}

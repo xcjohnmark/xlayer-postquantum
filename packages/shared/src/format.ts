@@ -28,6 +28,9 @@ export function formatUsd(usdMicros: bigint): string {
   return `${neg ? "−" : ""}$${fixed(cents, 2)}`;
 }
 
+/** What someone keeps: cut to the cent, so the screen never promises more than is there. Display only. */
+export const formatUsdKept = (usdMicros: bigint): string => formatUsd(usdMicros - (usdMicros % 10_000n));
+
 /** Network fees are usually tiny; below one cent we say so instead of "$0.00" (product.md §5.3). */
 export function formatNetworkFee(usdMicros: bigint): string {
   return usdMicros < 10_000n ? "under $0.01" : formatUsd(usdMicros);

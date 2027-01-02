@@ -1,6 +1,6 @@
 /** An order in words people use: the confirm sheet's lines and its headline. No network and no keys. */
 
-import { type Address as Addr, CASH, formatShares, formatUsd, STOCKS, WAD } from "@app/shared";
+import { type Address as Addr, CASH, formatShares, formatUsd, formatUsdKept, STOCKS, WAD } from "@app/shared";
 import type { Asset } from "../lib/chain";
 import { displayTicker } from "../lib/display";
 import { type Order, terms } from "../lib/order";
@@ -70,7 +70,7 @@ export function keeps(o: Order, assets: readonly Rates[]): Left | undefined {
   if (isBuy(o) && o.kind === "conversion") {
     const cash = assets.reduce((n, a) => (a.kind === "cash" ? n + (a.raw ?? 0n) : n), 0n);
     const spent = o.given.reduce((n, g) => n + g.most, 0n);
-    return cash >= spent ? { label: "Cash after", value: formatUsd(cash - spent) } : undefined;
+    return cash >= spent ? { label: "Cash after", value: formatUsdKept(cash - spent) } : undefined;
   }
   const given =
     o.kind === "payment"
@@ -83,7 +83,7 @@ export function keeps(o: Order, assets: readonly Rates[]): Left | undefined {
   if (given.length !== 1 || !only || had?.raw === undefined || had.raw < only.about) return undefined;
   const [dollars, ticker] = named(only.token);
   const left = had.raw - only.about;
-  const value = dollars ? formatUsd(left) : `${formatShares(left, had.multiplierWad, 4)} ${ticker}`;
+  const value = dollars ? formatUsdKept(left) : `${formatShares(left, had.multiplierWad, 4)} ${ticker}`;
   return { label: "You keep about", value };
 }
 
