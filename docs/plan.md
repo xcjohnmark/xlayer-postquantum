@@ -272,7 +272,7 @@ Step by step in setup-plan Phases 0–2.
 - [x] 0.2.2 Cloudflare account on the free plan. *`usepouch.xyz` is active on the free plan and the site is served from it.*
 - [x] 0.2.3 Domain: add `usepouch.xyz` to Cloudflare and change the nameservers at Pxxl. If Pxxl can't, tell Claude before the first passkey is made: the app would move to `app.usepouch.xyz`.
 - [ ] 0.2.4 A free RPC account that covers X Layer mainnet (T8).
-- [ ] 0.2.5 Two wallets: one that receives fees, one for the relayer. A little OKB for the deployment and the relayer.
+- [x] 0.2.5 Two wallets: one that receives fees, one for the relayer. A little OKB for the deployment and the relayer. *Fees: `0x65ae77a747c666e43278ec7d905379407de26b3f`. Relayer: `0x88690c9a75a7db52c0a1d5a2cd8a4286db137d56`, which also deployed the contract, so only one key had to be exported.*
 - [ ] 0.2.6 A few dollars on X Layer for your own first payments. About $3 of USDC or USDG is enough: the smallest purchase is $1.00.
 
 ### Phase 0.3 Ground-truth checks (read-only)
@@ -403,10 +403,10 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 2.2 Deploy [Owner]
 
-- [ ] 2.2.1 [Owner] Run the command from setup-plan Phase 4 with your own wallet.
-- [ ] 2.2.2 Check that the address equals the one in `packages/shared`, and that its code equals the build.
+- [x] 2.2.1 [Owner] Run the command from setup-plan Phase 4 with your own wallet.
+- [x] 2.2.2 Check that the address equals the one in `packages/shared`, and that its code equals the build. *Both contracts are byte for byte the build; the live tests pass.*
 - [ ] 2.2.3 Verify the source on OKLink.
-- [ ] 2.2.4 Record the address and transaction in technical Appendix A.5 and the README.
+- [x] 2.2.4 Record the address and transaction in technical Appendix A.5 and the README.
 
 ### Phase 2.3 First payments [Owner signs; own accounts; about $1 each]
 
@@ -553,7 +553,7 @@ Step by step in setup-plan Phases 0–2.
 ### Phase 4.7 Deploy
 
 - [ ] 4.7.1 [Owner] `npx wrangler login`.
-- [ ] 4.7.2 Create the Worker; set `APP_ORIGIN = "https://usepouch.xyz"`, `RPC_URL` and `FEE_TO`. *`APP_ORIGIN` and `RPC_URL` are set; `FEE_TO` waits for the fee wallet's address (0.2.5), which also goes into the app as `FEE_TO_ADDRESS` in `packages/shared/src/addresses.ts`.* *`npm run deploy` also creates the database and its tables. `INDEX_FROM` waits for the contract's block.*
+- [ ] 4.7.2 Create the Worker; set `APP_ORIGIN = "https://usepouch.xyz"`, `RPC_URL` and `FEE_TO`. *`APP_ORIGIN` and `RPC_URL` are set; `FEE_TO` is set, here and in the app as `FEE_TO_ADDRESS` in `packages/shared/src/addresses.ts`.* *`npm run deploy` also creates the database and its tables. `INDEX_FROM` is the contract's block, 80139249.*
 - [ ] 4.7.3 [Owner] `npx wrangler secret put RELAYER_PRIVATE_KEY`: a wallet made only for this, holding a little OKB. *Until it is set, the relayer says that payments aren't switched on.*
 - [ ] 4.7.4 The custom domain `api.usepouch.xyz`. *Written in `apps/api/wrangler.toml`; it takes effect with the first deploy.*
 
@@ -1440,3 +1440,4 @@ How Pouch answers each one:
 | 2027-01-02 | 16.1, 16.5 | Accessibility and security pass. Fixed: faint "$0", chart buttons named differently from their labels, Enter not going on from an address, focus lost on the amount step, no message for text that is neither a name nor an address, and "You keep about" rounded up. Outside GitHub actions are pinned |
 | 2027-01-02 | 16.2 | Failure tests: X Layer, the issuer's price, Chainlink, the relayer and the database each made to fail. Nothing was signed on a missing or stale price, and payments don't need the database. Fixed: every screen waited without end when X Layer hung (now it says so in under 30 seconds, and in about 2 when X Layer answers with an error); a payment whose answer was unreadable could be shown as a plain failure; a key change that was sent but not confirmed now always says to keep both recovery codes |
 | 2027-01-02 | 16.2, 10.2.5 | Every row of the error tables matched to a test. Doing it showed protections that were specified but not in the app, now built: a second confirmation for large payments, for first ones above $250, for look-alike addresses and for contracts; no trades around a stock's multiplier change; nothing exchanged into a dollar more than 1% from $1.00; $1 as the least to sell stock for; and "You're offline" before anything is sent |
+| 2027-01-02 | 2.2, 0.2.5, 4.7 | **[Owner] The account contract is on X Layer mainnet**, in block 80139249, for 0.00005 OKB. Its code is byte for byte the build. The relayer's wallet sent it, so only one key was exported. Testing the next commands first showed that Windows PowerShell's pipe can break a stored key, so the setup plan now uses `cmd` |

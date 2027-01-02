@@ -9,7 +9,7 @@ export const XLAYER_CHAIN_ID = 196 as const;
 export type Address = `0x${string}`;
 
 /** Who receives Pouch's 0.5% fee. Built into the app, which signs nothing until it is set (technical.md §16.1). */
-export const FEE_TO_ADDRESS: Address | null = null;
+export const FEE_TO_ADDRESS: Address | null = "0x65ae77a747c666e43278ec7d905379407de26b3f";
 
 /** Cash. All three have 6 decimals. */
 export const CASH = {

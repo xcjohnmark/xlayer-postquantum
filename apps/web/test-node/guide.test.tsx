@@ -29,7 +29,7 @@ import { generateStaticParams, GET as textFile } from "../src/app/developers/[te
 import { GET as overviewFile } from "../src/app/developers.md/route";
 import { GET as llmsFile } from "../src/app/llms.txt/route";
 import { Guide } from "../src/components/guide/Guide";
-import { GUIDE, type GuideFile, NOT_YET, sourceOf, textOf } from "../src/components/guide/pages";
+import { GUIDE, type GuideFile, NOT_YET, sourceOf, textOf, waiting } from "../src/components/guide/pages";
 import { idOf, parse, spans } from "../src/lib/markdown";
 import { SCREENS } from "../src/routes";
 
@@ -317,9 +317,9 @@ describe("the text copies, for people and for coding tools", () => {
           : await textFile(new Request("https://a.example"), { params: Promise.resolve({ text: `${p.file}.md` }) });
       const text = await r.text();
       expect(text).toBe(textOf(p.file));
-      expect(text).toContain(NOT_YET);
+      expect(text.includes(NOT_YET)).toBe(waiting);
       expect(text).not.toMatch(/\]\(\//);
-      expect(text.length).toBeGreaterThan(sourceOf(p.file).length);
+      expect(text.length).toBeGreaterThanOrEqual(sourceOf(p.file).length);
     }
     const nowhere = await textFile(new Request("https://a.example"), { params: Promise.resolve({ text: "x.md" }) });
     expect(nowhere.status).toBe(404);

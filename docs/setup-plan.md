@@ -58,7 +58,9 @@ Pouch's contracts have no admin, so there is no admin key to protect. You need t
 | **Fee wallet** | Receives Pouch's 0.5%. Its address is public. Its key never goes near a server | Nothing. Send me the **address** |
 | **Relayer wallet** | Pays the network fee for every payment. **Make a new wallet only for this**: its private key goes into Cloudflare as a secret | About $1 of OKB on X Layer, topped up as needed |
 
-You also need **a wallet to deploy the contracts from**, with about $0.50 of OKB on X Layer. It has no special rights afterwards, so any wallet you have will do.
+The relayer wallet also deploys the contracts, so only one key ever leaves your wallet app. The deployer has no special rights afterwards.
+
+**Done:** the fee wallet is `0x65ae77a747c666e43278ec7d905379407de26b3f` and the relayer wallet is `0x88690c9a75a7db52c0a1d5a2cd8a4286db137d56`. OKX Wallet writes the same addresses with `XKO` in place of `0x`.
 
 **Never** paste a recovery phrase or a private key into a website, a chat (including this one) or a file.
 
@@ -69,26 +71,26 @@ Done: the repository, the shared library, the contracts, the relayer, the app an
 ## Phase 4 · The contracts (I build and test; you deploy)
 
 1. **Done:** the account contract is finished, reviewed, approved by you and frozen as the tag `account-v1` (plan 1.9). Accounts can't be upgraded, so nothing in it changes from here. [contracts/DEPLOY.md](../contracts/DEPLOY.md) is the checklist for the next steps.
-2. You store your deploying wallet's key in Foundry's encrypted keystore, once. It asks for the key and for a password, in your own terminal:
+2. **Done.** You store the relayer wallet's key in Foundry's encrypted keystore, once. It asks for the key and for a password, in your own terminal:
 
    ```powershell
-   & "$HOME\.foundry\bin\cast.exe" wallet import pouch-deployer --interactive
+   & "$HOME\.foundry\bin\cast.exe" wallet import pouch-relayer --interactive
    ```
 
 3. A rehearsal that sends nothing. Run it in the `contracts` folder:
 
    ```powershell
-   & "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer
+   & "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-relayer
    ```
 
    It prints the factory's address. It must equal `FACTORY_ADDRESS` in `packages/shared/src/abi/quantumAccount.ts`.
-4. **You deploy.** The same command with `--broadcast`:
+4. **Done: it is live, in block 80139249.** You deploy. The same command with `--broadcast`:
 
    ```powershell
-   & "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer --broadcast
+   & "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-relayer --broadcast
    ```
 
-5. I check the deployed code against this repository, prepare its source for OKLink and run the live tests again.
+5. I check the deployed code against this repository and run the live tests again (done), and prepare its source for OKLink.
 
 **You see:** Pouch's factory on OKLink, with its source.
 
@@ -97,26 +99,30 @@ Done: the repository, the shared library, the contracts, the relayer, the app an
 1. **You** run this once in the `apps/api` folder. It opens Cloudflare in your browser and you approve:
 
    ```powershell
-   npx wrangler login
+   npx.cmd wrangler login
    ```
 
 2. I set the public settings in `apps/api/wrangler.toml`: `APP_ORIGIN = "https://usepouch.xyz"`, `RPC_URL`, `FEE_TO` = your fee wallet's address, and `INDEX_FROM` = the block the contract was deployed in. The same fee address goes into the app, as `FEE_TO_ADDRESS` in `packages/shared/src/addresses.ts`: the app signs nothing until it is there, and refuses a server that names another.
-3. **You** enter the relayer wallet's private key. It goes straight into Cloudflare and is never shown:
+3. **You** pass on the relayer wallet's private key. It asks for the wallet's password in Foundry's keystore, and the key
+   goes straight into Cloudflare without being shown. Deploy first (step 5), so that the Worker exists:
 
    ```powershell
-   npx wrangler secret put RELAYER_PRIVATE_KEY
+   cmd /c "%USERPROFILE%\.foundry\bin\cast.exe wallet private-key --account pouch-relayer | npx wrangler secret put RELAYER_PRIVATE_KEY"
    ```
+
+   Don't use PowerShell's own pipe for keys: Windows PowerShell can put an invisible character in front, and the stored
+   key is then broken. `cmd` passes it on untouched. `npx.cmd` is needed because Windows PowerShell blocks `npx.ps1`.
 
 4. **You** make the key that signs notices to people's phones. The private half goes straight into Cloudflare; send me only the `VAPID_PUBLIC_KEY` line it prints, which is public:
 
    ```powershell
-   node ../../scripts/keys/vapid-keys.mjs | npx wrangler secret put VAPID_PRIVATE_KEY
+   cmd /c "node ../../scripts/keys/vapid-keys.mjs | npx wrangler secret put VAPID_PRIVATE_KEY"
    ```
 
    Do the same for the secret that signs messages to businesses. Nothing is printed, and nobody needs to see it:
 
    ```powershell
-   node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))" | npx wrangler secret put WEBHOOK_SECRET
+   cmd /c "node -e process.stdout.write(require('crypto').randomBytes(32).toString('hex')) | npx wrangler secret put WEBHOOK_SECRET"
    ```
 
 5. With your yes, I deploy and connect `api.usepouch.xyz`.

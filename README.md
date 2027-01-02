@@ -4,7 +4,7 @@ Spend tokenized stocks on X Layer like cash, from an account protected by post-q
 
 You hold stock. The person you pay gets exact dollars. Pouch sells just enough stock, in the same transaction, to make that happen.
 
-**Status:** in development for the X Layer Post-Quantum Ecosystem Hackathon. The site is live at [usepouch.xyz](https://usepouch.xyz); the contracts and relayer are not deployed yet, so payments are off. Not audited. Don't use it with money you can't lose.
+**Status:** in development for the X Layer Post-Quantum Ecosystem Hackathon. The site is live at [usepouch.xyz](https://usepouch.xyz); the contract is on X Layer mainnet and the relayer is not running yet, so payments are off. Not audited. Don't use it with money you can't lose.
 
 ## What works
 
@@ -45,7 +45,7 @@ A relayer submits signed payments and pays the network fee. It uses an ordinary 
 | Only the account's key moves money | `npm run test:contracts`, and [contracts/REVIEW.md](contracts/REVIEW.md), which lists each rule beside the test that proves it |
 | Nobody can change a payment request | `packages/shared/test/request.test.ts` |
 | Nobody can point a name at another account | `apps/web/test-node/names.test.ts` |
-| The deployed contract is this code | `node scripts/checks/deployed.mjs`, once it is deployed |
+| The deployed contract (`0x493730b1b8e65fbba7a241252196f386eb112556`) is this code | `cd contracts && forge build`, then `node scripts/checks/deployed.mjs` at the root |
 | The usage numbers are real | [usepouch.xyz/numbers](https://usepouch.xyz/numbers) links every transaction. `scripts/checks/numbers.mjs` rebuilds the page from the chain |
 
 ## Layout

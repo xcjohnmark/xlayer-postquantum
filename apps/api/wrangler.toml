@@ -11,9 +11,9 @@ routes = [{ pattern = "api.usepouch.xyz", custom_domain = true }]
 APP_ORIGIN = "https://usepouch.xyz"
 RPC_URL = "https://rpc.xlayer.tech"
 # Your own X Layer address for the 0.5% fee. While it is empty the relayer refuses every payment.
-FEE_TO = ""
+FEE_TO = "0x65ae77a747c666e43278ec7d905379407de26b3f"
 # The block the factory was deployed in. While it is empty, nothing is copied from X Layer.
-INDEX_FROM = ""
+INDEX_FROM = "80139249"
 # Notices on people's devices. scripts/keys/vapid-keys.mjs makes the pair; the private half is a secret.
 VAPID_PUBLIC_KEY = ""
 

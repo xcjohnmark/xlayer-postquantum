@@ -3,6 +3,8 @@
 //
 //   cd apps/api && node ../../scripts/keys/vapid-keys.mjs | npx wrangler secret put VAPID_PRIVATE_KEY
 //
+// In Windows PowerShell wrap it in cmd /c "...", as docs/setup-plan.md does: its own pipe can add a character in front.
+//
 // The private key goes straight from this script into Cloudflare through the pipe, so it is never shown or saved.
 // The public key is printed to the terminal (stderr): put it in apps/api/wrangler.toml as VAPID_PUBLIC_KEY.
 const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);

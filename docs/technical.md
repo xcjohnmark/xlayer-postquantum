@@ -1689,8 +1689,11 @@ Uniswap v3 factory `0x4B2ab38DBF28D31D467aA8993f6c2585981D6804`. Pools: §8.1.
 
 | Contract | Mainnet |
 |---|---|
-| `QuantumAccountFactory` | Not deployed. The address the current code would get is in `packages/shared/src/abi/quantumAccount.ts` and changes with the code |
-| Fee wallet, relayer wallet | Set by the owner |
+| `QuantumAccountFactory` | `0x493730b1b8e65fbba7a241252196f386eb112556` |
+| `QuantumAccount`, the accounts' shared code | `0xe079e5b219b58bb986cae7f792a824ee71ff0c80` |
+| Deployed in | block 80139249, transaction `0x7edb0461922544b671d46b6a16be309c17f925b2a30f66fb6a527bb2901dae8c`, from the tag `account-v1` |
+| Fee wallet | `0x65ae77a747c666e43278ec7d905379407de26b3f` |
+| Relayer wallet, which also sent the deployment | `0x88690c9a75a7db52c0a1d5a2cd8a4286db137d56` |
 
 ---
 

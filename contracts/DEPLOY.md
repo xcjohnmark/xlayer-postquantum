@@ -4,6 +4,8 @@ One transaction puts the factory and the accounts' shared code on X Layer. It ha
 it doesn't matter, and nobody can change it afterwards. **Accounts can't be upgraded**: a change after this means a new
 address and moving everyone's money.
 
+**Done:** it is on X Layer mainnet, in block 80139249. The steps below are kept so that anyone can check or repeat them.
+
 | | |
 |---|---|
 | Version | the git tag `account-v1` |
@@ -20,17 +22,17 @@ address and moving everyone's money.
    ```
 
 2. `npm run test:contracts` and `npm run test:live` pass.
-3. The deploying wallet is in Foundry's keystore as `pouch-deployer` and holds at least 0.001 OKB on X Layer.
+3. The relayer's wallet, which also deploys, is in Foundry's keystore as `pouch-relayer` and holds at least 0.001 OKB on X Layer.
 4. A rehearsal that sends nothing prints the two addresses above. Run it in `contracts`:
 
    ```powershell
-   & "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer
+   & "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-relayer
    ```
 
 ## Deploy (the owner runs this)
 
 ```powershell
-& "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-deployer --broadcast
+& "$HOME\.foundry\bin\forge.exe" script script/Deploy.s.sol --rpc-url xlayer --account pouch-relayer --broadcast
 ```
 
 ## After

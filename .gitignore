@@ -24,6 +24,9 @@ contracts/out/
 contracts/cache/
 contracts/broadcast/*/31337/
 contracts/broadcast/**/dry-run/
+contracts/broadcast/**/*.lock
+# The same record again under a timestamp. run-latest.json is the one kept.
+contracts/broadcast/**/run-[0-9]*.json
 
 # Python
 __pycache__/
