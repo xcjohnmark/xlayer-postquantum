@@ -74,12 +74,12 @@ export function Week() {
       </div>
       <ul className="week-key">
         <li data-k="market">
-          <b>US market open</b>
+          <b>Any stock</b>
           Monday to Friday, 9:30 am to 4 pm
         </li>
         <li>
-          <b>Most stocks still pay</b>
-          At the after-hours price, once you accept it
+          <b>Most stocks</b>
+          Weeknights, once you accept the after-hours price
         </li>
         <li data-k="dollars">
           <b>Dollars only</b>

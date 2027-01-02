@@ -100,12 +100,14 @@ describe("the app stays in sync with the design record", () => {
     expect(pairs(":root:not([data-theme]) {")).toEqual(chosen);
   });
 
-  it("every class the app uses is defined by the design system, app.css or site.css", () => {
+  it("every class the app uses is defined by the design system or the app's own styles", () => {
     const css = ["components.css", "tokens.foundations.css", "tokens.colors.css"]
       .map((f) => readFileSync(join(system, f), "utf8"))
       .join("\n");
     const defined = definedClasses(
-      [css, ...["app.css", "site.css"].map((f) => readFileSync(join(web, "src/styles", f), "utf8"))].join("\n"),
+      [css, ...["app.css", "site.css", "docs.css"].map((f) => readFileSync(join(web, "src/styles", f), "utf8"))].join(
+        "\n",
+      ),
     );
     const missing: string[] = [];
     for (const file of walk(join(web, "src"))) {
@@ -121,7 +123,7 @@ describe("the app stays in sync with the design record", () => {
     for (const f of ["tokens.colors.css", "tokens.foundations.css", "components.css"]) {
       expect(layout).toContain(`docs/brand/system/${f}`);
     }
-    expect(readdirSync(join(web, "src/styles"))).toEqual(["app.css", "site.css"]);
+    expect(readdirSync(join(web, "src/styles"))).toEqual(["app.css", "docs.css", "site.css"]);
   });
 
   it("finds class names in both forms", () => {

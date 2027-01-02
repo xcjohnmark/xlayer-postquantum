@@ -139,7 +139,21 @@ html:has(.site) {
     translate: 0 -101%;
   }
   & nav {
-    display: none;
+    display: flex;
+    gap: var(--space-1);
+  }
+  & nav a {
+    display: grid;
+    align-items: center;
+    min-height: var(--tap-min);
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-full);
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+  }
+  & nav a:hover {
+    background: var(--color-bg-control);
   }
   & .btn {
     min-height: var(--tap-min);
@@ -148,23 +162,14 @@ html:has(.site) {
   }
   @media (min-width: 900px) {
     height: 5rem;
-
+  }
+  @media (max-width: 899px) {
     & nav {
-      display: flex;
-      gap: var(--space-1);
+      margin-inline-start: auto;
     }
-    & nav a {
-      display: grid;
-      align-items: center;
-      min-height: var(--tap-min);
-      padding-inline: var(--space-4);
-      border-radius: var(--radius-full);
-      font-size: var(--text-label);
-      font-weight: var(--weight-medium);
-      text-decoration: none;
-    }
-    & nav a:hover {
-      background: var(--color-bg-control);
+    /* The parts of the page are a scroll away; the docs are not. */
+    & nav a[href^="#"] {
+      display: none;
     }
   }
 }
@@ -227,7 +232,7 @@ html:has(.site) {
 
   @media (max-width: 480px) {
     & .btn.btn-lg {
-      padding-inline: 1.125rem;
+      padding-inline: 0.9375rem;
       font-size: 1rem;
     }
   }

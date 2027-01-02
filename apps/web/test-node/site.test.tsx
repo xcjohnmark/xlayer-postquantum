@@ -17,6 +17,7 @@ import { SupportedStocks } from "../src/components/site/SupportedStocks";
 import { AAPL, CAFE_ADDRESS, HOME, payOrder, RATES, sampleHistory, soldFor } from "../src/components/site/samples";
 import { EXPLORE, STEPS } from "../src/components/site/stagesList";
 import { find } from "../src/components/site/tour";
+import { docPlaces } from "../src/lib/docs";
 import { spendableOf } from "../src/lib/paying";
 import { assetsThen } from "../src/lib/worth";
 import { SCREENS } from "../src/routes";
@@ -57,12 +58,14 @@ describe("the public page (plan W1)", () => {
     }
   });
 
-  it("every link leads to a screen of the app or a part of this page", () => {
+  it("every link leads to a screen of the app, a page of the docs or a part of this page", () => {
     const links = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1] ?? "").filter((h) => !h.startsWith("/logos/"));
     expect(links.length).toBeGreaterThan(12);
     const screens = new Set<string>(SCREENS.map((s) => s.path));
+    const docLinks = docPlaces();
     for (const h of links) {
       if (h.startsWith("#")) expect(html, h).toContain(`id="${h.slice(1)}"`);
+      else if (h.startsWith("/docs")) expect(docLinks, h).toContain(h);
       // Inside a phone, a stock leads to its own screen: the phone keeps those clicks (below).
       else expect(screens.has(h) || /^\/stocks\/0x[0-9a-f]{40}$/.test(h), h).toBe(true);
     }

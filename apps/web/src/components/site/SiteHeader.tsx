@@ -42,12 +42,15 @@ export function SiteHeader() {
       <a className="site-home" href="#top" aria-label="Pouch, back to the top">
         <Lockup height={30} />
       </a>
-      <nav aria-label="Sections">
+      <nav aria-label="Site">
         {SECTIONS.map((s) => (
           <a key={s.href} href={s.href}>
             {s.label}
           </a>
         ))}
+        <Link prefetch={false} href="/docs">
+          Docs
+        </Link>
       </nav>
       <Link prefetch={false} className="btn btn-primary" href="/home">
         Open app

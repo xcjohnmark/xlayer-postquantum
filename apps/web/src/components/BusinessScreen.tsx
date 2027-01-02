@@ -369,7 +369,7 @@ function ForYourWebsite({ state, account }: { state: BusinessState; account: str
         Add a Pay with stocks button to your checkout. The API key makes checkouts that pay this account. It can't move
         money.
       </p>
-      <Link className="btn btn-block" href="/developers">
+      <Link className="btn btn-block" href="/docs/developers">
         Read the guide
       </Link>
       <CopyButton text={account} label="Copy your account address" />

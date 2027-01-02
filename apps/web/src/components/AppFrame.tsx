@@ -17,8 +17,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [at, setAt] = useState<{ path: string | null; way?: string }>({ path: pathname });
   if (at.path !== pathname) setAt({ path: pathname, way: wayBetween(at.path, pathname) });
-  // The public site and the gallery lay out their own page.
-  if (pathname === "/" || pathname?.startsWith("/gallery")) return <>{children}</>;
+  // The public site, its docs and the gallery lay out their own page.
+  if (pathname === "/" || /^\/(docs|developers|gallery)(\/|$)/.test(pathname ?? "")) return <>{children}</>;
   const page = (
     <div key={pathname} className="page" data-way={at.way}>
       {children}

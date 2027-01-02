@@ -24,7 +24,7 @@ Checked 11 Dec 2026 against the disciplines of a standard product design team at
 | 9 | Product motion | What moves, how long, in what order | Emil's four skills + `better-motion` | Covered |
 | 10 | Brand motion & video | Launch film, demo video, social clips | `hyperframes` family, `media-use` | Covered |
 | 11 | Design system & components | Tokens, components, variants, states, docs | `design:design-system`, `figma-generate-library`, `figma-code-connect`, `vercel-composition-patterns` · shadcn at build | Covered |
-| 12 | Content design | Labels, errors, empty states, voice | `better-writing`, `design:ux-copy`, `writing-guidelines` | Covered |
+| 12 | Content design | Labels, errors, empty states, voice, website words | `better-writing`, `copywriting`, `copy-editing`, `design:ux-copy`, `writing-guidelines` | Covered |
 | 13 | Accessibility | WCAG 2.2 AA, focus, screen readers, motion | `better-accessibility`, `design:accessibility-review`, `web-design-guidelines` | Covered |
 | 14 | Data visualization | Price and portfolio charts | `dataviz` · shadcn Charts / visx | Covered |
 | 15 | Prototyping | Clickable flows to test ideas | Real code in the built-in browser at 390/1440px · `figma-add-prototyping` | Covered |
@@ -150,6 +150,17 @@ The abhsin skills write their outputs to `design/` at the project root without a
 | wondelai `ux-heuristics` | Teaches the outdated "7±2" rule, gives "Something went wrong. Please try again." as a *good* error, and has a WCAG 2.1 checklist with errors. `heuristic-evaluation` + `better-accessibility` cover it better |
 | wondelai `hooked-ux`, `improve-retention` | Habit-forming engagement design. Wrong for a money app |
 | [ehmo/platform-design-skills](https://github.com/ehmo/platform-design-skills) (iOS, Android) | Safe, but written for SwiftUI and Compose, and older than iOS 26 Liquid Glass and Material 3 Expressive. Some rules would mislead a PWA (iOS haptics, SF Pro on the web, "must offer Sign in with Apple"). Its ~15 rules that transfer to the web are rewritten correctly in §2.5 |
+
+#### Third batch: website words (installed 2 Jan 2027)
+
+Every file was read before copying: plain Markdown, no scripts, hooks or network calls. Pouch's overrides are in `.claude/skills/SOURCES.md`.
+
+| Skill | Source | What it adds | Watch out for |
+|---|---|---|---|
+| **copywriting** | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) @ 47035bb, MIT | Page structure, headlines, calls to action, and `references/ai-tells.md`: the words and shapes that make text read as machine-made | Suggests trials, guarantees, urgency and customer counts. None of them fit Pouch |
+| **copy-editing** | same | Goes over finished text one concern at a time: clarity, voice, so-what, proof, specifics, then plain-English swaps | Skip its "Heightened Emotion" pass |
+
+**Looked at, not installed:** [content-designer/ux-writing-skill](https://github.com/content-designer/ux-writing-skill) (repeats `better-writing`; ships a build script and a video) · Anthropic's [`ux-copy`](https://github.com/anthropics/knowledge-work-plugins) (thinner than `better-writing`) · [rampstackco/claude-skills](https://github.com/rampstackco/claude-skills), [hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop) and `humanizer` (the same ground as `ai-tells.md`).
 
 ### 2.3 Install later, at build time
 

@@ -5,6 +5,7 @@ signatures can move. Four parts: Solidity contracts, a wallet app, an API, and a
 years, which is why the key has to outlast today's cryptography. Read before changing anything:
 
 - What and why: `docs/product.md`. How: `docs/technical.md` (its §6 hard rules are law). Build order: `docs/plan.md`.
+- What the public reads: `docs/public`, shown at `/docs`. It describes only what works, and links to nothing internal.
 - Owner steps (accounts, keys, money): `docs/setup-plan.md`. Brand: `docs/brand.md`. Hackathon form: `docs/submission.md`.
 
 ## Commands

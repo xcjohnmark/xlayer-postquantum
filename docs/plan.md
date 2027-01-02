@@ -1205,7 +1205,7 @@ Step by step in setup-plan Phases 0–2.
 
 ### Phase 15.5 Documentation
 
-- [x] 15.5.1 The guide at `/developers`: quickstart, webhook checks, errors, and the API for other languages. *Tests run its code.*
+- [x] 15.5.1 The guide at `/docs/developers` (`/developers` still opens it): quickstart, webhook checks, errors, and the API for other languages. *Tests run its code.*
 
 ### Test cases
 
@@ -1284,9 +1284,15 @@ Step by step in setup-plan Phases 0–2.
 - [x] W1.0 One site: the landing page at `/`, the app from `/home`, pay links at `/pay/{id}` (decided).
 - [x] W1.1 On the app's own tokens and components; typefaces self-hosted; no third-party scripts.
 - [x] W1.2 Version 2: alternating black and white sections, after plasma.org's layout, with the real screens as pictures. Buttons lead into the app (`/welcome`, `/home`), whose accounts open once the contract is deployed.
-- [x] W1.3 Its motion: the pouch in squares, the hours grid, the slices, the setup steps. All of it stops for reduced motion.
+- [x] W1.3 Its motion: the pouch in squares, the hours grid, the strip of stocks, the setup steps. All of it stops for reduced motion.
+- [x] W1.6 Version 3: simpler, laid out for a 1210 × 623 window first (brand.md §10.4). The pouch opens as the page scrolls, every phone is whole, "Explore Pouch" replaces "You keep", and the words are rewritten.
 - [ ] W1.4 Final checks: keyboard, reduced motion, 320px, Lighthouse. *Done: keyboard, reduced motion, 320px; typefaces load first, and sections far down are laid out when they come near. Left: Lighthouse.*
 - [ ] W1.5 [Owner] Approve the footer's legal line, the questions' answers and what the page says about being quantum-safe.
+
+### W4 Public docs
+
+- [x] W4.1 Twelve pages of plain Markdown in `docs/public`, shown at `/docs`, linked from the header, the footer and Explore. *Tests check every link, run the developer guide's code, and keep internal files out.*
+- [ ] W4.2 [Owner] Only if you want GitBook as well: it needs an account and a paid plan for our own address. It can read `docs/public` as it is.
 
 ### W2 Screens you can try (needs Stage 10)
 
@@ -1422,3 +1428,4 @@ How Pouch answers each one:
 | 2027-01-01 | All | Docs, site text and settings compared with the code, part by part, and corrected. Two differences were in the code. On weekends and US holidays the app still offered to trade stocks with a feed, which technical §11.6 rules out until T1 is answered; now it says why it can't. And without its key the relayer said a payment might have been sent; now it says payments aren't switched on |
 | 2027-01-02 | All | The version 2 design and the corrections made on GitHub combined. On weekends and US holidays Pay starts on dollars, "Everything I have" counts only what can be sold, and the website says so |
 | 2027-01-02 | 9.5.8 | Security review of the phone hand-off. After the right code was typed, a changed link could have sent the stocks to someone else. Fixed, with a test for each attack. Nothing could have been lost: nobody can bring stocks in before the contract is live |
+| 2027-01-02 | W1.6, W4.1 | The website simplified after the owner's review, and public docs added at `/docs`. Two writing skills installed for the words. Not live until the owner says so |

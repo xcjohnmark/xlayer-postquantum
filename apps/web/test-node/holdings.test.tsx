@@ -2,7 +2,7 @@ import { CASH, STOCKS, WAD } from "@app/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { HelpScreen } from "../src/components/HelpScreen";
-import { StockRow } from "../src/components/HoldingsScreen";
+import { StockRow } from "../src/components/StockRow";
 import { forgetPerson, savedPeople, savePerson } from "../src/lib/saved";
 
 const kept = new Map<string, string>();

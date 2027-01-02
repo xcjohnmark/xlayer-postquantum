@@ -17,9 +17,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Pouch, SIGNATURE_HEADER, verifyWebhook } from "../../../packages/sdk/src/index";
 import { PayWithStocks } from "../../../packages/sdk/src/react";
 import { CheckoutSummary } from "../src/app/checkout-link/CheckoutLink";
-import { CREATE, CURL, HOOK, INSTALL, REACT, READ } from "../src/components/Developers";
 import { destination } from "../src/components/ScanScreen";
 import { comeBackTo, takeNext } from "../src/lib/device";
+import { docCode } from "../src/lib/docs";
+
+/** The code in docs/public/developers.md, in its order. */
+const [INSTALL = "", CREATE = "", REACT = "", HOOK = "", READ = "", CURL = ""] = docCode("developers");
 
 const account = `0x${"ab".repeat(20)}` as const;
 const business: Business = { account, name: "Kicks", website: "kicks.example", issuedAt: 1n };

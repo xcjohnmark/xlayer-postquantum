@@ -1027,7 +1027,7 @@ Every SDK call that moves money returns an instruction for **the end user to sig
 | `REGION_NOT_SUPPORTED` | The payer appears to be in a country where xStocks aren't offered |
 | `PRICE_MOVED` | The price passed the signed maximum before delivery; nothing was sold |
 
-How a business takes a payment (**built**; the full guide is at `/developers`):
+How a business takes a payment (**built**; the full guide is at `/docs/developers`, from `docs/public/developers.md`):
 
 ```ts
 import { Pouch } from "@pouch/sdk";

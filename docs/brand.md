@@ -417,9 +417,11 @@ Full-width sections, black then white, one statement each, nothing explained twi
 
 **Prices.** A price called live is read from X Layer, the way the app reads it. While the US market is shut it is called the last price. When it can't be read, the stock is shown without one. The amounts held are an example, and the page says so.
 
-**The hours grid.** White is the US market's own hours. Grey is when stocks still pay, at after-hours prices. Dark is when only dollars do: Friday 8 pm to Sunday 8 pm in New York. Lime is now, and only now.
+**The hours grid.** White is the US market's own hours, when any stock pays. Grey is when most stocks do, at after-hours prices. Dark is when only dollars do: Friday 8 pm to Sunday 8 pm in New York. Lime is now, and only now.
 
-**Public docs** are at `/docs`, built from the Markdown in `docs/public`. They describe what works. The other files in `docs/` are for building Pouch and are never linked as its documentation.
+**Payments.** Until the fee address is set, the line under the hero and the top of every docs page say that payments aren't switched on yet. Both go away by themselves when it is.
+
+**Public docs** are at `/docs`, built from the Markdown in `docs/public`, in the order of its `SUMMARY.md`. One column of words, the list of pages beside it, and nothing that runs. They describe what works. The other files in `docs/` are for building Pouch and are never linked as its documentation.
 
 ---
 

@@ -102,7 +102,7 @@ for (const f of htmlFiles) {
   for (const r of rewrites.filter((x) => x.to === path)) pages.push({ path: r.from, csp });
 }
 const read = (f) => readFileSync(join(out, f), "utf8");
-for (const f of KEYLESS) {
+for (const f of [...KEYLESS, ...htmlFiles.filter((x) => /^docs[\\/.]/.test(x))]) {
   for (const k of keyCodeIn(read(f), read)) problems.push(`${f} loads ${k}`);
 }
 // Proof that the check still finds it where it must be.

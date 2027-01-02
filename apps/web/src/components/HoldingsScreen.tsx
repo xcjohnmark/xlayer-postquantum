@@ -2,14 +2,13 @@
 
 /** What there is and what is held: the Stocks tab, and cash on its own page (product.md §5.3). */
 
-import { formatShares, formatUsd, STOCKS, type StockConfig, WAD } from "@app/shared";
+import { formatShares, formatUsd, STOCKS, type StockConfig } from "@app/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { iconBuy, iconCoins, iconPay } from "../icons/generated";
 import { type Asset, homeStocks } from "../lib/chain";
-import { displayTicker } from "../lib/display";
 import { useAccount, useAssets, useDay } from "../lib/queries";
-import { percentText, shareMove } from "../lib/worth";
+import { shareMove } from "../lib/worth";
 import { Button } from "./Button";
 import { Door } from "./Door";
 import { ErrorNote } from "./ErrorNote";
@@ -17,62 +16,16 @@ import { NoAccount } from "./Gate";
 import { MarketChip } from "./MarketChip";
 import { Mine, See } from "./Mine";
 import { Money } from "./Money";
-import { Way } from "./Moved";
 import { Page } from "./Page";
 import { Wait } from "./Status";
-import { CashDisc, StockTile } from "./StockTile";
+import { StockRow } from "./StockRow";
+import { CashDisc } from "./StockTile";
 
 const DOLLAR: Record<string, string> = {
   USDC: "Issued by Circle",
   USDG: "Issued by Paxos",
   USDT0: "Tether's USDT, on X Layer",
 };
-
-/** A stock, what one share costs, and how that moved in a day. */
-export function StockRow({
-  stock,
-  shares,
-  move,
-}: {
-  stock: StockConfig;
-  /** What the account holds, multiplier applied, 18 decimals. */
-  shares?: bigint | undefined;
-  move: { e8: bigint; growthWad: bigint | null } | null | undefined;
-}) {
-  return (
-    // A plain link: /stocks/{token} is served through the _redirects rewrite, not the client router.
-    <a className="row" href={`/stocks/${stock.token}`}>
-      <StockTile token={stock.token} />
-      <span className="row-main">
-        <b className="ticker">{displayTicker(stock.ticker)}</b>
-        <small>
-          Tracks {stock.name}
-          {shares ? (
-            <>
-              , <Mine>{formatShares(shares, WAD)}</Mine> shares
-            </>
-          ) : null}
-        </small>
-      </span>
-      <span className="row-end">
-        {move ? (
-          <>
-            <span className="strong">{formatUsd(move.e8 / 100n)}</span>
-            {move.growthWad === null ? null : (
-              <small>
-                <Way down={move.growthWad < WAD}>{percentText(move.growthWad)}</Way>
-              </small>
-            )}
-          </>
-        ) : move === null ? (
-          <small>Price unavailable</small>
-        ) : (
-          <span className="skeleton">$000.00</span>
-        )}
-      </span>
-    </a>
-  );
-}
 
 export function HoldingsScreen() {
   const account = useAccount();

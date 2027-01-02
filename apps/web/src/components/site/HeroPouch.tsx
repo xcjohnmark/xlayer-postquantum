@@ -71,7 +71,7 @@ function rest(i: number, { width, drawn, rim, tall }: { width: number; drawn: nu
 const TURN = RISING.map((_, i) => i).sort((a, b) => Math.abs(b - 2) - Math.abs(a - 2) || a - b);
 
 /** The pouch opens as the page scrolls, and the stocks in it rise out (brand.md §10.4). Scrolling back closes it. */
-export function HeroPouch() {
+export function HeroPouch({ payments }: { payments: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
   const prices = useSharePrices(stage);
   useEffect(() => {
@@ -174,6 +174,7 @@ export function HeroPouch() {
         <canvas className="hero-pouch" />
       </div>
       <p className="hero-note">
+        {payments ? "" : "Payments aren’t switched on yet. "}
         {prices ? (prices.live ? "Live prices. " : "Last prices: the US market is closed. ") : ""}
         The amounts held are an example.
       </p>

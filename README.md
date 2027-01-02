@@ -18,7 +18,7 @@ You hold stock. The person you pay gets exact dollars. Pouch sells just enough s
 - **Hidden amounts:** one tap puts your balance away on every screen.
 - **Buy:** turns cash into stock.
 - **Request:** a link or QR code, signed by the account it pays. The payer's app checks the signature on their device, so nobody can change who gets paid. Someone without Pouch can pay from any wallet.
-- **Business payments:** checkouts tied to a profile the business signed, taken in person or on a website, with API keys, signed webhooks and [an SDK](packages/sdk/README.md). The guide is at [usepouch.xyz/developers](https://usepouch.xyz/developers).
+- **Business payments:** checkouts tied to a profile the business signed, taken in person or on a website, with API keys, signed webhooks and [an SDK](packages/sdk/README.md). The guide is at [usepouch.xyz/docs/developers](https://usepouch.xyz/docs/developers).
 - **Notices:** money in and out, and security warnings, on the device and in a list in the app.
 - **Recovery:** a saved code replaces a lost key after 3 days. The owner is warned, and can stop it.
 - **Price protection:** you sign the most stock a sale may take. The app refuses to sell when the pool is more than 2% from the issuer's price, or Chainlink's.

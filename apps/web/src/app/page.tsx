@@ -15,6 +15,7 @@ import { SupportedStocks } from "../components/site/SupportedStocks";
 import { SECTIONS } from "../components/site/sections";
 import { EXPLORE, STEPS } from "../components/site/stagesList";
 import { Week } from "../components/site/Week";
+import { FEE_TO } from "../lib/api";
 
 const TITLE = "Pouch · Spend your stocks like cash";
 const DESCRIPTION =
@@ -70,7 +71,7 @@ export default function Page() {
               </a>
             </div>
           </div>
-          <HeroPouch />
+          <HeroPouch payments={!!FEE_TO} />
         </section>
 
         <section className="from" data-theme="dark">
@@ -137,7 +138,7 @@ export default function Page() {
 
         <section className="room" data-theme="light" id="price">
           <div className="wrap">
-            <h2 className="d2">One fee. That’s it.</h2>
+            <h2 className="d2">One fee</h2>
             <dl className="prices">
               <div className="card">
                 <dt className="d3">Pay, send, buy, sell, swap</dt>
@@ -169,9 +170,9 @@ export default function Page() {
           <div className="panel" data-theme="dark">
             <div className="panel-say">
               <h2 className="d2">Let customers pay with stocks</h2>
-              <p className="say">Add one button. They pay from their Pouch, you receive dollars.</p>
-              <Link prefetch={false} className="btn btn-primary btn-lg" href="/developers">
-                Read the guide
+              <p className="say">Add one button. They pay from their Pouch, and you receive dollars.</p>
+              <Link prefetch={false} className="btn btn-primary btn-lg" href="/docs/business">
+                Read the business guide
               </Link>
             </div>
             <Checkout />
@@ -216,6 +217,22 @@ export default function Page() {
                   {s.label}
                 </a>
               ))}
+              <a href="#help">Questions</a>
+            </nav>
+            <nav aria-label="Docs">
+              <h2>Docs</h2>
+              <Link prefetch={false} href="/docs">
+                What Pouch is
+              </Link>
+              <Link prefetch={false} href="/docs/security">
+                Security
+              </Link>
+              <Link prefetch={false} href="/docs/developers">
+                Developer guide
+              </Link>
+              <Link prefetch={false} href="/docs/resources">
+                Resources
+              </Link>
             </nav>
             <nav aria-label="Your account">
               <h2>Account</h2>
@@ -225,14 +242,8 @@ export default function Page() {
               <Link prefetch={false} href="/home">
                 Open app
               </Link>
-            </nav>
-            <nav aria-label="For businesses">
-              <h2>Business</h2>
               <Link prefetch={false} href="/business">
                 Take payments
-              </Link>
-              <Link prefetch={false} href="/developers">
-                Developers
               </Link>
             </nav>
           </div>
@@ -243,10 +254,7 @@ export default function Page() {
               a stock and are not shares in the company. Their value can fall. Prices outside US market hours can differ
               from the next open. Not available to US persons, or in the UK, Canada, Australia or sanctioned countries.
             </p>
-            <p>
-              The phones and the amounts held on this page are examples on sample money. The prices at the top of it are
-              read from X Layer. Built on X Layer.
-            </p>
+            <p>The phones and the amounts held on this page are examples. Built on X Layer.</p>
           </div>
         </div>
       </footer>

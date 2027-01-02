@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Take payments in stocks or digital dollars on X Layer.",
   "license": "MIT",
-  "homepage": "https://usepouch.xyz/developers",
+  "homepage": "https://usepouch.xyz/docs/developers",
   "type": "module",
   "sideEffects": false,
   "files": [
