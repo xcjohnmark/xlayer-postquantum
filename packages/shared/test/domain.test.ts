@@ -16,6 +16,7 @@ import {
   formatNetworkFee,
   formatShares,
   formatUsd,
+  formatUsdKept,
   IMPLEMENTATION_ADDRESS,
   isOwnOwnerAddress,
   multiplierWad,
@@ -54,6 +55,8 @@ describe("3.1 types and formatting", () => {
 
   it("formats dollars and network fees", () => {
     expect(formatUsd(2_475_000n)).toBe("$2.48");
+    // What is kept is cut: $5.03 paid from $50 leaves $44.97, never $44.98.
+    expect(formatUsdKept(44_975_000n)).toBe("$44.97");
     expect(formatUsd(1_234_567_890n)).toBe("$1,234.57");
     expect(formatNetworkFee(3_000n)).toBe("under $0.01");
     expect(formatNetworkFee(25_000n)).toBe("$0.03");

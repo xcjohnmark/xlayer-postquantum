@@ -1,7 +1,7 @@
 "use client";
 
 import { type AmountInput, type AmountUnit, typeKey } from "@app/shared";
-import type { KeyboardEvent, ReactNode } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import { iconBackspace, iconExpand } from "../icons/generated";
 import { useWide } from "../lib/useMedia";
 import { Icon } from "./Icon";
@@ -30,6 +30,7 @@ export function AmountEntry({
   hint,
   over,
   pick,
+  takesFocus,
 }: {
   input: AmountInput;
   onInput: (next: AmountInput) => void;
@@ -41,9 +42,15 @@ export function AmountEntry({
   over?: boolean;
   /** What pays, as a button under the amount. */
   pick?: ReactNode;
+  /** This step replaced the one that held the keyboard's focus, so the focus comes here and not to the top of the page. */
+  takesFocus?: boolean;
 }) {
   // With room for a sidebar there is a keyboard too, so the amount is typed into the figure itself.
   const keypad = !useWide(900);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (takesFocus) (box.current?.querySelector("input") ?? box.current)?.focus();
+  }, [takesFocus]);
   const press = (key: string) => onInput(typeKey(input, key));
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!keypad) return;
@@ -57,7 +64,7 @@ export function AmountEntry({
   const unit = input.unit === "shares" ? ticker : undefined;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset brings a border and legend the design doesn't draw
-    <div className="amount-entry" role="group" aria-label="Amount" onKeyDown={onKeyDown}>
+    <div className="amount-entry" ref={box} tabIndex={-1} role="group" aria-label="Amount" onKeyDown={onKeyDown}>
       <div className="amount-big" data-over={over ? "" : undefined}>
         {keypad ? (
           <output

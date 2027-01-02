@@ -1228,11 +1228,11 @@ Step by step in setup-plan Phases 0–2.
 **Spec:** technical §16–§19; product §5.5, §10.
 **Needs:** Stages 9–15.
 
-- [ ] 16.1 **Security:** every row of technical §16.1 with its evidence; `/security-review`; dependencies pinned and reviewed; final headers.
+- [ ] 16.1 **Security:** every row of technical §16.1 with its evidence; `/security-review`; dependencies pinned and reviewed; final headers. *Done so far: the live headers checked, no known dependency vulnerabilities, and the GitHub checks' outside actions pinned to exact commits.*
 - [ ] 16.2 **Edge cases:** every row of product §5.5, §10.5.3 and §10.6 has a test; every outside service fails safely (issuer's API, RPC, Chainlink, relayer, database).
 - [ ] 16.3 **Free-tier budget:** requests per user per day, CPU per route, database writes (T11).
 - [ ] 16.4 [Owner] **Devices:** the full script on an iPhone and an Android phone.
-- [ ] 16.5 **Accessibility and copy:** WCAG 2.2 AA; no banned words; "tracks AAPL", never "Apple shares".
+- [ ] 16.5 **Accessibility and copy:** WCAG 2.2 AA; no banned words; "tracks AAPL", never "Apple shares". *Done so far: an automatic WCAG 2.2 AA scan (axe) of 35 wallet screens with an account holding cash and stocks, on a local copy of X Layer; what it found is fixed. Left: a screen reader by hand, real devices, and the copy.*
 - [ ] 16.6 [Owner] **Bug bash:** use Pouch every day with small amounts and report everything.
 
 | ID | Case | Expected |
@@ -1425,3 +1425,4 @@ How Pouch answers each one:
 | 2027-01-02 | 6.4, 9.2.5 | Pouch names built: signed by the account, proved on the payer's device, only for accounts on X Layer, and never two that look alike |
 | 2027-01-02 | W1, hackathon | The website explains the post-quantum part in its own section, linked from the navigation |
 | 2027-01-02 | 2.2, 4.7, 2.3 | The live day rehearsed on a local copy of X Layer: the deploy script gave the expected addresses, `deployed.mjs` passed, and $5 in USDC was paid from the app through the relayer by an account that didn't exist yet. The recipient got exactly $5.00 and the fee address $0.025. The copy has no post-quantum verifier, so a stand-in was used there; the live tests cover the real one. Selling stock wasn't rehearsed: the market was closed |
+| 2027-01-02 | 16.1, 16.5 | Accessibility and security pass. Fixed: faint "$0", chart buttons named differently from their labels, Enter not going on from an address, focus lost on the amount step, no message for text that is neither a name nor an address, and "You keep about" rounded up. Outside GitHub actions are pinned |
